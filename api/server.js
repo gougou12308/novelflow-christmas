@@ -1,0 +1,392 @@
+'use strict';
+/**
+ * NovelFlow Christmas 活动 API（christmas-web.service）
+ * 运行：/usr/bin/node /opt/christmas/api/server.js   （Node 22，无第三方依赖）
+ * 环境：PORT / HOST / DB_PATH（由 systemd EnvironmentFile 注入）
+ *
+ * 安全口径：
+ *  - 身份只认 HttpOnly Cookie（xmas_sid），不信任前端传来的 userId / 奖励数值
+ *  - 星星数、VIP 天数、档位解锁全部由服务端按 DB 计算
+ *  - 留言 / 领奖：事务 + 幂等键；同一好友对同一棵树只算 1 颗星
+ *  - 禁止自邀；每个 IP 每分钟限流
+ *  - 换设备：凭树码 POST /api/recover 把当前设备改绑到那棵树（原设备不受影响）
+ */
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+const PORT = Number(process.env.PORT || 4190);
+const HOST = process.env.HOST || '127.0.0.1';
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'christmas.sqlite3');
+const LOG_FILE = (function () {
+  if (process.env.LOG_FILE) return process.env.LOG_FILE;
+  const dataDir = path.dirname(DB_PATH);
+  const base = path.basename(dataDir) === 'data' ? path.dirname(dataDir) : dataDir;
+  return path.join(base, 'logs', 'api.log');
+})();
+const COOKIE = 'xmas_sid';
+const MAX_BODY = 16 * 1024;
+const NAME_MAX = 24;
+const TEXT_MAX = 200;
+
+/* —— 业务常量（服务端权威）—— */
+const LEVELS = [
+  { lv: 1, need: 0, vip: 1 },
+  { lv: 2, need: 3, vip: 3 },
+  { lv: 3, need: 8, vip: 7 },
+  { lv: 4, need: 15, vip: 14 },
+  { lv: 5, need: 25, vip: 30 },
+];
+const TIER_COST = {
+  '2d-cozy': 0, '2d-snowy': 0, '3d-crystal': 3, '3d-aurora': 3, '3d-ruby': 8, '3d-golden': 8,
+  '3d-cosmos': 15, '3d-inverted': 15, '3d-puppy': 25, '3d-prism': 25,
+};
+const ORNS = new Set([
+  'orn-bauble', 'orn-bell', 'orn-candy', 'orn-gingerbread', 'orn-sock', 'orn-gift',
+  'orn-star', 'orn-mitten', 'orn-wreath', 'orn-snowflake', 'orn-angel', 'orn-reindeer',
+]);
+const LOOK_IDS = {
+  topper: new Set(['star', 'flake', 'bell', 'angel', 'reindeer', 'wreath', 'bauble', 'candy', 'gingerbread', 'mitten', 'sock', 'gift']),
+  lights: new Set(['auto', 'warm', 'gold', 'ice', 'mint', 'pink', 'violet', 'red', 'candy', 'off']),
+  gifts: new Set(['auto', 'ice', 'red', 'mint', 'pink', 'gold', 'violet', 'silver', 'kraft', 'midnight']),
+  ribbon: new Set(['none', 'gold', 'red', 'silver', 'ice', 'pink', 'mint', 'violet']),
+  scene: new Set(['auto', 'night', 'glade', 'dusk', 'rose', 'violet', 'aurora', 'ember', 'ocean']),
+};
+
+/* —— 数据库：SQLite WAL —— */
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+try { fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true }); } catch (_) {}
+const db = new DatabaseSync(DB_PATH);
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  PRAGMA synchronous = NORMAL;
+  PRAGMA busy_timeout = 5000;
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sid TEXT UNIQUE NOT NULL,
+    code TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL DEFAULT 'My Tree',
+    tier TEXT NOT NULL DEFAULT '2d-snowy',
+    look TEXT NOT NULL DEFAULT '{}',
+    shared INTEGER NOT NULL DEFAULT 0,
+    vip_days INTEGER NOT NULL DEFAULT 0,
+    profile_set INTEGER NOT NULL DEFAULT 0,
+    inviter_id INTEGER,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS wishes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner_id INTEGER NOT NULL,
+    sender_id INTEGER NOT NULL,
+    from_name TEXT NOT NULL,
+    orn TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS ix_wishes_owner ON wishes(owner_id);
+  CREATE TABLE IF NOT EXISTS claims (
+    user_id INTEGER NOT NULL,
+    level INTEGER NOT NULL,
+    days INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, level)
+  );
+  CREATE TABLE IF NOT EXISTS idem (
+    key TEXT PRIMARY KEY,
+    user_id INTEGER,
+    route TEXT,
+    response TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+`);
+// 兼容旧库：users.hidden（被「找回」替换掉的树不进排行榜）
+try { if (!db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'hidden')) db.exec('ALTER TABLE users ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
+
+const S = {
+  userBySid: db.prepare('SELECT * FROM users WHERE sid = ?'),
+  userByCode: db.prepare('SELECT * FROM users WHERE code = ?'),
+  userById: db.prepare('SELECT * FROM users WHERE id = ?'),
+  insUser: db.prepare('INSERT INTO users (sid, code, name, tier, look, shared, vip_days, profile_set, inviter_id, created_at) VALUES (?,?,?,?,?,0,0,0,NULL,?)'),
+  setInviter: db.prepare('UPDATE users SET inviter_id = ? WHERE id = ? AND inviter_id IS NULL'),
+  setHidden: db.prepare('UPDATE users SET hidden = ? WHERE id = ?'),
+  setProfile: db.prepare('UPDATE users SET name = ?, tier = ?, look = ?, profile_set = 1 WHERE id = ?'),
+  setShared: db.prepare('UPDATE users SET shared = 1 WHERE id = ?'),
+  addVip: db.prepare('UPDATE users SET vip_days = vip_days + ? WHERE id = ?'),
+  stars: db.prepare('SELECT COUNT(DISTINCT sender_id) AS n FROM wishes WHERE owner_id = ? AND sender_id <> owner_id'),
+  wishesByOwner: db.prepare('SELECT id, sender_id, from_name, orn, text, created_at FROM wishes WHERE owner_id = ? ORDER BY id DESC LIMIT 200'),
+  insWish: db.prepare('INSERT INTO wishes (owner_id, sender_id, from_name, orn, text, created_at) VALUES (?,?,?,?,?,?)'),
+  wishPair: db.prepare('SELECT id FROM wishes WHERE owner_id = ? AND sender_id = ? LIMIT 1'),
+  wishesBySender: db.prepare('SELECT w.id, w.orn, w.text, w.created_at, u.name AS to_name FROM wishes w JOIN users u ON u.id = w.owner_id WHERE w.sender_id = ? ORDER BY w.id DESC LIMIT 200'),
+  claims: db.prepare('SELECT level FROM claims WHERE user_id = ? ORDER BY level'),
+  claimGet: db.prepare('SELECT days FROM claims WHERE user_id = ? AND level = ?'),
+  claimIns: db.prepare('INSERT INTO claims (user_id, level, days, created_at) VALUES (?,?,?,?)'),
+  idemGet: db.prepare('SELECT response FROM idem WHERE key = ?'),
+  idemPut: db.prepare('INSERT OR IGNORE INTO idem (key, user_id, route, response, created_at) VALUES (?,?,?,?,?)'),
+  rank: db.prepare(`SELECT u.code, u.name, u.tier,
+      (SELECT COUNT(DISTINCT sender_id) FROM wishes w WHERE w.owner_id = u.id AND w.sender_id <> u.id) AS stars,
+      (SELECT COUNT(*) FROM wishes w WHERE w.owner_id = u.id) AS wishes
+    FROM users u WHERE u.hidden = 0 ORDER BY stars DESC, u.id ASC LIMIT ?`),
+  countUsers: db.prepare('SELECT COUNT(*) AS n FROM users'),
+  pruneIdem: db.prepare('DELETE FROM idem WHERE created_at < ?'),
+};
+
+function tx(fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try { const r = fn(); db.exec('COMMIT'); return r; }
+  catch (e) { try { db.exec('ROLLBACK'); } catch (_) {} throw e; }
+}
+
+/* —— 工具 —— */
+function logLine(s) {
+  const line = new Date().toISOString() + ' ' + s;
+  console.log(line);
+  try { fs.appendFileSync(LOG_FILE, line + '\n'); } catch (_) {}
+}
+function safeJson(s) { try { const o = JSON.parse(s); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } }
+function clientIp(req) { return String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '-'; }
+function readCookie(req, name) {
+  const raw = req.headers.cookie || '';
+  for (const part of raw.split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return '';
+}
+function cookieHeader(sid, secure) {
+  return COOKIE + '=' + sid + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000' + (secure ? '; Secure' : '');
+}
+function genCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 8; i++) s += A[crypto.randomInt(A.length)];
+  return s;
+}
+function idemKey(k) { return typeof k === 'string' && /^[\w-]{1,100}$/.test(k) ? k : ''; }
+function fail(status, msg) { const e = new Error(msg); e.status = status; return e; }
+
+/* —— 限流：每 IP 每分钟 —— */
+const hits = new Map();
+function rl(name, ip, max, win) {
+  win = win || 60000;
+  const k = name + '|' + ip, now = Date.now();
+  let a = hits.get(k);
+  if (!a) { a = []; hits.set(k, a); }
+  while (a.length && a[0] < now - win) a.shift();
+  if (a.length >= max) throw fail(429, 'rate_limited');
+  a.push(now);
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, a] of hits) { while (a.length && a[0] < now - 120000) a.shift(); if (!a.length) hits.delete(k); }
+  try { S.pruneIdem.run(now - 7 * 864e5); } catch (_) {}
+}, 300000).unref();
+
+/* —— 会话 —— */
+function ensureUser(req, res) {
+  const sid = readCookie(req, COOKIE);
+  let u = sid ? S.userBySid.get(sid) : null;
+  if (u) return u;
+  const nsid = crypto.randomBytes(32).toString('hex');
+  let code = '';
+  for (let i = 0; i < 8; i++) { code = genCode(); if (!S.userByCode.get(code)) break; }
+  S.insUser.run(nsid, code, 'My Tree', '2d-snowy', '{}', Date.now());
+  res.__sid = nsid;
+  return S.userBySid.get(nsid);
+}
+
+function stateOf(u) {
+  const open = !!u.shared;
+  const wishes = S.wishesByOwner.all(u.id).map(r => ({
+    id: 'w' + r.id, from: r.from_name, orn: r.orn,
+    text: (open || r.sender_id === u.id) ? r.text : '',
+    t: r.created_at, mine: r.sender_id === u.id,
+  }));
+  const inv = u.inviter_id ? S.userById.get(u.inviter_id) : null;
+  return {
+    uid: u.id, code: u.code, name: u.name, tier: u.tier, look: safeJson(u.look),
+    shared: open, vipDays: u.vip_days, claimed: S.claims.all(u.id).map(r => r.level),
+    stars: S.stars.get(u.id).n, wishes, profileSet: !!u.profile_set, inviter: inv ? inv.code : null,
+    sent: S.wishesBySender.all(u.id).map(r => ({ id: 's' + r.id, to: r.to_name, orn: r.orn, text: r.text, t: r.created_at })),
+  };
+}
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let n = 0; const chunks = [];
+    req.on('data', c => { n += c.length; if (n > MAX_BODY) { reject(fail(413, 'body_too_large')); req.destroy(); return; } chunks.push(c); });
+    req.on('end', () => {
+      if (!chunks.length) return resolve({});
+      try { const o = JSON.parse(Buffer.concat(chunks).toString('utf8')); resolve(o && typeof o === 'object' ? o : {}); }
+      catch (_) { reject(fail(400, 'bad_json')); }
+    });
+    req.on('error', reject);
+  });
+}
+
+/* —— 路由 —— */
+async function route(req, res) {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+  const ip = clientIp(req);
+
+  if (req.method === 'GET' && p === '/api/health') {
+    return { status: 200, body: { ok: true, service: 'christmas-web', time: new Date().toISOString(), db: 'ok', users: S.countUsers.get().n } };
+  }
+  if (!p.startsWith('/api/')) return { status: 404, body: { error: 'not_found' } };
+
+  if (req.method === 'GET' && p === '/api/ranking') {
+    rl('ranking', ip, 120);
+    const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 20));
+    return { status: 200, body: { rows: S.rank.all(limit) } };
+  }
+  if (req.method === 'GET' && p.startsWith('/api/tree/')) {
+    rl('tree', ip, 120);
+    const code = p.slice('/api/tree/'.length).toUpperCase().slice(0, 16);
+    const t = S.userByCode.get(code);
+    if (!t) return { status: 404, body: { error: 'tree_not_found' } };
+    const me = ensureUser(req, res);
+    return { status: 200, body: { tree: {
+      code: t.code, name: t.name, tier: t.tier, look: safeJson(t.look), stars: S.stars.get(t.id).n,
+      mine: t.id === me.id,
+      wishes: S.wishesByOwner.all(t.id).map(r => ({ id: 'w' + r.id, from: r.from_name, orn: r.orn, t: r.created_at })),
+    } } };
+  }
+  if (req.method === 'GET' && p === '/api/me') {
+    rl('me', ip, 120);
+    return { status: 200, body: { state: stateOf(ensureUser(req, res)) } };
+  }
+  if (req.method !== 'POST') return { status: 404, body: { error: 'not_found' } };
+
+  const body = await readJson(req);
+  const me = ensureUser(req, res);
+
+  if (p === '/api/session') {
+    rl('session', ip, 60);
+    const inv = String(body.inv || '').toUpperCase().slice(0, 16);
+    let bound = false;
+    if (inv && !me.inviter_id) {
+      const t = S.userByCode.get(inv);
+      if (t && t.id !== me.id) bound = S.setInviter.run(t.id, me.id).changes > 0;   // 禁止自邀；只绑定一次
+    }
+    return { status: 200, body: { state: stateOf(S.userById.get(me.id)), invited: bound } };
+  }
+
+  if (p === '/api/profile') {
+    rl('profile', ip, 60);
+    const name = body.name == null ? me.name : (String(body.name).trim().slice(0, NAME_MAX) || me.name);
+    let tier = me.tier;
+    if (body.tier != null) {
+      const t = String(body.tier);
+      if (!(t in TIER_COST)) return { status: 400, body: { error: 'bad_tier' } };
+      if (S.stars.get(me.id).n < TIER_COST[t]) return { status: 409, body: { error: 'tier_locked' } };
+      tier = t;
+    }
+    let look = safeJson(me.look);
+    if (body.look && typeof body.look === 'object') {
+      const o = {};
+      for (const k of Object.keys(LOOK_IDS)) {
+        if (body.look[k] == null) { o[k] = null; continue; }
+        const v = String(body.look[k]);
+        if (!LOOK_IDS[k].has(v)) return { status: 400, body: { error: 'bad_look', slot: k } };
+        o[k] = v;
+      }
+      look = o;
+    }
+    S.setProfile.run(name, tier, JSON.stringify(look), me.id);
+    return { status: 200, body: { state: stateOf(S.userById.get(me.id)) } };
+  }
+
+  if (p === '/api/wishes') {
+    rl('wishes', ip, 20);
+    const key = idemKey(body.idem);
+    const full = key ? me.id + ':wishes:' + key : '';
+    if (full) { const hit = S.idemGet.get(full); if (hit) return { status: 200, body: JSON.parse(hit.response) }; }
+    const code = String(body.code || '').toUpperCase().slice(0, 16);
+    const target = S.userByCode.get(code);
+    if (!target) return { status: 404, body: { error: 'tree_not_found' } };
+    const text = String(body.text || '').trim().slice(0, TEXT_MAX);
+    if (!text) return { status: 400, body: { error: 'empty_wish' } };
+    const orn = ORNS.has(body.orn) ? body.orn : 'orn-bauble';
+    const self = target.id === me.id;
+    const from = self ? me.name : (body.anon ? 'Secret Santa' : (String(body.from || '').trim().slice(0, NAME_MAX) || 'Secret Santa'));
+    const now = Date.now();
+    const r = tx(() => {
+      const dup = S.wishPair.get(target.id, me.id);
+      const ins = S.insWish.run(target.id, me.id, from, orn, text, now);
+      return { id: Number(ins.lastInsertRowid), first: !dup };
+    });
+    const out = {
+      ok: true, wish: { id: 'w' + r.id, from, orn, text, t: now }, first: r.first,
+      ownerStars: S.stars.get(target.id).n, state: stateOf(S.userById.get(me.id)),
+    };
+    if (full) S.idemPut.run(full, me.id, 'wishes', JSON.stringify(out), now);
+    return { status: 200, body: out };
+  }
+
+  if (p === '/api/recover') {
+    rl('recover', ip, 10);
+    const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+    if (code.length < 6) return { status: 400, body: { error: 'bad_code' } };
+    const t = S.userByCode.get(code);
+    if (!t) return { status: 404, body: { error: 'tree_not_found' } };
+    if (t.id === me.id) return { status: 200, body: { ok: true, same: true, state: stateOf(me) } };
+    tx(() => { S.setHidden.run(1, me.id); S.setHidden.run(0, t.id); });   // 当前这棵（被放弃的）隐藏，目标树恢复显示
+    res.__sid = t.sid;                                                    // 当前设备改绑到目标树；原设备仍用原 Cookie，不受影响
+    return { status: 200, body: { ok: true, same: false, state: stateOf(S.userById.get(t.id)) } };
+  }
+
+  if (p === '/api/share') {
+    rl('share', ip, 20);
+    S.setShared.run(me.id);
+    return { status: 200, body: { ok: true, state: stateOf(S.userById.get(me.id)) } };
+  }
+
+  if (p === '/api/claim') {
+    rl('claim', ip, 20);
+    const lv = LEVELS.find(l => l.lv === Number(body.level));
+    if (!lv) return { status: 400, body: { error: 'bad_level' } };
+    const out = tx(() => {
+      if (S.claimGet.get(me.id, lv.lv)) return { ok: true, level: lv.lv, days: 0, already: true, state: stateOf(S.userById.get(me.id)) };
+      if (S.stars.get(me.id).n < lv.need) return null;
+      S.claimIns.run(me.id, lv.lv, lv.vip, Date.now());
+      S.addVip.run(lv.vip, me.id);
+      return { ok: true, level: lv.lv, days: lv.vip, already: false, state: stateOf(S.userById.get(me.id)) };
+    });
+    if (!out) return { status: 409, body: { error: 'not_enough_stars' } };
+    return { status: 200, body: out };
+  }
+
+  return { status: 404, body: { error: 'not_found' } };
+}
+
+function send(res, status, body) {
+  const data = JSON.stringify(body);
+  const h = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Length': Buffer.byteLength(data),
+  };
+  if (res.__sid) h['Set-Cookie'] = cookieHeader(res.__sid, res.__secure);
+  res.writeHead(status, h);
+  res.end(data);
+}
+
+const server = http.createServer((req, res) => {
+  const t0 = Date.now();
+  res.__secure = String(req.headers['x-forwarded-proto'] || '').includes('https');
+  route(req, res)
+    .then(r => send(res, r.status, r.body))
+    .catch(e => {
+      const st = e.status || 500;
+      if (st >= 500) logLine('ERR ' + (e && e.stack ? e.stack : e));
+      send(res, st, { error: st >= 500 ? 'internal' : e.message });
+    })
+    .finally(() => logLine(req.method + ' ' + req.url + ' ' + res.statusCode + ' ' + (Date.now() - t0) + 'ms ip=' + clientIp(req)));
+});
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
+server.listen(PORT, HOST, () => logLine('christmas-web listening on ' + HOST + ':' + PORT + ' db=' + DB_PATH));
+process.on('SIGTERM', () => { try { db.close(); } catch (_) {} process.exit(0); });

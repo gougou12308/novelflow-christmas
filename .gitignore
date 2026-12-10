@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+._*
+*.log
+.env
+.env.*
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+data/
