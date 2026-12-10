@@ -432,7 +432,7 @@ function hydrateThumbs(){
 }
 
 /* ================= 真 3D 树（three.js，懒加载；WebGL 不可用自动回退 2D 图） ================= */
-let T3 = null, t3Canvas = null, t3Style = '', t3Wishes = -1, t3Angle = 0, t3Loading = null, tagEls = {}, t3Look = '', t3View = '';
+let T3 = null, t3Canvas = null, t3Style = '', t3OrnKey = '', t3Angle = 0, t3Loading = null, tagEls = {}, t3Look = '';
 function load3D(){
   if (t3Loading) return t3Loading;
   t3Loading = new Promise((res, rej) => {
@@ -451,19 +451,19 @@ function place(list){
 function sync3D(){
   const v = viewTree(), th = TIERS.find(x => x.id === v.tier) || tier(), slot = $('#tree3dSlot');
   const want = th.dim === '3D' && S.tab === 'my' && !S.force2d;
-  if (!want || !slot) { if (T3) { t3Angle = T3.getAngle(); T3.dispose(); T3 = null; t3Canvas = null; t3Style = ''; t3Wishes = -1; t3Look = ''; t3View = ''; } return; }
+  if (!want || !slot) { if (T3) { t3Angle = T3.getAngle(); T3.dispose(); T3 = null; t3Canvas = null; t3Style = ''; t3OrnKey = ''; t3Look = ''; } return; }
   if (!window.Tree3D) { load3D().then(sync3D).catch(() => { S.force2d = true; render(); }); return; }
-  const style = th.style || 'crystal', lookKey = JSON.stringify(viewLook()), rot = canRotate(), orn = v.wishes.map(w => ({ id: w.id, orn: w.orn }));
+  const style = th.style || 'crystal', lookKey = JSON.stringify(viewLook()), rot = canRotate(), orn = v.wishes.map(w => ({ id: w.id, orn: w.orn })), ornKey = JSON.stringify(orn);
   if (!T3) {
     t3Canvas = document.createElement('canvas'); t3Canvas.id = 'tree3d'; t3Canvas.className = 'absolute inset-0 h-full w-full';
     T3 = window.Tree3D.create({ canvas: t3Canvas, style, look: lookEngine(), angle: Q.get('angle') ? +Q.get('angle') : t3Angle, autoRotate: rot && !Q.get('angle'), draggable: rot, ornaments: orn, economy: innerWidth < 520, maxPixelRatio: innerWidth < 520 ? 2.5 : 2, onFrame: place });
     if (!T3) { t3Canvas = null; S.force2d = true; render(); return; }
-    t3Style = style; t3Wishes = v.wishes.length; t3Look = lookKey; t3View = v.name;
+    t3Style = style; t3OrnKey = ornKey; t3Look = lookKey;
   }
   slot.appendChild(t3Canvas);
   if (t3Style !== style) { T3.setStyle(style); t3Style = style; }
   if (t3Look !== lookKey) { T3.setLook(lookEngine()); t3Look = lookKey; }
-  if (t3Wishes !== v.wishes.length || t3View !== v.name) { T3.setOrnaments(orn); t3Wishes = v.wishes.length; t3View = v.name; }
+  if (t3OrnKey !== ornKey) { T3.setOrnaments(orn); t3OrnKey = ornKey; }
   T3.setRotate({ auto: rot && !Q.get('angle'), drag: rot });
   T3.resize();
 }

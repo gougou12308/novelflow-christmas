@@ -157,6 +157,7 @@
     scene.add(snow);
 
     var tree = null, ornaments = [], tips = [], lights = [], style = null, angle = opts.angle || 0, vel = 0, dragging = false, lastX = 0, raf = 0, w = 1, h = 1, dead = false;
+    var curOrns = Array.isArray(opts.ornaments) ? opts.ornaments.slice() : [];
     var curStyle = opts.style || 'crystal', curLook = opts.look || {}, canDrag = opts.draggable !== false, autoRot = opts.autoRotate !== false;
     var Y0 = .58, SPAN = 3.92, TIERS = 17;
     var radius = function (yy) { return .16 + 1.62 * Math.pow(Math.max(0, 1 - (yy - Y0) / SPAN), .92); };
@@ -309,15 +310,16 @@
       beam.material.color.set(style.beam); rimL.color.set(style.edge || '#ffffff'); inner.color.set(style.light);
       spUni.uColor.value.set(style.spark); spUni.uAccent.value.set(style.light);
       tree = t; root.add(t);
-      setOrnaments(opts.ornaments || []);
+      setOrnaments(curOrns);
     }
 
     function setOrnaments(list) {
+      curOrns = Array.isArray(list) ? list.slice() : [];
       ornaments.forEach(function (o) { tree && tree.remove(o.sprite); });
       ornaments = [];
       if (!tree) return;
-      var sorted = tips.slice().sort(function (a, b) { return a.y - b.y; }), n = list.length;
-      list.forEach(function (it, i) {
+      var sorted = tips.slice().sort(function (a, b) { return a.y - b.y; }), n = curOrns.length;
+      curOrns.forEach(function (it, i) {
         var idx = Math.min(sorted.length - 1, Math.floor((i + .5) / Math.max(1, n) * sorted.length * .86 + sorted.length * .07));
         var tp = sorted[idx].clone(); tp.x *= 1.05; tp.z *= 1.05; tp.y -= .05;
         var sp3 = new THREE.Sprite(new THREE.SpriteMaterial({ map: loader.load('assets/gen/' + it.orn + '.webp'), transparent: true, depthWrite: false }));
