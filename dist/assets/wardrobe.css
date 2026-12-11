@@ -53,7 +53,7 @@
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-rows: auto auto minmax(0,1fr);
+  grid-template-rows: auto auto minmax(0,1fr) auto;
   overflow: hidden;
   background: var(--paper);
   border-radius: 24px 24px 0 0;
@@ -67,10 +67,14 @@
 }
 .ward-head h1 { margin: 0; font: 650 clamp(22px,3vw,32px)/1.18 Georgia,"Songti SC","Noto Serif SC",serif; }
 .ward-balance { margin-top: 4px; color: var(--muted); font-size: 12px; }
+/* Keep the exit in view while the catalogue scrolls. */
+.ward-foot {
+  padding: 10px max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  border-top: 1px solid var(--line);
+}
 .ward-done {
-  display: inline-flex; align-items: center; justify-content: center;
-  gap: 6px; min-width: 64px; min-height: 44px; border-radius: 12px;
-  padding: 0 14px; background: var(--pine); color: white; font-size: 14px; font-weight: 650;
+  display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: center;
+  border-radius: 12px; background: var(--pine); color: white; font-size: 16px; font-weight: 650;
 }
 .ward-tabs {
   display: flex;
@@ -139,12 +143,25 @@
   .ward-brand { padding: 8px 0; font-size: 29px; }
   .ward-brand svg { width: 39px; height: 31px; }
   .ward-caption { padding: 4px 0 clamp(10px,3vh,32px); }
-  .ward-panel { border-radius: 22px; }
+  .ward-panel {
+    --ink: #f4f0e5; --muted: #bdcbc1; --line: rgba(201,217,201,.17); --pine: #e3cc94;
+    color: var(--ink); background: transparent; border-radius: 0; border-inline-start: 1px solid var(--line);
+  }
+  .ward-option { background: rgba(166,191,170,.08); border-color: rgba(190,211,194,.24); }
+  .ward-art, .ward-trees .ward-art { background: rgba(166,191,170,.045); }
+  .ward-option[aria-pressed="true"] { border-color: var(--pine); }
+  .ward-check { background: var(--pine); color: #193428; }
+  .ward-list { scrollbar-color: #53695d transparent; }
+  .ward-foot { margin: 0 clamp(16px,2vw,30px); padding: 14px 0 max(8px,env(safe-area-inset-bottom)); }
+  .ward-done { min-height: 54px; color: #1b3027; background: var(--pine); }
+  .ward-done:hover { background: #edd8a9; }
+  .ward-option:hover { border-color: var(--pine); }
+  .ward-option:focus-visible, .ward-done:focus-visible, .ward-tab:focus-visible { outline-color: #fff3ca; }
   .ward-head { padding: clamp(14px,3vh,30px) clamp(16px,2vw,30px) 12px; }
   .ward-tabs { padding: 0 15px; }
   .ward-list { padding: 3px clamp(16px,2vw,30px) 24px; }
   .ward-group { margin: 20px 0 10px; }
-  .ward-art { height: clamp(72px,14vh,135px); }
+  .ward-art { height: clamp(68px,11vh,108px); }
   .ward-parts .ward-art { height: 75px; }
   .ward-label { padding: 8px 12px 10px; }
   .ward-option[aria-pressed="true"] .ward-label { padding: 8px 11px 9px; }
@@ -159,6 +176,8 @@
   .ward-group { margin-top: 9px; }
   .ward-art { height: 58px; }
   .ward-caption { padding-bottom: 2px; }
+  .ward-foot { padding-block: 5px; }
+  .ward-done { min-height: 48px; }
 }
 /* Shared activity surfaces on narrow phones and when the keyboard is open. */
 .x-sheet { max-width: min(440px,100%); overscroll-behavior: contain; padding-bottom: max(20px,env(safe-area-inset-bottom)); }

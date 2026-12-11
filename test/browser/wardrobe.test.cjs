@@ -41,6 +41,13 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
         assert.ok(sideBySide ? tree.x+tree.width<=panel.x+1 : tree.y+tree.height<=panel.y+1);
         assert.ok(tree.height>100 && (await page.locator('.ward-list').boundingBox()).height>100);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        const done = page.getByRole('button',{name:'完成换装'});
+        const button = await done.boundingBox(), list = page.locator('.ward-list');
+        const catalogue = await list.boundingBox();
+        assert.ok(button.y >= catalogue.y+catalogue.height-1 && button.y+button.height <= height);
+        assert.ok(button.width >= panel.width*.78 && button.height >= 48);
+        await list.locator('button').last().scrollIntoViewIfNeeded();
+        assert.deepEqual(await done.boundingBox(), button);
         await page.locator('[data-looktab="topper"]').click();
         await page.locator('[data-look="topper:bell"]').click();
         await page.locator('[data-look="topper:bell"][aria-pressed="true"]').waitFor();

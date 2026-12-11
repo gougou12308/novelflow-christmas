@@ -104,7 +104,7 @@ db.exec(`
     created_at INTEGER NOT NULL
   );
 `);
-// 兼容旧库：users.hidden（被「找回」替换掉的树不进排行榜）
+// 兼容旧版排行榜的隐藏标记，找回旧树时恢复其可见性。
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'hidden')) db.exec('ALTER TABLE users ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
 
 const S = {
@@ -366,7 +366,7 @@ async function route(req, res) {
       return { status: 403, body: { error: 'recovery_denied' } };
     }
     if (t.id === me.id) return { status: 200, body: { ok: true, same: true, state: stateOf(me) } };
-    tx(() => { S.setHidden.run(1, me.id); S.setHidden.run(0, t.id); });   // 当前这棵（被放弃的）隐藏，目标树恢复显示
+    S.setHidden.run(0, t.id);  // 恢复旧版隐藏过的目标树；切换设备不改变其他树的可见性。
     res.__sid = t.sid;                                                    // 当前设备改绑到目标树；原设备仍用原 Cookie，不受影响
     return { status: 200, body: { ok: true, same: false, state: stateOf(S.userById.get(t.id)) } };
   }

@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {createHash} = require('node:crypto');
 const root = path.join(__dirname, '../dist');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
@@ -15,8 +16,10 @@ test('shipped browser scripts parse and local asset references resolve', () => {
   for (const name of files.filter(name => name.endsWith('.js'))) {
     new vm.Script(fs.readFileSync(path.join(root,'assets',name),'utf8'),{filename:name});
   }
-  for (const [,asset] of html.matchAll(/['"](assets\/[a-zA-Z0-9_./-]+\.(?:css|webp|js|woff2))['"]/g)) {
-    assert.ok(fs.existsSync(path.join(root,asset)), asset);
+  for (const [,asset,version] of html.matchAll(/['"](assets\/[a-zA-Z0-9_./-]+\.(?:css|webp|js|woff2))(?:\?v=([0-9a-f]+))?['"]/g)) {
+    const file = path.join(root,asset);
+    assert.ok(fs.existsSync(file), asset);
+    if (version) assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0,version.length),version,asset);
   }
 });
 

@@ -106,4 +106,14 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
   setTime(revealAt-1);
   assert.equal((await owner('share',{})).state.wishes[1].text,wish.text);
   assert.ok((await visitor()).wishes.every(w=>!w.text));
+  await t.test('switching this device to a recovered tree preserves the previous tree', async () => {
+    const friendKey = (await friend('recovery-key',{})).recoveryKey;
+    assert.equal((await friend('recover',{code:a.code,recoveryKey})).state.uid,a.uid);
+    assert.ok((await owner('ranking')).rows.some(row=>row.code===b.code));
+    const original = (await friend('recover',{code:b.code,recoveryKey:friendKey})).state;
+    assert.equal(original.uid,b.uid);
+    assert.equal(original.sent.length,2);
+    assert.equal((await owner('me')).state.uid,a.uid);
+  });
+
 });
