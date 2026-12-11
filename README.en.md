@@ -1,0 +1,102 @@
+<a name="top"></a>
+<p align="center"><a href="README.md" lang="zh-CN">简体中文</a> · <strong>English</strong></p>
+
+<p align="center"><img src="docs/christmas-mark.svg" width="80" alt=""></p>
+<h1 align="center">Christmas Wishes</h1>
+<p align="center">Grow a Christmas tree, send it to your friends, and open the letters they hang on its branches.</p>
+
+<p align="center">
+  <a href="https://github.com/gougou12308/novelflow-christmas/actions/workflows/christmas.yml"><img src="https://github.com/gougou12308/novelflow-christmas/actions/workflows/christmas.yml/badge.svg?branch=main" alt="Christmas checks on main"></a>
+  <a href="https://github.com/gougou12308/novelflow-christmas/stargazers"><img src="https://img.shields.io/github/stars/gougou12308/novelflow-christmas?style=flat-square&amp;logo=github" alt="GitHub stars"></a>
+  <a href="api/package.json"><img src="https://img.shields.io/badge/Node.js-22.13%2B-286443?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 22.13+"></a>
+  <a href="api/server.js"><img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
+</p>
+<p align="center">
+  <a href="https://christmas.novelflow.top/novelflow.html?lang=en"><strong>Open NovelFlow</strong></a> ·
+  <a href="https://christmas.novelflow.top/earnnovel.html?lang=en"><strong>Open EarnNovel</strong></a>
+</p>
+<p align="center"><a href="#start">Quick start</a> · <a href="#play">How to play</a> · <a href="#integration">App integration</a> · <a href="#project-links">Project links</a></p>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/dress-mobile.en.jpg">
+    <img src="docs/dress-desktop.en.jpg" width="860" alt="Tree wardrobe with a live Christmas tree preview and a choice of tree styles">
+  </picture>
+</p>
+<p align="center"><a href="docs/dress-desktop.en.jpg">Desktop preview</a> · <a href="docs/dress-mobile.en.jpg">Mobile preview</a> · <a href="docs/how-to-play.zh.webp">Illustrated guide (Chinese)</a></p>
+
+<a name="play"></a>
+
+## How to play
+
+| Who | What they do |
+| --- | --- |
+| Tree owner | Pick a name and tree style. Send friends a link or a poster with a QR code. Return in the same browser, or recover the tree on a new device using the public tree code and the private recovery key from Settings. |
+| Friends | Visit the tree, choose an ornament and leave a signed or anonymous letter. A friend can write several letters. Their first letter adds one star to the tree. |
+| Tree owner | Unlock new tree styles at 0, 3, 8, 15 and 25 stars. Preview a style above the controls on a phone or beside them on a desktop. Browsers without WebGL use a still image. |
+| Christmas morning | Letters open on December 25, 2026 at 00:00 UTC (08:00 in Beijing). Owners can unlock letters early through social sharing and swipe through them. Visitors see the ornaments and signatures only. |
+
+**NovelFlow.** An owner can paste their existing NovelFlow friend code into the share panel. Friends can copy it and enter it on the app’s new-user welcome page or under *Me*. The activity’s eight-character tree code is for visiting or recovering a tree. Previously shared Christmas links still open the original NovelFlow tree.
+
+**EarnNovel.** Friends can leave a wish or follow the invitation to the App Store or Google Play, register, and take part in EarnNovel’s reading tasks. Each edition has its own trees, visitor identities, rankings, share links and posters. Stars unlock decorations. The Christmas website offers no VIP days, coins or cash.
+
+<a name="start"></a>
+
+## Quick start
+
+**Preview the site locally.** From the repository root, start a static server and open either demo. The demo stores progress in the current browser.
+
+```sh
+python3 -m http.server 8011 --directory dist
+```
+
+[Local NovelFlow demo](http://127.0.0.1:8011/novelflow.html?offline=1&lang=en) · [Local EarnNovel demo](http://127.0.0.1:8011/earnnovel.html?offline=1&lang=en)
+
+**Run the API and tests.** Use Node.js 22.13 or newer. In one terminal run `npm --prefix api start`. The API listens on `127.0.0.1:4190` by default. In another terminal, run the checks.
+
+```sh
+npm --prefix api test
+npm ci --prefix test/browser
+npm --prefix test/browser test
+```
+
+The browser tests require Google Chrome and start their own API and static server. They cover both editions’ tree, invitation and wish flows, edition isolation, wardrobe layouts, guest recovery and the Christmas opening time.
+
+<a name="integration"></a>
+
+## App integration
+
+Each app’s welfare center displays an activity card in the app’s language. Tapping it opens that product’s website. The configuration guide includes both destination URLs and card copy in five languages. [Activity card configuration (Chinese)](docs/welfare-christmas.md) · [Full activity requirements (Feishu, Chinese)](https://hi7mz08ahlv.feishu.cn/wiki/At5TwXrHLiuO8Qk6kFbcKDz8nsc)
+
+**Optional account linking.** Both editions support guests. Activity-side sign-in has been tested with a mock account service. Production account integration, the native WebView and in-app friend-code entry still need verification. Once the account service is connected, guests can keep their tree and letters when they sign in. If the account already has a tree, the user chooses which tree to use. NovelFlow can also supply an existing friend code at sign-in. Manual entry is available today. [Account integration guide (Chinese)](docs/app-login.md)
+
+## Code and deployment
+
+| Location | Purpose |
+| --- | --- |
+| [NovelFlow entry](dist/novelflow.html) · [EarnNovel entry](dist/earnnovel.html) | Each page loads its own invitation script. Both use [activity.js](dist/assets/activity.js), [activity.css](dist/assets/activity.css) and [wardrobe.css](dist/assets/wardrobe.css) for trees, wishes and decorations. |
+| [API server](api/server.js) · [Login handler](api/login.js) | Node.js and SQLite. The API prefixes are `/api/novelflow/` and `/api/earnnovel/`. Older, unprefixed endpoints serve NovelFlow. |
+| [API tests](test) · [Browser tests](test/browser) | Account linking, anonymous and repeat wishes, private recovery, the opening time and layouts at different screen sizes. |
+
+Common endpoints include `session`, `me`, `profile`, `tree/:code`, `wishes`, `share`, `ranking` and `recover`. Only NovelFlow supports `POST friend-code` to save or clear a friend code. The old `claim` endpoint is retired.
+
+The Christmas site runs under `/opt/christmas/` with the `christmas-web.service` unit. Back up the current release before replacing it, then verify both public entry pages and `/api/health`.
+
+<a name="project-links"></a>
+
+## Project
+
+When reporting a bug, include the edition (NovelFlow or EarnNovel), browser and steps to reproduce. [Report an issue](https://github.com/gougou12308/novelflow-christmas/issues) · [Commit history](https://github.com/gougou12308/novelflow-christmas/commits/main/) · [CI results](https://github.com/gougou12308/novelflow-christmas/actions/workflows/christmas.yml)
+
+<p align="center">
+  <a href="https://www.star-history.com/?repos=gougou12308%2Fnovelflow-christmas&amp;type=date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=gougou12308/novelflow-christmas&amp;type=date&amp;theme=dark">
+      <img src="https://api.star-history.com/chart?repos=gougou12308/novelflow-christmas&amp;type=date" width="560" alt="GitHub stars for this repository over time">
+    </picture>
+  </a>
+</p>
+
+Proprietary. Bundled libraries and fonts retain their own licenses.
+
+<p align="center"><a href="#top">↑ Back to top</a> · <a href="README.md">简体中文</a></p>

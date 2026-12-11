@@ -1,57 +1,102 @@
-# 圣诞树活动站
+<a name="top"></a>
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a></p>
 
-| 活动入口 | 好友打开邀请后 |
-|---|---|
-| [NovelFlow 圣诞树](https://christmas.novelflow.top/novelflow.html?lang=zh) | 可以给树主留言，也可以复制树主已有的 NovelFlow 好友分享码，到 App 的新用户承接页或「我的」填写。 |
-| [EarnNovel 圣诞树](https://christmas.novelflow.top/earnnovel.html?lang=zh) | 可以给树主留言，或从邀请页前往 App Store / Google Play，下载并注册 EarnNovel，按 App 内规则参加阅读任务。 |
+<p align="center"><img src="docs/christmas-mark.svg" width="80" alt=""></p>
+<h1 align="center">圣诞祝福</h1>
+<p align="center">种一棵圣诞树，发给朋友。等到圣诞早晨，拆开他们挂在枝头的信。</p>
 
-两版各有自己的树、访客身份、榜单、分享链接和海报。老的圣诞站首页及已发出的树链接继续进入 NovelFlow。两版支持中英文，网址加 `lang=en` 可打开英文版。[飞书开发需求](https://hi7mz08ahlv.feishu.cn/wiki/At5TwXrHLiuO8Qk6kFbcKDz8nsc) · [自动检查](https://github.com/gougou12308/novelflow-christmas/actions/workflows/christmas.yml)
+<p align="center">
+  <a href="https://github.com/gougou12308/novelflow-christmas/actions/workflows/christmas.yml"><img src="https://github.com/gougou12308/novelflow-christmas/actions/workflows/christmas.yml/badge.svg?branch=main" alt="Christmas checks on main"></a>
+  <a href="https://github.com/gougou12308/novelflow-christmas/stargazers"><img src="https://img.shields.io/github/stars/gougou12308/novelflow-christmas?style=flat-square&amp;logo=github" alt="GitHub stars"></a>
+  <a href="api/package.json"><img src="https://img.shields.io/badge/Node.js-22.13%2B-286443?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 22.13+"></a>
+  <a href="api/server.js"><img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
+</p>
+<p align="center">
+  <a href="https://christmas.novelflow.top/novelflow.html?lang=zh"><strong>打开 NovelFlow 圣诞树</strong></a> ·
+  <a href="https://christmas.novelflow.top/earnnovel.html?lang=zh"><strong>打开 EarnNovel 圣诞树</strong></a>
+</p>
+<p align="center"><a href="#start">快速开始</a> · <a href="#play">活动玩法</a> · <a href="#integration">客户端接入</a> · <a href="#project-links">项目动态</a></p>
 
-福利社活动卡的展示、按钮和跳转地址见[App 福利社入口配置](docs/welfare-christmas.md)。
+<p align="center">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/mobile-dress-up.jpg">
+    <img src="docs/dress-up.jpg" width="860" alt="换装页面，保留整树预览，点选树型即可试装">
+  </picture>
+</p>
+<p align="center"><a href="docs/dress-up.jpg">电脑换装</a> · <a href="docs/mobile-dress-up.jpg">手机换装</a> · <a href="docs/how-to-play.zh.webp">一图看懂玩法</a></p>
 
-## NovelFlow 的好友分享码
+<a name="play"></a>
 
-树主建树后，在分享页粘贴从 NovelFlow App 复制的好友分享码，点「保存」。好友打开树，点「好友的 NovelFlow 邀请」即可复制。没有填写分享码也能建树、寄信。活动站的 8 位树码只用来拜访或找回树。新老用户资格及填写结果沿用 App 现有规则。
+## 活动玩法
 
-活动站也支持由 NovelFlow 账号后端在登录时带回已有分享码。真实账号接口尚待联调，目前可用的是树主手动粘贴的方式。
+| 谁来操作 | 怎么玩 |
+| --- | --- |
+| 树主建树 | 起昵称、选树型，把链接或带二维码的海报发给朋友。同一浏览器能回到原树。换设备时，用设置里的公开树码和私密恢复密钥找回。 |
+| 好友挂祝福 | 打开树，选挂件，匿名或署名留一封信。同一好友可以写多封，首次留言给树主加 1 颗星。 |
+| 树主换装 | 0、3、8、15、25 星逐档解锁树型。手机上边看树边选配件，电脑上左右对照试装。无 WebGL 时显示静态树型。 |
+| 圣诞拆信 | 2026 年 12 月 25 日 00:00 UTC（北京时间 08:00）自动开封。树主也可以通过社交分享提前拆信，左右翻阅。访客只能看到挂件和署名。 |
 
-## EarnNovel 的注册邀请
+**NovelFlow** 的树主可以把 App 里已有的好友分享码贴到分享页。朋友从树上复制后，在 App 新用户承接页或「我的」填写。活动的 8 位树码用于拜访或找回树。原先发出的圣诞站链接仍可访问 NovelFlow 的树。
 
-邀请页和分享文案介绍在 EarnNovel 注册、读小说、做任务，商店按钮分别指向 EarnNovel 的 iOS 和 Android 应用。两版活动均不发 VIP、金币或现金。EarnNovel 的注册和任务收益由 App 处理，活动页的打开、点击或留言均不能作为注册成功的依据。
+**EarnNovel** 的树主分享自己的树后，朋友可以留言，也可以从邀请页前往 App Store 或 Google Play，注册后参加 App 内的阅读任务。两版的树、访客身份、榜单、分享链接和海报各自独立。星星只解锁装扮，圣诞网页不发放 VIP、金币或现金。
 
-## 建树、装扮和拆信
+<a name="start"></a>
 
-- **建树与找回。** 游客起昵称、选树型后即可分享。同一浏览器记住每版各自的树。换设备时，在对应版本用公开树码和私密恢复密钥找回。设置里可查看密钥。
-- **分享与寄信。** 可复制链接、发社交邀请、下载带二维码的海报。好友免登录，选一个挂件，匿名或署名寄信。同一个访客重复留言，信会全部保留，只有第一封为树主增加一颗装扮星。
-- **换装。** 0、3、8、15、25 星逐档开放树型。手机竖屏上方看树，下方选配件；电脑左侧看树，右侧选配件。「完成换装」固定可见。无 WebGL 时显示树型静态图。
-- **拆信。** 树主可从社交分享入口提前解锁。2026 年 12 月 25 日 00:00 UTC（北京时间 08:00）自动开封，可在「祝福」中左右翻信。公开树页只展示挂件和署名。
-- **App 登录。** 账号服务开通后，福利社 Join 可沿用本产品 App 身份，游客登录后可保留已有树和祝福。账号已有树时由本人选择。当前已用模拟账号服务验证活动侧流程。正式 App 的 WebView、账号绑定与原生填码仍需各产品测试环境。[登录接口和验收范围](docs/app-login.md)
+## 快速开始
 
-[NovelFlow 电脑首页](docs/hero-tree.jpg) · [电脑换装](docs/dress-up.jpg) · [EarnNovel 手机首页](docs/owner-view.jpg) · [手机换装](docs/mobile-dress-up.jpg)
-
-## 本地运行与检查
-
-Node.js 22.13+。本地静态演示可使用下列任一独立入口。
+**本地看页面。** 在仓库根目录启动静态服务，打开任一演示地址。演示进度保存在当前浏览器。
 
 ```sh
 python3 -m http.server 8011 --directory dist
-# http://127.0.0.1:8011/novelflow.html?offline=1&lang=zh
-# http://127.0.0.1:8011/earnnovel.html?offline=1&lang=zh
 ```
 
+[本地 NovelFlow 演示](http://127.0.0.1:8011/novelflow.html?offline=1&lang=zh) · [本地 EarnNovel 演示](http://127.0.0.1:8011/earnnovel.html?offline=1&lang=zh)
+
+**运行 API 并测试。** 需要 Node.js 22.13+。在一个终端运行 `npm --prefix api start`，默认监听 `127.0.0.1:4190`。在另一个终端运行以下测试。
+
 ```sh
-npm --prefix api start
 npm --prefix api test
 npm ci --prefix test/browser
 npm --prefix test/browser test
 ```
 
-浏览器测试自带静态服务和 API 转发，需要 Google Chrome。覆盖两版真实页面的建树、邀请、寄信、模拟 App 登录、装扮布局和无 WebGL 回退。API 测试覆盖产品隔离、重复留言、私密找回和圣诞开封时间。
+浏览器测试需要 Google Chrome，会自行启动测试用 API 和静态服务。测试覆盖两版建树、邀请、寄信、跨版隔离、装扮布局、游客找回和圣诞开封时间。
 
-## 代码和部署
+<a name="integration"></a>
 
-- `dist/novelflow.html` 和 `dist/earnnovel.html` 分别加载自己的邀请脚本。通用树、祝福与装扮由 `dist/assets/activity.js`、`activity.css` 和 `wardrobe.css` 提供。
-- 后端使用 Node.js 和 SQLite。两版分别使用 `/api/novelflow/` 与 `/api/earnnovel/`。无产品前缀的历史接口保留给 NovelFlow。常用接口有 `session`、`me`、`profile`、`tree/:code`、`wishes`、`share`、`ranking`、`recover`。仅 NovelFlow 提供 `POST friend-code` 保存或清除树主的 App 分享码。历史 `claim` 接口已关闭。
-- 发布范围为 Christmas 站的 `/opt/christmas/` 和 `christmas-web.service`。替换前备份旧文件，发布后验证两个公开入口及 `/api/health`。
+## 客户端接入
 
-Proprietary · 第三方库与字体按各自许可使用。
+福利社只需展示活动卡，按 App 语言显示标题、按钮，点击后打开本产品的网址。两版地址和五种语言的卡片文案可直接复制。[福利社入口配置](docs/welfare-christmas.md) · [完整活动需求（飞书）](https://hi7mz08ahlv.feishu.cn/wiki/At5TwXrHLiuO8Qk6kFbcKDz8nsc)
+
+**账号绑定为可选接入。** 目前两版均支持游客参与；活动侧已用模拟账号服务验证登录绑树。正式账号接口、App WebView 和原生填码仍待联调。账号服务开通后，登录可保留游客树与来信；账号已有树时可选择要保留使用的树。NovelFlow 还可由账号后端带回好友分享码，目前支持手动粘贴。[登录接入说明](docs/app-login.md)
+
+## 代码与部署
+
+| 位置 | 用途 |
+| --- | --- |
+| [NovelFlow 入口](dist/novelflow.html) · [EarnNovel 入口](dist/earnnovel.html) | 每个入口加载本产品的邀请脚本。树、祝福与装扮共用 [activity.js](dist/assets/activity.js)、[activity.css](dist/assets/activity.css) 和 [wardrobe.css](dist/assets/wardrobe.css)。 |
+| [API 服务](api/server.js) · [登录处理](api/login.js) | Node.js + SQLite，接口前缀分别为 `/api/novelflow/`、`/api/earnnovel/`。历史无前缀接口保留给 NovelFlow。 |
+| [API 测试](test) · [浏览器回归](test/browser) | 测试账号绑定、匿名寄信、重复留言、私密恢复、开封时间，以及操作在不同屏幕尺寸下的表现。 |
+
+常用接口有 `session`、`me`、`profile`、`tree/:code`、`wishes`、`share`、`ranking` 和 `recover`。仅 NovelFlow 提供 `POST friend-code` 来保存或清空好友分享码。历史领奖接口 `claim` 已关闭。
+
+圣诞站的部署目录为 `/opt/christmas/`，服务名为 `christmas-web.service`。发布前备份，发布后检查两个公开入口和 `/api/health`。
+
+<a name="project-links"></a>
+
+## 项目链接
+
+反馈问题时请附上活动版本（NovelFlow 或 EarnNovel）、浏览器和复现步骤。 [提交 Issue](https://github.com/gougou12308/novelflow-christmas/issues) · [更新记录](https://github.com/gougou12308/novelflow-christmas/commits/main/) · [查看 CI 结果](https://github.com/gougou12308/novelflow-christmas/actions/workflows/christmas.yml)
+
+<p align="center">
+  <a href="https://www.star-history.com/?repos=gougou12308%2Fnovelflow-christmas&amp;type=date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=gougou12308/novelflow-christmas&amp;type=date&amp;theme=dark">
+      <img src="https://api.star-history.com/chart?repos=gougou12308/novelflow-christmas&amp;type=date" width="560" alt="本仓库 GitHub Stars 趋势图">
+    </picture>
+  </a>
+</p>
+
+项目采用专有授权。随附的第三方库和字体遵循各自许可。
+
+<p align="center"><a href="#top">↑ 返回顶部</a> · <a href="README.en.md">English</a></p>
