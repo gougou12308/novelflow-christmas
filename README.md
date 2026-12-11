@@ -46,12 +46,12 @@ Novelflow Christmas 是 Novelflow 圣诞季的活动站。用户半分钟建一�
 | 自邀 | 邀请码等于自己的树码时拒绝绑定 |
 | 刷星 | 星星 = 收到祝福的**不同好友数**；同一好友多条留言只算 1 颗，自写祝福不加星 |
 | 重复提交 | 留言 / 领奖走事务 + 幂等键；重复领奖 0 天、VIP 不叠加 |
-| 偷看祝福 | 未分享前主人看到的正文为空；好友视角永不返回正文 |
+| 偷看祝福 | 好友祝福在分享解锁或 2026-12-25 00:00 UTC 起向树主开放。公开树页仅展示挂件和署名 |
 | 脚本刷接口 | 每 IP 每分钟限流（留言 / 分享 / 领奖 20 次，找回 10 次） |
 
-### 4. 跨设备：凭树码找回
+### 4. 跨设备找回
 
-没有登录态，身份就是浏览器 Cookie。App 内置 WebView 和系统浏览器是两套 Cookie，同一个人会变成两棵树。解法是**树码找回**：在任意设备打开「设置 → 找回我的树」，输入树码，这台设备就改绑到那棵树，原设备不受影响；被放弃的那棵自动从排行榜隐藏，随时可以用它的树码再切回去。
+在原设备的设置里保存公开树码和私密恢复密钥。换设备时输入这两项即可找回原树，原设备仍可访问。分享链接只包含公开树码。
 
 ### 5. 裂变闭环
 
@@ -59,7 +59,7 @@ Novelflow Christmas 是 Novelflow 圣诞季的活动站。用户半分钟建一�
 
 ### 6. 工程与交付
 
-- **前端**：无构建、纯静态（HTML + 原生 JS + 预编译 CSS），首屏即树；没有后端时自动回退 localStorage，演示模式可离线运行
+- **前端**：无构建、纯静态（HTML + 原生 JS + 预编译 CSS），首屏即树；显式离线演示使用 localStorage，在线建树以服务端保存成功为准
 - **后端**：零第三方依赖，Node 22 内置 `node:http` + `node:sqlite`（WAL），单文件约 18 KB
 - **部署**：rsync + systemd（`MemoryMax=512M`、`ProtectSystem=strict`），独立二级域名 + Caddy 自动 HTTPS
 
@@ -90,7 +90,8 @@ Novelflow Christmas 是 Novelflow 圣诞季的活动站。用户半分钟建一�
 | POST | `/api/wishes` | 留言挂件（幂等；返回是否首条、主人星数） |
 | POST | `/api/share` | 标记已分享，解锁提前看祝福 |
 | POST | `/api/claim` | 按档位领 VIP 天数（事务 + 幂等） |
-| POST | `/api/recover` | 凭树码把当前设备改绑到那棵树 |
+| POST | `/api/recovery-key` | 当前树主在设置中查看自己的恢复密钥 |
+| POST | `/api/recover` | 校验树码和私密恢复密钥后绑定设备 |
 | GET | `/api/ranking` | 排行榜（按祝福数 / 星星） |
 
 数据表：`users`（树与资料）、`wishes`（祝福）、`claims`（领奖记录）、`idem`（幂等键）。
@@ -120,7 +121,7 @@ cd dist && python3 -m http.server 8011     # http://127.0.0.1:8011/?offline=1 �
 
 # 后端
 cd api && PORT=4190 HOST=127.0.0.1 DB_PATH=./data/christmas.sqlite3 node server.js
-# 前端与后端同域时自动接入 /api；请求失败静默回退 localStorage
+# 前端与后端同域时自动接入 /api；在线连接失败时提供重试
 ```
 
 ## 部署

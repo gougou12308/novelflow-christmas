@@ -9,7 +9,7 @@
  *  - 星星数、VIP 天数、档位解锁全部由服务端按 DB 计算
  *  - 留言 / 领奖：事务 + 幂等键；同一好友对同一棵树只算 1 颗星
  *  - 禁止自邀；每个 IP 每分钟限流
- *  - 换设备：凭树码 POST /api/recover 把当前设备改绑到那棵树（原设备不受影响）
+ *  - 换设备：公开树码定位树，独立的私密恢复密钥验证树主。
  */
 const http = require('node:http');
 const fs = require('node:fs');
@@ -30,6 +30,7 @@ const COOKIE = 'xmas_sid';
 const MAX_BODY = 16 * 1024;
 const NAME_MAX = 24;
 const TEXT_MAX = 200;
+const REVEAL_AT = Date.parse('2026-12-25T00:00:00Z');
 
 /* —— 业务常量（服务端权威）—— */
 const LEVELS = [
@@ -196,8 +197,14 @@ function ensureUser(req, res) {
   return S.userBySid.get(nsid);
 }
 
+function recoveryKey(u) {
+  // A purpose-specific credential, distinct from both the public code and the session cookie.
+  return crypto.createHmac('sha256', u.sid).update('christmas:owner-recovery:v1').digest('hex').slice(0, 32);
+}
+
 function stateOf(u) {
-  const open = !!u.shared;
+  const serverTime = Date.now();
+  const open = !!u.shared || serverTime >= REVEAL_AT;
   const wishes = S.wishesByOwner.all(u.id).map(r => ({
     id: 'w' + r.id, from: r.from_name, orn: r.orn,
     text: (open || r.sender_id === u.id) ? r.text : '',
@@ -206,7 +213,8 @@ function stateOf(u) {
   const inv = u.inviter_id ? S.userById.get(u.inviter_id) : null;
   return {
     uid: u.id, code: u.code, name: u.name, tier: u.tier, look: safeJson(u.look),
-    shared: open, vipDays: u.vip_days, claimed: S.claims.all(u.id).map(r => r.level),
+    shared: !!u.shared, revealed: open, revealAt: REVEAL_AT, serverTime,
+    vipDays: u.vip_days, claimed: S.claims.all(u.id).map(r => r.level),
     stars: S.stars.get(u.id).n, wishes, profileSet: !!u.profile_set, inviter: inv ? inv.code : null,
     sent: S.wishesBySender.all(u.id).map(r => ({ id: 's' + r.id, to: r.to_name, orn: r.orn, text: r.text, t: r.created_at })),
   };
@@ -325,12 +333,19 @@ async function route(req, res) {
     return { status: 200, body: out };
   }
 
+  if (p === '/api/recovery-key') {
+    rl('owner_key', ip, 20);
+    return { status: 200, body: { recoveryKey: recoveryKey(me) } };
+  }
+
   if (p === '/api/recover') {
     rl('recover', ip, 10);
-    const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
-    if (code.length < 6) return { status: 400, body: { error: 'bad_code' } };
+    const code = String(body.code || '').toUpperCase().replace(/[\s-]/g, '');
+    const key = String(body.recoveryKey || '').trim().toLowerCase();
     const t = S.userByCode.get(code);
-    if (!t) return { status: 404, body: { error: 'tree_not_found' } };
+    if (!t || !/^[0-9a-f]{32}$/.test(key) || !crypto.timingSafeEqual(Buffer.from(key), Buffer.from(recoveryKey(t)))) {
+      return { status: 403, body: { error: 'recovery_denied' } };
+    }
     if (t.id === me.id) return { status: 200, body: { ok: true, same: true, state: stateOf(me) } };
     tx(() => { S.setHidden.run(1, me.id); S.setHidden.run(0, t.id); });   // 当前这棵（被放弃的）隐藏，目标树恢复显示
     res.__sid = t.sid;                                                    // 当前设备改绑到目标树；原设备仍用原 Cookie，不受影响
