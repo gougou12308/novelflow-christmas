@@ -21,12 +21,13 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   t.after(()=>server.close());
-  const browser = await chromium.launch({channel:'chrome', headless:true, args:['--enable-unsafe-swiftshader']});
+  const browser = await chromium.launch({channel:'chrome', headless:true, args:process.platform === 'linux' ? ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] : []});
   t.after(()=>browser.close());
   const url = 'http://127.0.0.1:'+server.address().port+'/?offline=1&lang=zh';
   for (const [width,height,sideBySide] of [[320,568,false],[390,844,false],[844,390,true],[768,1024,true],[1440,900,true]]) {
     await t.test(width+' × '+height, async () => {
       const page = await browser.newPage({viewport:{width,height},hasTouch:width<1000});
+      page.setDefaultTimeout(12000);
       const errors=[]; page.on('pageerror',e=>errors.push(e.message));
       try {
         await page.goto(url);
@@ -54,6 +55,7 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
   }
   await t.test('static preview when WebGL is unavailable',async()=>{
     const page=await browser.newPage({viewport:{width:375,height:667}});
+    page.setDefaultTimeout(12000);
     try {
       await page.addInitScript(()=>{
         const get=HTMLCanvasElement.prototype.getContext;
