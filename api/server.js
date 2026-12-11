@@ -87,6 +87,8 @@ db.exec(`
     created_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS ix_wishes_owner ON wishes(owner_id);
+  CREATE INDEX IF NOT EXISTS ix_wishes_sender ON wishes(sender_id, owner_id);
+  CREATE INDEX IF NOT EXISTS ix_users_inviter ON users(inviter_id);
   CREATE TABLE IF NOT EXISTS claims (
     user_id INTEGER NOT NULL,
     level INTEGER NOT NULL,
@@ -125,13 +127,25 @@ const S = {
   claimIns: db.prepare('INSERT INTO claims (user_id, level, days, created_at) VALUES (?,?,?,?)'),
   idemGet: db.prepare('SELECT response FROM idem WHERE key = ?'),
   idemPut: db.prepare('INSERT OR IGNORE INTO idem (key, user_id, route, response, created_at) VALUES (?,?,?,?,?)'),
-  rank: db.prepare(`SELECT u.code, u.name, u.tier,
-      (SELECT COUNT(DISTINCT sender_id) FROM wishes w WHERE w.owner_id = u.id AND w.sender_id <> u.id) AS stars,
-      (SELECT COUNT(*) FROM wishes w WHERE w.owner_id = u.id) AS wishes
-    FROM users u WHERE u.hidden = 0 ORDER BY stars DESC, u.id ASC LIMIT ?`),
+  rank: rankingQuery(''),
+  circle: rankingQuery(`AND u.id IN (
+    SELECT :me UNION SELECT inviter_id FROM users WHERE id = :me
+    UNION SELECT id FROM users WHERE inviter_id = :me
+    UNION SELECT owner_id FROM wishes WHERE sender_id = :me
+    UNION SELECT sender_id FROM wishes WHERE owner_id = :me AND from_name <> 'Secret Santa'
+  )`),
   countUsers: db.prepare('SELECT COUNT(*) AS n FROM users'),
   pruneIdem: db.prepare('DELETE FROM idem WHERE created_at < ?'),
 };
+
+function rankingQuery(scope) {
+  return db.prepare(`SELECT u.code, u.name, u.tier, COUNT(w.id) AS wishes,
+      COUNT(DISTINCT CASE WHEN w.sender_id <> u.id THEN w.sender_id END) AS stars
+    FROM users u LEFT JOIN wishes w ON w.owner_id = u.id
+    WHERE u.hidden = 0 ${scope}
+    GROUP BY u.id HAVING u.profile_set = 1 OR COUNT(w.id) > 0
+    ORDER BY wishes DESC, stars DESC, u.id ASC LIMIT :cap`);
+}
 
 function tx(fn) {
   db.exec('BEGIN IMMEDIATE');
@@ -246,8 +260,11 @@ async function route(req, res) {
 
   if (req.method === 'GET' && p === '/api/ranking') {
     rl('ranking', ip, 120);
-    const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 20));
-    return { status: 200, body: { rows: S.rank.all(limit) } };
+    const limit = Math.min(50, Math.max(1, Math.trunc(Number(url.searchParams.get('limit'))) || 20));
+    const rows = url.searchParams.get('scope') === 'circle'
+      ? S.circle.all({me: ensureUser(req, res).id, cap: limit})
+      : S.rank.all({cap: limit});
+    return { status: 200, body: { rows } };
   }
   if (req.method === 'GET' && p.startsWith('/api/tree/')) {
     rl('tree', ip, 120);
@@ -287,7 +304,7 @@ async function route(req, res) {
     let tier = me.tier;
     if (body.tier != null) {
       const t = String(body.tier);
-      if (!(t in TIER_COST)) return { status: 400, body: { error: 'bad_tier' } };
+      if (!Object.hasOwn(TIER_COST, t)) return { status: 400, body: { error: 'bad_tier' } };
       if (S.stars.get(me.id).n < TIER_COST[t]) return { status: 409, body: { error: 'tier_locked' } };
       tier = t;
     }
@@ -310,7 +327,6 @@ async function route(req, res) {
     rl('wishes', ip, 20);
     const key = idemKey(body.idem);
     const full = key ? me.id + ':wishes:' + key : '';
-    if (full) { const hit = S.idemGet.get(full); if (hit) return { status: 200, body: JSON.parse(hit.response) }; }
     const code = String(body.code || '').toUpperCase().slice(0, 16);
     const target = S.userByCode.get(code);
     if (!target) return { status: 404, body: { error: 'tree_not_found' } };
@@ -320,16 +336,19 @@ async function route(req, res) {
     const self = target.id === me.id;
     const from = self ? me.name : (body.anon ? 'Secret Santa' : (String(body.from || '').trim().slice(0, NAME_MAX) || 'Secret Santa'));
     const now = Date.now();
-    const r = tx(() => {
-      const dup = S.wishPair.get(target.id, me.id);
+    const result = tx(() => {
+      const hit = full && S.idemGet.get(full);
+      if (hit) {
+        const {wish, first} = JSON.parse(hit.response);
+        return {wish, first};
+      }
+      const first = !self && !S.wishPair.get(target.id, me.id);
       const ins = S.insWish.run(target.id, me.id, from, orn, text, now);
-      return { id: Number(ins.lastInsertRowid), first: !dup };
+      const result = {wish: {id: 'w' + ins.lastInsertRowid, from, orn, text, t: now}, first};
+      if (full) S.idemPut.run(full, me.id, 'wishes', JSON.stringify(result), now);
+      return result;
     });
-    const out = {
-      ok: true, wish: { id: 'w' + r.id, from, orn, text, t: now }, first: r.first,
-      ownerStars: S.stars.get(target.id).n, state: stateOf(S.userById.get(me.id)),
-    };
-    if (full) S.idemPut.run(full, me.id, 'wishes', JSON.stringify(out), now);
+    const out = {ok: true, ...result, ownerStars: S.stars.get(target.id).n, state: stateOf(me)};
     return { status: 200, body: out };
   }
 

@@ -167,7 +167,7 @@
       root.remove(tree);
       tree.traverse(function (o) {
         if (o.isInstancedMesh && o.dispose) o.dispose();
-        if (o.material && o.material.map && o.userData.ownTex) o.material.map.dispose();
+        if (o.material && o.material.map && o.userData.ownTex) { o.material.map.dispose(); o.material.dispose(); }
         if (o.geometry && o.userData.ownGeo) o.geometry.dispose();
       });
       tree = null; ornaments = []; tips = []; lights = [];
@@ -315,7 +315,11 @@
 
     function setOrnaments(list) {
       curOrns = Array.isArray(list) ? list.slice() : [];
-      ornaments.forEach(function (o) { tree && tree.remove(o.sprite); });
+      ornaments.forEach(function (o) {
+        if (tree) tree.remove(o.sprite);
+        o.sprite.material.map.dispose();
+        o.sprite.material.dispose();
+      });
       ornaments = [];
       if (!tree) return;
       var sorted = tips.slice().sort(function (a, b) { return a.y - b.y; }), n = curOrns.length;

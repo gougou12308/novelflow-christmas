@@ -63,6 +63,12 @@ Novelflow Christmas 是 Novelflow 圣诞季的活动站。用户半分钟建一�
 - **后端**：零第三方依赖，Node 22 内置 `node:http` + `node:sqlite`（WAL），单文件约 18 KB
 - **部署**：rsync + systemd（`MemoryMax=512M`、`ProtectSystem=strict`），独立二级域名 + Caddy 自动 HTTPS
 
+### 玩法参考与本站规则
+
+[Deco My Tree](https://decomytree.net/) 的主要流程是分享树、选挂件、写祝福、圣诞节拆信。[AnyStories 圣诞树](https://christmas.anystories.app/) 的公开页面把每位新好友与一颗星联系起来。本站允许访客直接留言。重复来信会多挂一封信，星星按不同好友计算。树主发起社交分享可提前拆信，活动统一在北京时间 12 月 25 日 08:00 开封。复制树码或链接只用于邀请。
+
+站内领取的 VIP 天数记在活动账本。App 会员发放仍待接入。海报在本机生成二维码，好友也可在设置里输入公开树码拜访。
+
 ## 系统架构
 
 ```
@@ -92,7 +98,7 @@ Novelflow Christmas 是 Novelflow 圣诞季的活动站。用户半分钟建一�
 | POST | `/api/claim` | 按档位领 VIP 天数（事务 + 幂等） |
 | POST | `/api/recovery-key` | 当前树主在设置中查看自己的恢复密钥 |
 | POST | `/api/recover` | 校验树码和私密恢复密钥后绑定设备 |
-| GET | `/api/ranking` | 排行榜（按祝福数 / 星星） |
+| GET | `/api/ranking` | 按收到的信件数排序，同分看星数。scope=circle 仅看本人、有邀请关系或互寄过祝福的树，匿名来信不向收件人暴露寄件人树码 |
 
 数据表：`users`（树与资料）、`wishes`（祝福）、`claims`（领奖记录）、`idem`（幂等键）。
 
@@ -127,18 +133,17 @@ cd api && PORT=4190 HOST=127.0.0.1 DB_PATH=./data/christmas.sqlite3 node server.
 ## 部署
 
 ```bash
-rsync -avz --delete dist/ user@host:/opt/christmas/dist/
-rsync -avz --delete --exclude .env --exclude node_modules api/ user@host:/opt/christmas/api/
-ssh user@host "sudo systemctl restart christmas-web.service"
-curl https://christmas.novelflow.top/api/health
+npm --prefix api test
 ```
+
+使用 `christmasdeploy@43.160.219.223`，先在 `/opt/christmas/releases/` 暂存新文件和本次被替换文件的备份，再安装到 `/opt/christmas/dist/` 和 `/opt/christmas/api/`。先发布静态依赖，再发布引用它们的 HTML。后端有改动时重启 `christmas-web.service`，检查公开健康接口和发布文件校验和。
 
 环境变量 `PORT` / `HOST` / `DB_PATH` 由 systemd `EnvironmentFile` 注入。
 
 ## 路线图
 
 - [ ] 网赚版：按有效人头回站阅读 10 分钟生效 + 礼品卡兑换通道（方案已定稿，待参数）
-- [ ] 创作者激励：树视频投稿换奖励（前端入口已就绪，待接服务端审核）
+- [ ] 创作者激励：树视频投稿换奖励（入口显示尚未开放，待接服务端审核）
 - [ ] App 账号打通：App 传签名身份或一次性 ticket，账号级同一棵树，VIP 直接发到 App 账号
 
 ## License

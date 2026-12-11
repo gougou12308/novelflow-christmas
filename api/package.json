@@ -4,6 +4,11 @@
   "private": true,
   "type": "commonjs",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=22.5.0" }
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test ../test/*.test.cjs"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
 }

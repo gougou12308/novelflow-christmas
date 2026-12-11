@@ -58,10 +58,38 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
   assert.equal(recovered.uid,a.uid);
   assert.equal((await owner('me')).state.uid,a.uid);
   const wish={code:a.code, text:'Merry Christmas, Holly!', orn:'orn-bell', anon:true, idem:'holiday-test'};
-  await friend('wishes',wish);
-  await friend('wishes',wish);
+  const [first, replay] = await Promise.all([friend('wishes',wish), friend('wishes',wish)]);
+  assert.equal(first.first,true);
+  assert.equal(first.wish.id,replay.wish.id);
   const sent=await friend('wishes',{...wish, text:'One more wish',idem:'second'});
   assert.equal(sent.ownerStars,1);
+  assert.equal(sent.first,false);
+  assert.equal(sent.state.sent.length,2);
+  await t.test('rank by letter count before limiting; circle uses actual relationships', async () => {
+    const outsider = guest();
+    const {state:c} = await outsider('session',{});
+    assert.ok(!(await owner('ranking')).rows.some(row => row.code === c.code));
+    await outsider('profile',{name:'Outside'});
+    for (let n=0; n<3; n++) {
+      const own = await outsider('wishes',{code:c.code,text:'Personal note '+n,idem:'own-'+n});
+      assert.equal(own.first,false);
+      assert.equal(own.ownerStars,0);
+    }
+    assert.deepEqual((await owner('ranking?limit=1.7')).rows.map(r=>r.code),[c.code]);
+    assert.deepEqual((await owner('ranking?scope=circle')).rows.map(r=>r.code),[a.code,b.code]);
+    assert.deepEqual((await outsider('ranking?scope=circle')).rows.map(r=>r.code),[c.code]);
+    const anonymous = guest();
+    const {state:d} = await anonymous('session',{});
+    await anonymous('profile',{name:'Anonymous guest'});
+    await anonymous('wishes',{code:c.code,text:'Anonymous note',anon:true});
+    assert.ok(!(await outsider('ranking?scope=circle')).rows.some(r=>r.code === d.code));
+  });
+  await t.test('rewards are recorded once and locked levels stay locked', async () => {
+    await owner('claim',{level:2},409);
+    const claimed = await owner('claim',{level:1});
+    const repeated = await owner('claim',{level:1});
+    assert.deepEqual([claimed.days,repeated.days,repeated.state.vipDays],[1,0,1]);
+  });
   const visitor=async()=> (await friend('tree/'+a.code)).tree;
   setTime(revealAt-1);
   const sealed=(await owner('me')).state;
