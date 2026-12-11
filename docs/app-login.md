@@ -1,4 +1,6 @@
-# 福利社 Join 和游客绑树
+# 圣诞活动账号绑定（可选）
+
+福利社按钮带 CID 即可打开专属树，站外游客按浏览器 Cookie 参与。客户端配置和换设备说明见[福利社入口](welfare-christmas.md)。以下接口仅用于另行接入正式账号、把游客树绑定到账号。
 
 2026 年 12 月 11 日，圣诞站已实现下列接口。两产品的真实账号服务与福利社 WebView 联调待接入。生产按产品独立开启。
 
@@ -13,7 +15,7 @@
 
 ## 一次登录怎么走
 
-1. 福利社卡片打开 `https://christmas.novelflow.top/?join=novelflow` 或 `?join=earnnovel`。各自使用 /novelflow.html?join=novelflow 和 /earnnovel.html?join=earnnovel；旧入口继续转发。站外游客留在所访问的版本。游客建树和好友写信均可先完成。
+1. 用户在活动页面选择本产品的账号登录。
 2. H5 向本站 `POST /api/{产品}/login/start` 发送产品和站内返回位置。活动服务生成五分钟有效的 `state`，并用 HttpOnly Cookie 标记发起浏览器。H5 打开配置好的产品登录承接 URL，其中含 `state` 和 `cancel_uri`。
 3. 产品登录承接页在 WebView 中复用现有 App 登录态，在普通浏览器中完成官方登录。产品**后端**向活动站申请票据。账号标识须来自此刻的已验证会话。
 4. 产品将当前浏览器导航到响应里的 `callback`。H5 把网址片段中的票据发给 `POST /api/{产品}/login/finish`，核对发起浏览器、产品和有效期后回到活动。取消时返回 `cancel_uri`。产品仅允许跳回圣诞活动站，回跳要使用发起时的浏览器或 WebView。
@@ -35,7 +37,7 @@ NovelFlow 使用 `POST /api/novelflow/login/ticket`。如果账号后端可以�
 
 ### 部署与验收
 
-每个产品配置 `XMAS_NOVELFLOW_LOGIN_URL` / `XMAS_EARNNOVEL_LOGIN_URL` 和相应的 `_LOGIN_KEY`。URL 使用 HTTPS，每个 KEY 单独随机生成并只分发给对应产品后端。两项都缺省时该产品保持关闭。`GET /api/{产品}/login/options` 返回当前可用产品。正式账号服务未接通时，Join 回到本产品的游客活动页。恢复密钥只用于找回本产品的活动树。
+每个产品配置 `XMAS_NOVELFLOW_LOGIN_URL` / `XMAS_EARNNOVEL_LOGIN_URL` 和相应的 `_LOGIN_KEY`。URL 使用 HTTPS，每个 KEY 单独随机生成并只分发给对应产品后端。两项都缺省时该产品保持关闭。`GET /api/{产品}/login/options` 返回当前可用产品。正式账号服务未接通时，普通入口继续使用游客树；带 CID 的福利社入口独立运行。恢复密钥只用于找回本产品的活动树。
 
 | 已在本地验证（真实浏览器、活动 API、SQLite，模拟两端账号服务） | 还需真实 App 验证 |
 |---|---|

@@ -71,6 +71,13 @@ db.exec(`
     inviter_id INTEGER,
     created_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS welfare_trees (
+    product TEXT NOT NULL,
+    cid_hash TEXT NOT NULL,
+    creator_hash TEXT NOT NULL,
+    tree_id INTEGER NOT NULL UNIQUE REFERENCES users(id),
+    PRIMARY KEY (product, cid_hash)
+  );
   CREATE TABLE IF NOT EXISTS wishes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     owner_id INTEGER NOT NULL,
@@ -114,6 +121,9 @@ tx(() => {
 });
 
 const S = {
+  welfareTree: db.prepare('SELECT u.*, w.creator_hash FROM welfare_trees w JOIN users u ON u.id=w.tree_id WHERE w.product=? AND w.cid_hash=?'),
+  welfareById: db.prepare('SELECT 1 FROM welfare_trees WHERE tree_id=?'),
+  putWelfare: db.prepare('INSERT INTO welfare_trees(product,cid_hash,creator_hash,tree_id) VALUES (?,?,?,?)'),
   userBySid: db.prepare('SELECT * FROM users WHERE sid = ?'),
   userByCode: db.prepare('SELECT * FROM users WHERE code = ?'),
   userById: db.prepare('SELECT * FROM users WHERE id = ?'),
@@ -176,6 +186,11 @@ function readCookie(req, name) {
 function cookieHeader(sid, secure, product) {
   return sessionCookie(product) + '=' + sid + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000' + (secure ? '; Secure' : '');
 }
+function welfareCookieName(tree) { return 'xmas_w_' + tree.activity + '_' + tree.code; }
+function setWelfareCookie(res, tree) {
+  res.setHeader('Set-Cookie', welfareCookieName(tree) + '=' + tree.sid + '; Path=/api/' + tree.activity +
+    '/; HttpOnly; SameSite=Lax; Max-Age=31536000' + (res.__secure ? '; Secure' : ''));
+}
 function genCode() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let s = '';
@@ -204,6 +219,7 @@ setInterval(() => {
 
 /* —— 会话 —— */
 function ensureUser(req, res) {
+  if (res.welfareTree) return res.welfareTree;
   const sid = readCookie(req, sessionCookie(res.product));
   let u = sid ? S.userBySid.get(sid) : null;
   if (u && u.activity === res.product) return u;
@@ -239,7 +255,7 @@ function stateOf(u) {
     uid: u.id, linkedProduct: login.identity(u.id), activity:u.activity, loginProducts:login.products.filter(p=>p===u.activity), code: u.code, name: u.name, tier: u.tier, look: safeJson(u.look),
     shared: !!u.shared, revealed: open, revealAt: REVEAL_AT, serverTime,
     ...(u.activity === 'novelflow' ? {friendCode:u.friend_code} : {}),
-    stars: S.stars.get(u.id).n, wishes, profileSet: !!u.profile_set, inviter: inv ? inv.code : null,
+    stars: S.stars.get(u.id).n, wishes, profileSet: !!u.profile_set || !!S.welfareById.get(u.id), inviter: inv ? inv.code : null,
     sent: S.wishesBySender.all(u.id).map(r => ({ id: 's' + r.id, to: r.to_name, orn: r.orn, text: r.text, t: r.created_at })),
   };
 }
@@ -269,6 +285,44 @@ async function route(req, res) {
     return { status: 200, body: { ok: true, service: 'christmas-web', time: new Date().toISOString(), db: 'ok', users: S.countUsers.get().n } };
   }
   if (!p.startsWith('/api/')) return { status: 404, body: { error: 'not_found' } };
+
+  if (scoped && req.method === 'POST' && p === '/api/welfare-entry') {
+    if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw fail(415,'json_required');
+    rl('welfare-entry', ip, 90);
+    const {cid} = await readJson(req);
+    if (typeof cid !== 'string' || !/^[a-f0-9]{32,33}$/i.test(cid)) throw fail(400,'invalid_cid');
+    const hash = crypto.createHash('sha256').update(product + ':' + cid.toLowerCase()).digest('hex');
+    const deviceCookie = 'xmas_w_device_' + product;
+    const device = readCookie(req, deviceCookie);
+    if (!/^[0-9a-f]{64}$/.test(device)) {
+      res.setHeader('Set-Cookie', deviceCookie + '=' + crypto.randomBytes(32).toString('hex') +
+        '; Path=/api/' + product + '/; HttpOnly; SameSite=Lax; Max-Age=31536000' + (res.__secure ? '; Secure' : ''));
+      return {status:200, body:{prepare:true}};
+    }
+    const creatorHash = crypto.createHash('sha256').update(device).digest('hex');
+    const entry = tx(() => {
+      const existing = S.welfareTree.get(product, hash);
+      if (existing) return {tree:existing, created:false};
+      const tree = createUser(product);
+      S.putWelfare.run(product, hash, creatorHash, tree.id);
+      return {tree, created:true};
+    });
+    const {tree, created} = entry;
+    const owner = created || tree.creator_hash === creatorHash || readCookie(req, welfareCookieName(tree)) === tree.sid;
+    if (owner) setWelfareCookie(res, tree);
+    return {status:200, body:{code:tree.code, owner}};
+  }
+
+  // Each tab selects a tree, while the HttpOnly cookie proves ownership on this device.
+  const scope = req.headers['x-christmas-tree'];
+  if (scope !== undefined) {
+    const tree = scoped && S.treeInActivity.get(scope, product);
+    if (!tree || !S.welfareById.get(tree.id) || readCookie(req, welfareCookieName(tree)) !== tree.sid) {
+      throw fail(403,'welfare_owner_required');
+    }
+    if (p.startsWith('/api/login/')) throw fail(400,'wrong_activity');
+    res.welfareTree = tree;
+  }
 
   if (req.method === 'GET' && p === '/api/login/options') return {status:200,body:{products:login.products.filter(p=>p===product)}};
 
@@ -397,6 +451,10 @@ async function route(req, res) {
     const t = S.treeInActivity.get(code, product);
     if (!t || !/^[0-9a-f]{32}$/.test(key) || !crypto.timingSafeEqual(Buffer.from(key), Buffer.from(recoveryKey(t)))) {
       return { status: 403, body: { error: 'recovery_denied' } };
+    }
+    if (S.welfareById.get(t.id)) {
+      setWelfareCookie(res, t);
+      return {status:200, body:{ok:true, same:t.id === me.id, welfareTree:t.code, state:stateOf(t)}};
     }
     if (t.id === me.id) return { status: 200, body: { ok: true, same: true, state: stateOf(me) } };
     S.setHidden.run(0, t.id);  // 恢复旧版隐藏过的目标树；切换设备不改变其他树的可见性。

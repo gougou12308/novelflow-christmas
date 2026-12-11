@@ -66,7 +66,7 @@ The browser tests require Google Chrome and start their own API and static serve
 
 ## App integration
 
-Each app’s welfare center displays an activity card in the app’s language. Tapping it opens that product’s website. The configuration guide includes both destination URLs and card copy in five languages. [Activity card configuration (Chinese)](docs/welfare-christmas.md) · [Full activity requirements (Feishu, Chinese)](https://hi7mz08ahlv.feishu.cn/wiki/At5TwXrHLiuO8Qk6kFbcKDz8nsc)
+Each app’s welfare center displays an activity card in the app’s language. On tap, insert the current CID into the product URL. Returning in the same app opens the same tree. Direct web visits keep a separate guest tree in the browser. To manage a welfare tree on another device, use its private recovery key. The configuration guide includes both destination URLs and card copy in five languages. [Activity card configuration (Chinese)](docs/welfare-christmas.md) · [Full activity requirements (Feishu, Chinese)](https://hi7mz08ahlv.feishu.cn/wiki/At5TwXrHLiuO8Qk6kFbcKDz8nsc)
 
 **Optional account linking.** Both editions support guests. Activity-side sign-in has been tested with a mock account service. Production account integration, the native WebView and in-app friend-code entry still need verification. Once the account service is connected, guests can keep their tree and letters when they sign in. If the account already has a tree, the user chooses which tree to use. NovelFlow can also supply an existing friend code at sign-in. Manual entry is available today. [Account integration guide (Chinese)](docs/app-login.md)
 

@@ -126,14 +126,16 @@ const DEFAULTS = { name:'miren', code:'', tier:'2d-snowy', points:0, lang:'en', 
   ],
   sent:[ { id:'s1', to:'Hana', orn:'orn-gift', text:'圣诞快乐，明年见。', t:Date.now()-864e5 } ],
 };
-function load(){ try { const o = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY)||'{}')); delete o.viewing; return o; } catch(e){ return Object.assign({}, DEFAULTS); } }
+let welfareTree = '';
+const localKey = () => welfareTree ? KEY + '.' + welfareTree : KEY;
+function load(){ try { const o = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(localKey())||'{}')); delete o.viewing; return o; } catch(e){ return Object.assign({}, DEFAULTS); } }
 function save(){
   try {
     const snapshot = DEMO ? S : {
       lang:S.lang, danmaku:S.danmaku, meta:S.meta, lookTab:S.lookTab, wishTab:S.wishTab, rankTab:S.rankTab,
       code:S.code, wishes:S.wishes.map(({id,x,y,read,isNew})=>({id,x,y,read,isNew}))
     };
-    localStorage.setItem(KEY,JSON.stringify(snapshot));
+    localStorage.setItem(localKey(),JSON.stringify(snapshot));
   } catch (_) {}
 }
 let S = load();
@@ -209,7 +211,7 @@ const canRotate = () => levelOf(viewTree().tier).lv >= ROTATE_MIN_LEVEL;
 const API_ON = location.protocol === 'http:' || location.protocol === 'https:';
 const Net = { on: false, sig: '', ranks: {}, rankRequest:0, rankError:false, clockOffset:0, revealTimer:null };
 const LOOK0 = { topper:'star', lights:null, gifts:null, ribbon:'none', scene:null };
-const apiReq = (p, body) => fetch('/api/' + PRODUCT + p, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
+const apiReq = (p, body) => fetch('/api/' + PRODUCT + p, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: { ...(body && {'Content-Type':'application/json'}), ...(welfareTree && {'X-Christmas-Tree':welfareTree}) }, body: body ? JSON.stringify(body) : undefined })
   .then(r => r.text().then(t => { let j; try { j = JSON.parse(t); } catch (e) { throw new Error('bad_json'); } if (!r.ok) throw new Error(j.error || ('http_' + r.status)); return j; }));
 const newIdem = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 function stateSignature(st){
@@ -302,11 +304,16 @@ async function refreshRanking() {
     if (current()) { Net.ranks[scope] = rows; Net.rankError = false; if (!S.modal) render(); }
   } catch (_) { if (current()) { Net.rankError = true; if (!S.modal) render(); } }
 }
+function rememberEntry(url){
+  if (welfareTree) url.searchParams.set('welfare','1');
+  else url.searchParams.delete('welfare');
+  history.replaceState(welfareTree ? {welfareTree} : null, '', url);
+}
 function leaveInvite(){
   S.viewing = null; S.visitor = false; S.tab = 'my';
   const url = new URL(location.href);
   for (const param of ['code','inv','view','recover','modal']) url.searchParams.delete(param);
-  history.replaceState(null, '', url);
+  rememberEntry(url);
 }
 async function recoverTree(){
   const code = $('#findCode').value.trim();
@@ -315,6 +322,7 @@ async function recoverTree(){
   if (!code || !recoveryKey) return toast(t('invalidKey'));
   try {
     const r = await apiReq('/recover', { code, recoveryKey });
+    welfareTree = r.welfareTree || '';
     leaveInvite(); S.modal = null; applyServer(r.state); render(); toast(t('treeRecovered'));
   } catch (e) { toast(t(e.message === 'recovery_denied' ? 'invalidKey' : 'netErr')); }
 }
@@ -349,7 +357,7 @@ const treeFromServer = t => ({ name: t.name, friendCode:t.friendCode || '', code
 
 function authText(zh,en) { return S.lang === 'zh' ? zh : en; }
 function loginControls(settings) {
-  if (DEMO || !Net.on) return '';
+  if (DEMO || !Net.on || welfareTree) return '';
   if (Net.linkedProduct) {
     if (!settings) return '';
     return `<p class="x-lab">${authText('这棵树已绑定','Tree linked to')} ${BRAND.name}</p>
@@ -421,12 +429,44 @@ async function apiBoot(){
     const auth = new URLSearchParams(location.hash.slice(1));
     if (auth.has('xmas_ticket') || auth.has('xmas_state')) { await finishLogin(auth); return; }
     if (auth.has('xmas_cancel')) { returnFromLogin(loginReturnPath()); return; }
-    if (Q.get('join') === PRODUCT) { await startLogin(PRODUCT); return; }
+
   }
   if (!API_ON || Q.get('offline') === '1') { render(); return; }
   try {
-    const inv = Q.get('code') || Q.get('inv') || '';
-    const j = await apiReq('/session', inv ? { inv } : {});
+    let inv = Q.get('code') || Q.get('inv') || '';
+    const publicVisit = inv || Q.get('view') === 'visitor';
+    const url = new URL(location.href);
+    if (!publicVisit && Q.has('cid') && (!Q.has('join') || Q.get('join') === PRODUCT)) {
+      if (Q.getAll('cid').length !== 1) throw new Error('invalid_cid');
+      const body = {cid:Q.get('cid')};
+      let entry = await apiReq('/welfare-entry', body);
+      if (entry.prepare) entry = await apiReq('/welfare-entry', body);
+      if (!entry.code) throw new Error('cookies_required');
+      if (entry.owner) welfareTree = entry.code;
+      else inv = entry.code;
+    } else if (!publicVisit && !Q.has('cid') && Q.get('welfare') === '1') {
+      welfareTree = history.state?.welfareTree || '';
+    }
+    url.searchParams.delete('cid');
+    url.searchParams.delete('join');
+    if (inv && !publicVisit) {
+      url.searchParams.set('view','visitor');
+      url.searchParams.set('code',inv);
+    }
+    rememberEntry(url);
+    let j;
+    try { j = await apiReq('/session', publicVisit && inv ? {inv} : {}); }
+    catch (error) {
+      if (!welfareTree || error.message !== 'welfare_owner_required') throw error;
+      url.searchParams.set('view','visitor');
+      url.searchParams.set('code',welfareTree);
+      location.replace(url);
+      return;
+    }
+    if (welfareTree) {
+      const saved = load();
+      S.code = saved.code; S.wishes = saved.wishes;
+    }
     Net.on = true; applyServer(j.state);
     S.modal = null; S.tab = ['wishes','ranking'].includes(Q.get('tab')) ? Q.get('tab') : 'my';
     S.visitor = Q.get('view') === 'visitor' && !Q.get('code');
@@ -435,7 +475,7 @@ async function apiBoot(){
       try {
         const {tree} = await apiReq('/tree/' + encodeURIComponent(code));
         S.visitor = false;
-        if (!tree.mine) { S.viewing = {...treeFromServer(tree), fromLink:true}; S.tab = 'my'; }
+        if (!tree.mine) { S.viewing = {...treeFromServer(tree), fromLink:true, fromWelfare:!publicVisit}; S.tab = 'my'; }
       } catch (error) {
         if (error.message !== 'tree_not_found') throw error;
         $('#root').innerHTML = `<div class="x-card"><p>${t('missingTree')}</p><button class="x-btn" id="backToTree">${t('navMy')}</button></div>`;
@@ -446,6 +486,11 @@ async function apiBoot(){
     if (S.tab === 'ranking') refreshRanking();
   } catch (e) {
     Net.on = false;
+    if (e.message === 'invalid_cid' || e.message === 'cookies_required') {
+      const message = e.message === 'invalid_cid' ? authText('福利社链接里的 CID 无效。','This welfare link has an invalid CID.') : authText('请允许 Cookie 后重新打开福利社。','Allow cookies and reopen the welfare center.');
+      $('#root').innerHTML = `<div class="x-card"><p>${message}</p><a class="x-btn" href="${PAGE}?lang=${S.lang}">${authText('以游客身份进入','Continue as a guest')}</a></div>`;
+      return;
+    }
     $('#root').innerHTML = `<div class="x-card"><p>${t('netErr')}</p><button class="x-btn" id="retryConnection">${t('retry')}</button></div>`;
     $('#retryConnection').onclick = apiBoot;
     return;
@@ -652,6 +697,7 @@ function myTab(th, c, owner){
           <p class="mt-1 text-center text-[10px] sm:text-[11px] leading-snug text-[#F3D9A4]/80">${t('starEarnTip')}</p>
         </button>`:`
         <button type="button" data-act="sendWish" class="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F6E2B8] to-[#DFB66C] text-sm sm:text-[15px] font-bold text-[#1A140B] shadow-[0_6px_24px_rgba(223,182,108,0.32)] transition hover:brightness-105 active:scale-[0.98]"><span>🎁</span><span>${t('sendWishCta',{name:esc(v.name)})}</span></button>
+        ${S.viewing?.fromWelfare ? `<button type="button" class="invite-details" data-act="recover">${authText('这是我的树，用密钥找回','This is my tree · use recovery key')}</button>` : ''}
         <button type="button" class="invite-details" data-act="appInvite">${BRAND.visitorTitle(S.lang)}</button>
         ${viewing && (S.profileSet || !S.viewing.fromLink)
           ? `<button type="button" data-act="backMine" class="mt-2 flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#133C2B] via-[#1B523B] to-[#113627] text-sm sm:text-[15px] font-bold text-[#F7E4B8] shadow-[0_6px_22px_rgba(11,42,30,0.55),inset_0_1px_0_rgba(255,244,214,0.2)] transition hover:brightness-105 active:scale-[0.98]"><span>←</span><span>${t('backMine')}</span></button>`
@@ -854,7 +900,7 @@ function modal(){
   if (m.type === 'recover'){
     return sheet(t('findMyTree'), t(S.profileSet?'switchTreeHelp':'recoveryHelp'), `
       <label class="x-lab" for="findCode">${t('treeCode')}</label>
-      <input class="x-in" id="findCode" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH">
+      <input class="x-in" id="findCode" value="${esc(S.viewing?.fromWelfare ? S.viewing.code : '')}" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH">
       <label class="x-lab" for="findKey">${t('recoveryKey')}</label>
       <input class="x-in" id="findKey" type="password" autocomplete="off">
       <div class="x-sticky"><button class="x-btn" data-act="findTree">${t('findMyTree')}</button></div>`);
