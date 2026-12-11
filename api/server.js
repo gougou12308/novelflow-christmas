@@ -117,6 +117,7 @@ tx(() => {
       db.exec("UPDATE users SET activity='earnnovel' WHERE id IN (SELECT tree_id FROM christmas_accounts WHERE product='earnnovel')");
     }
   }
+  if (!columns.includes('entry_country')) db.exec('ALTER TABLE users ADD COLUMN entry_country TEXT');
   if (!columns.includes('friend_code')) db.exec("ALTER TABLE users ADD COLUMN friend_code TEXT NOT NULL DEFAULT ''");
 });
 
@@ -129,6 +130,7 @@ const S = {
   userById: db.prepare('SELECT * FROM users WHERE id = ?'),
   insUser: db.prepare('INSERT INTO users (sid, code, name, tier, look, shared, vip_days, profile_set, inviter_id, created_at, activity) VALUES (?,?,?,?,?,0,0,0,NULL,?,?)'),
   treeInActivity: db.prepare('SELECT * FROM users WHERE code = ? AND activity = ?'),
+  setCountry: db.prepare('UPDATE users SET entry_country = ? WHERE id = ?'),
   setFriendCode: db.prepare('UPDATE users SET friend_code = ? WHERE id = ?'),
   setInviter: db.prepare('UPDATE users SET inviter_id = ? WHERE id = ? AND inviter_id IS NULL'),
   setHidden: db.prepare('UPDATE users SET hidden = ? WHERE id = ?'),
@@ -368,6 +370,10 @@ async function route(req, res) {
   if (p === '/api/session') {
     rl('session', ip, 60);
     const inv = String(body.inv || '').toUpperCase().slice(0, 16);
+    if (!inv && typeof body.country === 'string' && /^[A-Za-z]{2}$/.test(body.country.trim())) {
+      const country = body.country.trim().toUpperCase();
+      if (country !== me.entry_country) S.setCountry.run(country, me.id);
+    }
     let bound = false;
     if (inv && !me.inviter_id) {
       const t = S.treeInActivity.get(inv, product);

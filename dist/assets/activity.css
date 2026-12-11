@@ -100,3 +100,9 @@ textarea.x-in{height:auto;min-height:84px;padding:10px 12px;line-height:1.5;resi
 .app-invite .code-row button,.app-invite a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1px solid #eed19b70;border-radius:10px;font-size:13px;font-weight:600;color:#f7deb0}
 .app-invite .stores {display:flex;flex-wrap:wrap;gap:8px}
 .invite-details {display:block;min-height:40px;margin:auto;color:#f1d8a2;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+
+html[dir=rtl] .text-left, html[dir=rtl] .ward-label { text-align: start; }
+html[dir=rtl] .x-x { right: auto; left: 10px; }
+html[dir=rtl] .letter-pages button { transform: scaleX(-1); }
+html[dir=rtl] .app-invite input, #ownerKey, #findCode, #findKey, #visitCode { direction: ltr; }
+#activityLanguage { width:100%; font:inherit; color-scheme:dark; }

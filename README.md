@@ -66,7 +66,7 @@ npm --prefix test/browser test
 
 ## 客户端接入
 
-福利社只需展示活动卡，按 App 语言显示标题、按钮，点击时把当前用户的 CID 填进本产品的网址。同一 App 再点回到原树，普通网页按浏览器 Cookie 保留独立游客树。换设备用恢复密钥重新管理福利社树。两版地址和五种语言的卡片文案可直接复制。[福利社入口配置](docs/welfare-christmas.md) · [完整活动需求（飞书）](https://hi7mz08ahlv.feishu.cn/wiki/At5TwXrHLiuO8Qk6kFbcKDz8nsc)
+福利社只需展示活动卡，按 App 语言显示标题、按钮，点击时将两位国家码（country）和当前用户的 CID 填进本产品的网址。网页按国家显示语言，支持 22 种语言、23 个选项（中文分简繁），可点地球按钮切换。同一 App 再点回到原树，普通网页按浏览器 Cookie 保留独立游客树。换设备用恢复密钥重新管理福利社树。两版地址、国家映射和各语种的卡片文案可直接复制。[福利社入口配置](docs/welfare-christmas.md) · [完整活动需求（飞书）](https://hi7mz08ahlv.feishu.cn/wiki/At5TwXrHLiuO8Qk6kFbcKDz8nsc)
 
 **福利社 CID 入口已独立实现。** 如需绑定正式 App 账号，可另行对接账号服务。 目前两版均支持游客参与；活动侧已用模拟账号服务验证登录绑树。正式账号接口、App WebView 和原生填码仍待联调。账号服务开通后，登录可保留游客树与来信；账号已有树时可选择要保留使用的树。NovelFlow 还可由账号后端带回好友分享码，目前支持手动粘贴。[登录接入说明](docs/app-login.md)
 

@@ -104,7 +104,11 @@ test('welfare trees and guest account sign-in through both product pages', async
           return state;
         };
         const guest = await open(device,pageUrl+'&join='+product);
-        const owner = await open(device,join);
+        const owner = await open(device,join+'&country=mx');
+        assert.equal(await device.locator('html').getAttribute('lang'),'es');
+        const brazil = await open(device,join+'&country=BR');
+        assert.equal(brazil.code,owner.code);
+        assert.equal(await device.locator('html').getAttribute('lang'),'pt-BR');
         assert.notEqual(guest.code,owner.code);
         assert.equal(owner.profileSet,true);
         await act(device,'writeWish').waitFor();
@@ -139,7 +143,7 @@ test('welfare trees and guest account sign-in through both product pages', async
         if (product==='novelflow') novelCode = owner.code;
         else assert.notEqual(owner.code,novelCode);
       }
-      await device.goto(origin+'/novelflow.html?cid=bad');
+      await device.goto(origin+'/novelflow.html?cid=bad&lang=en');
       await device.getByText('This welfare link has an invalid CID.').waitFor();
     } finally { await deviceContext.close();await visitor.close(); }
   });
