@@ -10,20 +10,6 @@
   function canvasTex(size, draw) { var c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; }
   function dotTex() { return canvasTex(64, function (x, s) { var g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); }); }
   function glowTex() { return canvasTex(256, function (x, s) { var g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.35, 'rgba(255,255,255,.42)'); g.addColorStop(.7, 'rgba(255,255,255,.1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); }); }
-  function beamTex() {   /* 竖直光柱：底部亮、向上渐隐，左右柔边 */
-    return canvasTex(256, function (x, s) {
-      var img = x.createImageData(s, s);
-      for (var j = 0; j < s; j++) for (var i = 0; i < s; i++) {
-        var u = (i + .5) / s * 2 - 1, v = 1 - (j + .5) / s;
-        var edge = Math.max(0, 1 - Math.abs(u)); edge = edge * edge * (3 - 2 * edge);
-        var core = Math.exp(-u * u * 30);
-        var a = (edge * .5 + core * .62) * Math.pow(1 - v, 1.35) * Math.min(1, v * 16);
-        var k = (j * s + i) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = Math.round(255 * Math.min(1, a));
-      }
-      x.putImageData(img, 0, 0);
-    });
-  }
-
   /* ---------- 针叶枝：n 根交叉针叶（每根 2 个三角形），aTip：0 枝根 → 1 针尖 ---------- */
   function sprigGeometry(n) {
     var pos = [], tip = [], idx = [], rand = rng(77), i;
@@ -139,22 +125,12 @@
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
     });
 
-    /* 背景光晕 / 顶部光柱 / 地面光斑（不随树转） */
-    var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5 }));
-    halo.position.set(0, 2.9, -.5); halo.scale.set(9.4, 9.4, 1); scene.add(halo);
-    var halo2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .26 }));
-    halo2.position.set(0, 3.2, -.3); halo2.scale.set(5.2, 5.6, 1); scene.add(halo2);
-    var beam = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 5.4), new THREE.MeshBasicMaterial({ map: beamTex(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: .85 }));
-    beam.position.set(0, 4.62 + 2.7, -.2); scene.add(beam);
-    var floor = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48), new THREE.MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5 }));
-    floor.rotation.x = -Math.PI / 2; floor.position.y = .02; scene.add(floor);
-
     /* 雪 */
     var SN = opts.economy ? 120 : 220, sp = new Float32Array(SN * 3), sv = new Float32Array(SN);
     for (var i = 0; i < SN; i++) { sp[i * 3] = (Math.random() - .5) * 11; sp[i * 3 + 1] = Math.random() * 8; sp[i * 3 + 2] = (Math.random() - .5) * 9; sv[i] = .22 + Math.random() * .45; }
     var snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
     var snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: .085, map: dot, transparent: true, depthWrite: false, opacity: .55, color: 0xffffff }));
-    scene.add(snow);
+    if (!opts.noLoop) scene.add(snow);
 
     var tree = null, ornaments = [], tips = [], lights = [], style = null, angle = opts.angle || 0, vel = 0, dragging = false, lastX = 0, raf = 0, w = 1, h = 1, dead = false;
     var curOrns = Array.isArray(opts.ornaments) ? opts.ornaments.slice() : [];
@@ -245,8 +221,6 @@
       orb.position.set(0, 4.86, 0); t.add(orb);
       var star = new THREE.Sprite(new THREE.SpriteMaterial({ map: loader.load('assets/gen/' + (curLook.topper || 'orn-star') + '.webp'), transparent: true, depthWrite: false }));
       star.position.set(0, 4.92, 0); star.scale.set(.72, .72, 1); star.userData.ownTex = true; t.add(star);
-      var sg = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(style.beam), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .85 }));
-      sg.position.set(0, 4.86, 0); sg.scale.set(2.1, 2.1, 1); t.add(sg);
 
       /* 星芒粒子：贴着树表 + 少量飘在外圈 */
       var NS = Math.round((style.particles || 280) * eco), sPos = new Float32Array(NS * 3), sPh = new Float32Array(NS), sSz = new Float32Array(NS);
@@ -306,8 +280,7 @@
       }
 
       uni.uSnow.value.set(style.snow); uni.uRim.value.set(style.edge || '#ffffff');
-      halo.material.color.set(style.halo); halo2.material.color.set(style.beam); floor.material.color.set(style.halo);
-      beam.material.color.set(style.beam); rimL.color.set(style.edge || '#ffffff'); inner.color.set(style.light);
+      rimL.color.set(style.edge || '#ffffff'); inner.color.set(style.light);
       spUni.uColor.value.set(style.spark); spUni.uAccent.value.set(style.light);
       tree = t; root.add(t);
       setOrnaments(curOrns);
@@ -357,7 +330,6 @@
       if (dead) return;
       var dt = Math.min(.05, (now - last) / 1000); last = now;
       if (!dragging) { angle += ((autoRot ? .22 : 0) + vel) * dt; vel *= Math.pow(.05, dt); }
-      var br = 1 + .08 * Math.sin(now / 1500); halo.material.opacity = .5 * br; halo2.material.opacity = .26 * br; beam.material.opacity = .85 * (.94 + .06 * Math.sin(now / 900));
       root.rotation.y = angle; canvas.dataset.angle = angle.toFixed(3);
       spUni.uTime.value = now / 1000;
       for (var i = 0; i < lights.length; i++) lights[i].material.opacity = .4 + .5 * Math.abs(Math.sin(now / 520 + i * 2.1));

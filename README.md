@@ -1,88 +1,65 @@
-<div align="center">
+# NovelFlow 圣诞树活动站
 
-# 🎄 Novelflow Christmas
+建一棵自己的圣诞树，把链接、树码或海报发给朋友。朋友可以直接选挂件、写祝福，树主在圣诞节拆信。站点支持中文和英文。
 
-**一棵会转的 3D 圣诞树，把「装饰 → 邀请 → 祝福 → 奖励」做成一条可度量的增长闭环**
+[中文版](https://christmas.novelflow.top/?lang=zh) · [English](https://christmas.novelflow.top/?lang=en) · [自动检查](https://github.com/gougou12308/novelflow-christmas/actions/workflows/christmas.yml)
 
-`实时 3D 渲染` · `局部换装` · `服务端权威防刷` · `零依赖 API` · `中英双语`
+## 手机和电脑怎样换装
 
-[线上体验](https://christmas.novelflow.top/) · [API 一览](#api-一览) · [部署](#部署)
-
-<img src="docs/hero-tree.jpg" alt="Novelflow Christmas 3D 圣诞树" width="100%">
-
-</div>
-
-> **English abstract** — Novelflow Christmas is an invite-driven holiday campaign experience for the Novelflow reading app. Users build a real-time 3D Christmas tree, friends hang wishes on it, and every new friend adds a star that unlocks new tree styles and VIP days. Identity, invitations, wishes and rewards are all decided server-side (HttpOnly session, transactional + idempotent writes, per-IP rate limiting), so the growth loop stays measurable and resistant to abuse.
-
----
-
-## 这是什么
-
-Novelflow Christmas 是 Novelflow 圣诞季的活动站。用户半分钟建一棵属于自己的 3D 圣诞树，把链接发给好友；好友在树上挂祝福、点亮星星；星星越多，解锁的树体越多、可领的 VIP 天数越多。所有身份、邀请关系、祝福与奖励都由服务端裁决，前端只负责体验。
+从首页点「换装」。手机竖屏上方保留整棵树，下方可以单独滚动选配件。宽屏和手机横屏把树放在左侧、选项放在右侧。点选后保存，点「完成」回到树页。键盘也可用 Esc 返回。
 
 <table>
-<tr><td width="50%"><img src="docs/owner-view.jpg" alt="主人视角"></td><td width="50%"><img src="docs/dress-up.jpg" alt="局部换装"></td></tr>
-<tr><td align="center">主人视角：祝福挂件、弹幕、星星与 VIP 进度</td><td align="center">换装：树体 / 树顶 / 灯光 / 礼物 / 彩带 / 场景</td></tr>
+<tr><th>电脑换装</th><th>手机换装</th></tr>
+<tr><td width="72%"><img src="docs/dress-up.jpg" alt="电脑上左侧显示完整圣诞树，右侧按档位选择树型"></td><td width="28%"><img src="docs/mobile-dress-up.jpg" alt="手机上方展示整树，下方切换树体、树顶等分类"></td></tr>
 </table>
 
-## 核心亮点
+可搭配树体、树顶、灯光、礼物、彩带和场景。10 款树型按星数解锁。树型卡直接加载由同一套 3D 模型生成的 WebP 小图。支持 WebGL 的浏览器可以拖动树体旋转；没有 WebGL 时显示静态树型预览。[电脑首页](docs/hero-tree.jpg) · [手机首页](docs/owner-view.jpg)
 
-### 1. 自研 3D 树引擎
+## 分享、祝福与拆信
 
-- 基于 three.js 从零编写的实时渲染引擎（`dist/assets/tree3d.js`，约 29 KB），不依赖任何现成的 3D 场景或模型
-- 霜化针叶、星芒粒子、顶部光柱、螺旋灯串、立体礼物（盒盖 / 丝带 / 蝴蝶结 / 接触阴影）、树脚柔和接触阴影
-- 10 款树体风格，5 个换装槽位共 49 个配件（树顶 12 / 灯光 10 / 礼物 10 / 彩带 8 / 场景 9）
-- 全等级可 360° 拖拽旋转；移动端自动降像素比保帧率
-
-### 2. 奇迹暖暖式局部换装
-
-树体、树顶、灯光、礼物、彩带、场景六个标签页独立搭配，改哪件换哪件，实时预览。配件不设等级门槛，树体按星星档位解锁。
-
-### 3. 服务端权威的增长与防刷
-
-| 风险 | 处置 |
+| 用户操作 | 活动站的处理 |
 |---|---|
-| 伪造身份 / 伪造奖励 | 身份只认 HttpOnly Cookie；星星、VIP 天数、档位解锁全部由服务端按库计算，前端传什么都不算 |
-| 自邀 | 邀请码等于自己的树码时拒绝绑定 |
-| 刷星 | 星星 = 收到祝福的**不同好友数**；同一好友多条留言只算 1 颗，自写祝福不加星 |
-| 重复提交 | 留言 / 领奖走事务 + 幂等键；重复领奖 0 天、VIP 不叠加 |
-| 偷看祝福 | 好友祝福在分享解锁或 2026-12-25 00:00 UTC 起向树主开放。公开树页仅展示挂件和署名 |
-| 脚本刷接口 | 每 IP 每分钟限流（留言 / 分享 / 领奖 20 次，找回 10 次） |
+| 建树、换装 | 输入昵称并选择树型。线上保存成功后，再显示新状态。 |
+| 邀请好友 | 可复制链接、分享 8 位公开树码或下载带二维码的海报。海报二维码在浏览器内生成。好友也可在设置里用树码拜访。 |
+| 寄信 | 访客可以署名或匿名。同一好友给同一棵树寄两封信，树主收到两封、获得 1 星。给自己写信不增加星数。 |
+| 拆信 | 树主从社交分享入口发起分享，可提前看好友来信。2026 年 12 月 25 日 00:00 UTC（北京时间 08:00）自动开封。复制链接或树码用于邀请。公开树页只显示挂件和署名。 |
+| 翻信 | 在「祝福」里打开收到的信，左右滑动或点箭头翻页。设置里可下载拆信日历。 |
+| 看榜 | 按收到的信件数排序，同分看星数。好友榜依据邀请和寄信关系生成，匿名来信保护寄件人身份。 |
+| 换设备 | 原设备在设置中查看私密恢复密钥。新设备输入树码和密钥后即可找回原树。公开树码可放心分享，请自行保管恢复密钥。 |
 
-### 4. 跨设备找回
+### 奖励进度
 
-在原设备的设置里保存公开树码和私密恢复密钥。换设备时输入这两项即可找回原树，原设备仍可访问。分享链接只包含公开树码。
+| 所需星数 | 0 | 3 | 8 | 15 | 25 |
+|---|---:|---:|---:|---:|---:|
+| 各档可领的 VIP 天数 | 1 | 3 | 7 | 14 | 30 |
 
-### 5. 裂变闭环
+每档只能领取一次，已领天数记录在活动站。App 会员实际发放、创作者投稿审核和 EarnNovel 奖励结算仍待接入。
 
-建树 → 分享（WhatsApp / X / Facebook / Threads，优先拉起 App）→ 好友挂祝福 → 星星解锁树体与 VIP → 分享一次提前看祝福。5 档奖励：0 / 3 / 8 / 15 / 25 星 → 1 / 3 / 7 / 14 / 30 天 VIP。
+玩法参考了 [Deco My Tree](https://decomytree.net/) 的挂件寄信和 [AnyStories 圣诞树](https://christmas.anystories.app/) 的首次好友加星设计。
 
-### 6. 工程与交付
+## 本地运行与验收
 
-- **前端**：无构建、纯静态（HTML + 原生 JS + 预编译 CSS），首屏即树；显式离线演示使用 localStorage，在线建树以服务端保存成功为准
-- **后端**：零第三方依赖，Node 22 内置 `node:http` + `node:sqlite`（WAL），单文件约 18 KB
-- **部署**：rsync + systemd（`MemoryMax=512M`、`ProtectSystem=strict`），独立二级域名 + Caddy 自动 HTTPS
+从仓库根目录启动静态演示，然后打开下方地址。演示数据保存在当前浏览器。
 
-### 玩法参考与本站规则
-
-[Deco My Tree](https://decomytree.net/) 的主要流程是分享树、选挂件、写祝福、圣诞节拆信。[AnyStories 圣诞树](https://christmas.anystories.app/) 的公开页面把每位新好友与一颗星联系起来。本站允许访客直接留言。重复来信会多挂一封信，星星按不同好友计算。树主发起社交分享可提前拆信，活动统一在北京时间 12 月 25 日 08:00 开封。复制树码或链接只用于邀请。
-
-站内领取的 VIP 天数记在活动账本。App 会员发放仍待接入。海报在本机生成二维码，好友也可在设置里输入公开树码拜访。
-
-## 系统架构
-
+```sh
+python3 -m http.server 8011 --directory dist
+# http://127.0.0.1:8011/?offline=1&lang=zh
 ```
-  浏览器 / App WebView ──► christmas.novelflow.top (Caddy)
-                              │ /*                 │ /api/*
-                     ┌────────▼────────┐   ┌───────▼────────────┐
-                     │ dist 静态站      │   │ Node API :4190     │
-                     │ 3D 引擎 + UI     │   │ 会话/邀请/祝福/领奖  │
-                     └─────────────────┘   └───────┬────────────┘
-                                                   │ 事务 + 幂等键
-                                            ┌──────▼───────┐
-                                            │ SQLite (WAL) │
-                                            └──────────────┘
+
+联调需要 Node.js 22.13 或以上版本。前端同域的 `/api/` 请求应转发到后端。以下命令分别运行 API 和测试。
+
+```sh
+npm --prefix api start
+npm --prefix api test
+
+# 浏览器测试使用已安装的 Google Chrome
+npm ci --prefix test/browser
+npm --prefix test/browser test
 ```
+
+- API 测试用两个独立身份核对定时开封、公开页隐私、恢复密钥、重复留言和领奖。
+- 浏览器回归从首页点进换装，检查首帧渲染、切换配件、返回和分享入口，覆盖手机竖屏、横屏、平板和电脑，另测无 WebGL 的静态预览。
+- 本轮人工操作和尺寸复核覆盖 320 至 1920 CSS 像素宽，并在 macOS WebKit 的 390 × 844 视口验证换装。手机尺寸均为浏览器模拟。
 
 ## API 一览
 
@@ -102,50 +79,12 @@ Novelflow Christmas 是 Novelflow 圣诞季的活动站。用户半分钟建一�
 
 数据表：`users`（树与资料）、`wishes`（祝福）、`claims`（领奖记录）、`idem`（幂等键）。
 
-## 目录结构
+## 项目与部署
 
-```
-.
-├── dist/                  # 无构建静态站，对应线上 /opt/christmas/dist
-│   ├── index.html         # 单文件应用（UI + 状态 + API 层）
-│   └── assets/
-│       ├── tree3d.js      # 自研 three.js 圣诞树引擎
-│       ├── vendor/        # three.min.js、预编译 CSS
-│       ├── gen/           # 挂件、树顶、缩略图（WebP）
-│       └── fonts/         # 自托管字体
-├── api/                   # 零依赖 Node 服务，对应线上 /opt/christmas/api
-│   ├── server.js
-│   └── package.json
-└── docs/                  # 产品截图
-```
-
-## 本地运行
-
-```bash
-# 前端：任意静态服务器
-cd dist && python3 -m http.server 8011     # http://127.0.0.1:8011/?offline=1 强制离线演示
-
-# 后端
-cd api && PORT=4190 HOST=127.0.0.1 DB_PATH=./data/christmas.sqlite3 node server.js
-# 前端与后端同域时自动接入 /api；在线连接失败时提供重试
-```
-
-## 部署
-
-```bash
-npm --prefix api test
-```
-
-使用 `christmasdeploy@43.160.219.223`，先在 `/opt/christmas/releases/` 暂存新文件和本次被替换文件的备份，再安装到 `/opt/christmas/dist/` 和 `/opt/christmas/api/`。先发布静态依赖，再发布引用它们的 HTML。后端有改动时重启 `christmas-web.service`，检查公开健康接口和发布文件校验和。
-
-环境变量 `PORT` / `HOST` / `DB_PATH` 由 systemd `EnvironmentFile` 注入。
-
-## 路线图
-
-- [ ] 网赚版：按有效人头回站阅读 10 分钟生效 + 礼品卡兑换通道（方案已定稿，待参数）
-- [ ] 创作者激励：树视频投稿换奖励（入口显示尚未开放，待接服务端审核）
-- [ ] App 账号打通：App 传签名身份或一次性 ticket，账号级同一棵树，VIP 直接发到 App 账号
+- `dist/index.html` 提供界面、交互、双语文案和 API 对接。`dist/assets/wardrobe.css` 管理换装布局，`dist/assets/tree3d.js` 渲染实时树体，`dist/assets/gen/` 存放静态素材。
+- `api/server.js` 使用 Node.js 内置 HTTP 和 SQLite。会话依赖 HttpOnly Cookie。星数、换装资格和领取天数由服务端核定。
+- 部署圣诞站使用 `christmasdeploy@43.160.219.223`，在 `/opt/christmas/releases/` 暂存文件并备份旧版。先安装静态依赖，再切换 HTML。后端有变化时才重启 `christmas-web.service`。发布后检查公开健康接口和文件校验和。
 
 ## License
 
-Proprietary · Novelflow 内部项目，未经授权不得对外分发。
+Proprietary · NovelFlow 内部项目。第三方库和字体按各自许可使用。

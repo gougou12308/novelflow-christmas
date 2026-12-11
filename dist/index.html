@@ -107,22 +107,11 @@ textarea.x-in{height:auto;min-height:84px;padding:10px 12px;line-height:1.5;resi
 .x-vip__lv{display:flex;height:34px;width:34px;flex:none;align-items:center;justify-content:center;border-radius:12px;background:rgba(240,206,139,.16);font-size:11px;font-weight:700;color:#F3D79B}
 .x-orn .tag{top:100%;transform:translate(-50%,3px);font-size:11px;font-weight:700;line-height:17px;padding:0 8px;color:#F3D79B;background:rgba(0,0,0,.74);border:1px solid rgba(240,206,139,.45)}
 
-.x-overlay--look{background:rgba(0,0,0,.28);backdrop-filter:none;align-items:flex-end}
-@media (min-width:640px){.x-overlay--look{align-items:flex-end}}
-.x-sheet--look{max-height:56dvh}
-@media (min-width:640px){.x-sheet--look{max-height:48dvh}}
-.x-looktabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
-.x-looktab{flex:none;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);padding:6px 14px;font-size:12px;color:rgba(255,255,255,.8);cursor:pointer}
-.x-looktab.is-on{border-color:#F0CE8B;background:rgba(240,206,139,.16);color:#F3D79B;font-weight:700}
-.x-lookgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.x-look{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);padding:10px 6px 8px;font-size:11px;color:rgba(255,255,255,.85);cursor:pointer}
-.x-look.is-on{border-color:#F0CE8B;background:rgba(240,206,139,.12);box-shadow:0 0 0 1px #F0CE8B inset}
-.x-look.is-lock{opacity:.45}
-.x-look img{height:52px;width:52px;object-fit:contain}
 .x-sw{display:block;height:52px;width:52px;border-radius:14px;border:1px solid rgba(255,255,255,.2)}
 .x-sw--4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;overflow:hidden;padding:0}
 .x-sw--4 i{display:block}
 </style>
+<link rel="stylesheet" href="assets/wardrobe.css">
 </head>
 <body class="antialiased bg-pine-950 text-white">
 <div id="root"></div>
@@ -371,7 +360,7 @@ async function saveLook(slot, id) {
   try {
     if (DEMO) Object.assign(S, profile);
     else applyServer((await apiReq('/profile', profile)).state);
-    save(); if (!S.modal || S.modal.type === 'dress') render();
+    save(); if (!S.modal || dressing()) render();
   } catch (_) { toast(t('netErr')); }
   finally { Net.savingLook = false; }
 }
@@ -563,28 +552,12 @@ async function nativeShare(withPoster){
   copy(msg + ' ' + url, t('copiedText'));
 }
 
-/* ================= 缩略图：用同一个 3D 引擎离屏渲染各档，缓存成 dataURL ================= */
-const thumbCache = {}; let thumbT3 = null, thumbsDone = false;
-function genThumbs(){
-  if (thumbT3 || thumbsDone) return;
-  if (!window.Tree3D) { if (typeof load3D === 'function') load3D().then(genThumbs).catch(() => { thumbsDone = true; }); return; }
-  const cv = document.createElement('canvas'); cv.width = cv.height = 240;
-  try { thumbT3 = window.Tree3D.create({ canvas: cv, style: TIERS[0].style, angle: .5, economy: true, maxPixelRatio: 1, fixedW: 240, fixedH: 240, zoom: 1.2, preserveDrawingBuffer: true, noLoop: true }); } catch (e) { thumbT3 = null; }
-  if (!thumbT3) { thumbsDone = true; return; }
-  let i = 0;
-  (function next(){
-    if (i >= TIERS.length) { try { thumbT3.dispose(); } catch (e) {} thumbT3 = null; thumbsDone = true; hydrateThumbs(); return; }
-    const id = TIERS[i].id;
-    try { thumbT3.setStyle(TIERS[i].style); thumbT3.renderNow(); thumbCache[id] = cv.toDataURL('image/webp', .86); } catch (e) {}
-    i++; setTimeout(next, 0);
-  })();
-}
-function hydrateThumbs(){
-  if (!thumbsDone) { genThumbs(); return; }
-  $$('[data-thumb]').forEach(im => { const u = thumbCache[im.dataset.thumb]; if (u && im.getAttribute('src') !== u) im.setAttribute('src', u); });
-}
+// Pre-rendered from each 3D style. Cards and posters can be displayed before WebGL loads.
+const treePreview = th => 'assets/gen/preview-' + th.style + '.webp';
+const dressing = () => S.modal?.type === 'dress' || S.modal?.type === 'customize';
 
 /* ================= 真 3D 树（three.js，懒加载；WebGL 不可用自动回退 2D 图） ================= */
+let treeStill;
 let T3 = null, t3Canvas = null, t3Style = '', t3OrnKey = '', t3Angle = 0, t3Loading = null, tagEls = {}, t3Look = '';
 function load3D(){
   if (t3Loading) return t3Loading;
@@ -595,6 +568,7 @@ function load3D(){
   return t3Loading;
 }
 function place(list){
+  if (treeStill) { treeStill.hidden = true; treeStill = null; }
   for (const p of list) {
     const el = tagEls[p.id]; if (!el) continue;
     el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%) scale(${p.s.toFixed(2)})`;
@@ -609,11 +583,16 @@ function sync3D(){
   const style = th.style || 'crystal', lookKey = JSON.stringify(viewLook()), rot = canRotate(), orn = v.wishes.map(w => ({ id: w.id, orn: w.orn })), ornKey = JSON.stringify(orn);
   if (!T3) {
     t3Canvas = document.createElement('canvas'); t3Canvas.id = 'tree3d'; t3Canvas.className = 'absolute inset-0 h-full w-full';
+    t3Canvas.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
+      if (event.currentTarget === t3Canvas) { S.force2d = true; render(); }
+    }, {once:true});
     T3 = window.Tree3D.create({ canvas: t3Canvas, style, look: lookEngine(), angle: Q.get('angle') ? +Q.get('angle') : t3Angle, autoRotate: rot && !Q.get('angle'), draggable: rot, ornaments: orn, economy: innerWidth < 520, maxPixelRatio: innerWidth < 520 ? 2.5 : 2, onFrame: place });
     if (!T3) { t3Canvas = null; S.force2d = true; render(); return; }
     t3Style = style; t3OrnKey = ornKey; t3Look = lookKey;
   }
   slot.appendChild(t3Canvas);
+  treeStill = slot.parentElement.querySelector('.tree-still');
   if (t3Style !== style) { T3.setStyle(style); t3Style = style; }
   if (t3Look !== lookKey) { T3.setLook(lookEngine()); t3Look = lookKey; }
   if (t3OrnKey !== ornKey) { T3.setOrnaments(orn); t3OrnKey = ornKey; }
@@ -629,6 +608,22 @@ function render(){
   document.title = BRAND.name + ' · Decorate My Christmas Tree';
   const th = sceneTh(); const c = countdown(); const owner = !S.visitor && !S.viewing;
   const root = $('#root');
+  const previousStudio = root.querySelector('.wardrobe');
+  if (dressing()) {
+    const sameTab = previousStudio?.dataset.wardSlot === S.lookTab;
+    const scrollTop = sameTab ? previousStudio.querySelector('.ward-list').scrollTop : 0;
+    const scrollLeft = previousStudio?.querySelector('.ward-tabs').scrollLeft || 0;
+    const previousFocus = document.activeElement?.dataset;
+    root.innerHTML = modal();
+    bind(); sync3D();
+    root.querySelector('.ward-list').scrollTop = scrollTop;
+    root.querySelector('.ward-tabs').scrollLeft = scrollLeft;
+    let focus = root.querySelector('.ward-done');
+    if (previousFocus?.looktab) focus = root.querySelector('[data-looktab="' + previousFocus.looktab + '"]');
+    if (previousFocus?.look) focus = root.querySelector('[data-look="' + previousFocus.look + '"]');
+    focus?.focus({preventScroll:true});
+    return;
+  }
   root.innerHTML = `
   <main style="background:radial-gradient(120% 78% at 50% 42%, ${th.sp2}, transparent 62%), ${th.bg}" class="relative flex h-dvh w-full flex-col overflow-hidden text-white transition-colors duration-700">
     <canvas id="snow" class="pointer-events-none absolute inset-0 z-10 h-full w-full"></canvas>
@@ -636,7 +631,7 @@ function render(){
     <div class="x-floor" style="background:radial-gradient(closest-side, ${th.sp1}, transparent)"></div>
     <div id="sparkles" class="pointer-events-none absolute inset-0 z-10"></div>
     ${topBar(th)}
-    <div class="relative z-20 flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div class="activity-content relative z-20 flex min-h-0 flex-1 flex-col overflow-hidden">
       ${S.tab==='wishes' ? wishesTab(th) : S.tab==='ranking' ? rankingTab(th) : myTab(th, c, owner)}
     </div>
     ${bottomNav(th)}
@@ -644,6 +639,7 @@ function render(){
   ${S.modal ? modal() : ''}
 `;
   bind(); if (S.tab==='my') { drawSnow(); sparkles(); } sync3D();
+  if (previousStudio) root.querySelector('[data-act="dress"]')?.focus({preventScroll:true});
 }
 
 /* ---------- 顶栏 ---------- */
@@ -665,11 +661,11 @@ function myTab(th, c, owner){
   const v = viewTree(), name = v.name, is3D = !S.force2d, rot = canRotate(), viewing = !!S.viewing, showTags = owner || viewing;
   const nextLv = LEVELS.find(l => l.need > S.points);
   const vipLine = S.vipDays > 0 ? t('vipHave',{days:S.vipDays}) : (nextLv ? t('vipNext',{days:nextLv.vip, need:nextLv.need - S.points}) : t('vipMax'));
-  return `<div class="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col sm:px-8">
-    <div class="relative min-h-0 flex-1 w-full">
+  return `<div class="activity-home relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col sm:px-8">
+    <div class="home-space relative min-h-0 flex-1 w-full">
       <div class="pointer-events-none absolute inset-x-3.5 sm:inset-x-0 top-0.5 z-30 flex items-start justify-between gap-3">
         <div class="pointer-events-auto max-w-[52%] sm:max-w-sm">
-          <button type="button" data-act="toggleMeta" class="inline-flex max-w-full items-center gap-1 text-left font-holiday-serif text-lg sm:text-2xl font-bold drop-shadow" style="color:${th.accent}"><span class="truncate">${esc(t('ownersTree',{name}))}</span><span class="text-xs text-white/60">${S.meta?'▴':'▾'}</span></button>
+          <button type="button" data-act="toggleMeta" class="inline-flex max-w-full items-center gap-1 text-left font-holiday-serif text-lg sm:text-2xl font-bold drop-shadow" style="color:${th.accent}"><span class="truncate">${esc(owner && !S.profileSet && name==='My Tree' ? (S.lang==='zh'?'我的圣诞树':'My Christmas Tree') : t('ownersTree',{name}))}</span><span class="text-xs text-white/60">${S.meta?'▴':'▾'}</span></button>
           ${S.meta?`<div class="mt-0.5 space-y-0.5 text-[11px] sm:text-xs text-white/85 drop-shadow"><div>${Date.now()+Net.clockOffset >= (S.revealAt || Date.UTC(2026,11,25)) ? t('christmasOpen') : t('countdown',c)}</div><div class="font-semibold" style="color:${th.accent}">${t('stats',{wishes:v.wishes.length,pts:v.points})}</div></div>`:''}
         </div>
       </div>
@@ -682,23 +678,23 @@ function myTab(th, c, owner){
           <span class="mt-0.5 max-w-[84px] truncate text-[11px] font-semibold leading-tight text-[#F6E2B5]">${t('shareFriends')}</span></button>
       </div>`:''}
       ${S.danmaku?`<div class="x-danmaku" id="danmaku"></div>`:''}
-      <div class="relative z-20 h-full w-full">
+      <div class="home-scene relative z-20 h-full w-full">
         <div class="x-stage">
           <div class="x-tree ${is3D?'x-tree--3d':''}" id="tree">
-            ${is3D ? '<div id="tree3dSlot" class="absolute inset-0"></div>' : `<img src="${th.img}" alt="">`}
+            ${is3D ? `<img class="tree-still" src="${treePreview(th)}" alt=""><div id="tree3dSlot" class="absolute inset-0"></div>` : `<img src="${treePreview(th)}" alt="">`}
             ${v.wishes.map(w=> is3D
               ? `<button type="button" class="x-orn x-orn--3d" data-wish="${w.id}" style="left:0;top:0;opacity:0"><img src="assets/gen/${w.orn}.webp" alt="">${showTags?`<span class="tag">${esc(w.from)}</span>`:''}</button>`
               : `<button type="button" class="x-orn ${w.isNew?'is-new':''}" data-wish="${w.id}" style="left:${w.x}%;top:${w.y}%"><img src="assets/gen/${w.orn}.webp" alt="">${showTags?`<span class="tag">${esc(w.from)}</span>`:''}</button>`).join('')}
           </div>
         </div>
       </div>
-      <div class="absolute bottom-2 right-3 sm:right-2 z-30 flex flex-col items-center gap-3">
+      <div class="home-tools-bottom absolute bottom-2 right-3 sm:right-2 z-30 flex flex-col items-center gap-3">
         <button type="button" data-act="danmaku" class="group flex flex-col items-center text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] transition hover:scale-105">${ICON.danmaku}<span class="mt-0.5 text-[11px] font-semibold" style="color:${S.danmaku?th.accent:'rgba(255,255,255,.65)'}">${t(S.danmaku?'danmakuOn':'danmakuOff')}</span></button>
         ${owner?`<button type="button" data-act="dress" class="group flex flex-col items-center text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] transition hover:scale-105" style="color:${th.accent}">${ICON.dress}<span class="mt-0.5 text-[11px] font-semibold text-white">${t('dressUp')}</span></button>
         <button type="button" data-act="creator" class="group flex flex-col items-center text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] transition hover:scale-105" style="color:${th.accent}"><span class="text-lg leading-none">🎬</span><span class="mt-0.5 text-[11px] font-semibold text-white">${S.lang==='zh'?'拍视频':'Creator'}</span></button>`:''}
       </div>
     </div>
-    <div class="relative z-30 mx-auto w-full max-w-lg shrink-0 px-3.5 sm:px-0 pb-4 sm:pb-5 pt-0.5">
+    <div class="home-actions relative z-30 mx-auto w-full max-w-lg shrink-0 px-3.5 sm:px-0 pb-4 sm:pb-5 pt-0.5">
       <div class="mb-1.5 flex justify-center">${rot
         ? `<span class="rounded-full border border-white/15 bg-black/45 px-3 py-0.5 text-[10px] sm:text-[11px] text-white/75 backdrop-blur">${t('rotateHint')}</span>`
         : `<button type="button" data-act="dress" class="rounded-full border border-white/15 bg-black/45 px-3 py-0.5 text-[10px] sm:text-[11px] text-white/75 backdrop-blur">${t('rotateLocked',{lv:ROTATE_MIN_LEVEL})}</button>`}</div>
@@ -710,7 +706,7 @@ function myTab(th, c, owner){
           <p class="mt-1 text-center text-[10px] sm:text-[11px] leading-snug text-[#F3D9A4]/80">${t('starEarnTip')}</p>
           <p class="mt-0.5 text-center text-[10px] sm:text-[11px] font-semibold" style="color:${th.accent}">${vipLine}</p>
         </button>`:`
-        <button type="button" data-act="sendWish" class="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F6E2B8] to-[#DFB66C] text-sm sm:text-[15px] font-bold text-[#1A140B] shadow-[0_6px_24px_rgba(223,182,108,0.32)] transition hover:brightness-105 active:scale-[0.98]"><span>🎁</span><span>${t('sendWishCta',{name:esc(name)})}</span></button>
+        <button type="button" data-act="sendWish" class="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F6E2B8] to-[#DFB66C] text-sm sm:text-[15px] font-bold text-[#1A140B] shadow-[0_6px_24px_rgba(223,182,108,0.32)] transition hover:brightness-105 active:scale-[0.98]"><span>🎁</span><span>${t('sendWishCta',{name:esc(v.name)})}</span></button>
         ${viewing && !S.viewing.fromLink
           ? `<button type="button" data-act="backMine" class="mt-2 flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#133C2B] via-[#1B523B] to-[#113627] text-sm sm:text-[15px] font-bold text-[#F7E4B8] shadow-[0_6px_22px_rgba(11,42,30,0.55),inset_0_1px_0_rgba(255,244,214,0.2)] transition hover:brightness-105 active:scale-[0.98]"><span>←</span><span>${t('backMine')}</span></button>`
           : `<button type="button" data-act="create" class="mt-2 flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#133C2B] via-[#1B523B] to-[#113627] text-sm sm:text-[15px] font-bold text-[#F7E4B8] shadow-[0_6px_22px_rgba(11,42,30,0.55),inset_0_1px_0_rgba(255,244,214,0.2)] transition hover:brightness-105 active:scale-[0.98]"><span>🎄</span><span>${t('createTreeBtn')}</span></button>`}`}
@@ -750,7 +746,7 @@ function rankingTab(th){
     </div>
     <p class="mt-2 text-xs text-white/70">${t('rankDesc')}</p>
     <div class="mt-3 grid gap-2">
-      ${list.length ? list.map(r=>`<button type="button" class="x-rank" ${r.me?'data-act="myTree"':(r.code?`data-code="${r.code}"`:`data-person="${r.i}"`)}><span class="n">${r.n}</span><img src="${(TIERS.find(x=>x.id===r.tier)||tier()).img}" data-thumb="${r.tier}" alt=""><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">${esc(r.name)}${r.me?' · '+t('myRank'):''}</span><small class="text-[11px] text-white/60">${t('rowWishes',{n:r.wishes})}</small></span>${r.me?`<span class="rounded-full bg-[#F0CE8B]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F3D79B]">${rankTxt}</span>`:''}</button>`).join('') : `<p class="x-card px-4 py-6 text-center text-xs text-white/70">${Net.rankError ? t('netErr') : !DEMO && !Net.ranks[S.rankTab] ? '…' : t('rankEmpty')}</p>`}
+      ${list.length ? list.map(r=>`<button type="button" class="x-rank" ${r.me?'data-act="myTree"':(r.code?`data-code="${r.code}"`:`data-person="${r.i}"`)}><span class="n">${r.n}</span><img src="${treePreview(TIERS.find(x=>x.id===r.tier)||tier())}" alt=""><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">${esc(r.name)}${r.me?' · '+t('myRank'):''}</span><small class="text-[11px] text-white/60">${t('rowWishes',{n:r.wishes})}</small></span>${r.me?`<span class="rounded-full bg-[#F0CE8B]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F3D79B]">${rankTxt}</span>`:''}</button>`).join('') : `<p class="x-card px-4 py-6 text-center text-xs text-white/70">${Net.rankError ? t('netErr') : !DEMO && !Net.ranks[S.rankTab] ? '…' : t('rankEmpty')}</p>`}
     </div>
     <div class="x-card mt-3"><div class="x-kv"><span>${t('myRank')}</span><b>${rankTxt}</b></div><div class="x-kv"><span>${t('stats',{wishes:S.wishes.length,pts:S.points})}</span><b>${t('currentStars',{pts:S.points})}</b></div></div>
   </div>`;
@@ -770,10 +766,39 @@ function bottomNav(th){
 }
 
 /* ================= 弹层 ================= */
-function sheet(title, sub, body, cls){
-  const look = cls === 'x-sheet--look';
-  return `<div class="x-overlay ${look?'x-overlay--look':''}" data-close><div class="x-sheet ${cls||''} relative" onclick="event.stopPropagation()"><button class="x-x" data-close aria-label="${S.lang==='zh'?'关闭':'Close'}">✕</button>${title?`<h2 style="color:${sceneTh().accent}">${title}</h2>`:''}${sub?`<p class="sub">${sub}</p>`:''}${body}</div></div>`;
+function sheet(title, sub, body){
+  return `<div class="x-overlay" data-close><div class="x-sheet relative" onclick="event.stopPropagation()"><button class="x-x" data-close aria-label="${S.lang==='zh'?'关闭':'Close'}">✕</button>${title?`<h2 style="color:${sceneTh().accent}">${title}</h2>`:''}${sub?`<p class="sub">${sub}</p>`:''}${body}</div></div>`;
 }
+function wardrobeOption(slot, id, label, art, selected, locked, stars) {
+  const status = selected ? t('inUseTag') : locked ? t('lockedNeed',{pts:stars}) : t('unlockedTag');
+  return `<button type="button" class="ward-option ${selected?'is-on':''}" data-look="${slot}:${id}" aria-pressed="${selected}">
+    <span class="ward-art">${art}</span>
+    ${selected?'<span class="ward-check" aria-hidden="true">✓</span>':''}
+    <span class="ward-label"><strong>${esc(label)}</strong><small>${status}</small></span>
+  </button>`;
+}
+
+function wardrobeScreen(th, tabs, tab, grid) {
+  const tree = tier(), name = tree.name[S.lang] || tree.name.en;
+  return `<main class="wardrobe" data-ward-slot="${tab}" style="--night:${th.bg};--glimmer:${th.sp2}">
+    <section class="ward-preview" aria-label="${esc(name)}">
+      <div class="ward-brand">${ICON.brand}<span>${BRAND.name}</span></div>
+      <div class="ward-tree">
+        <img class="tree-still" src="${treePreview(tree)}" alt="${esc(name)}">
+        ${S.force2d ? '' : '<div id="tree3dSlot"></div>'}
+      </div>
+      <div class="ward-caption"><strong>${esc(name)}</strong>${S.force2d ? `<small>${S.lang==='zh'?'2D 树型预览':'2D tree preview'}</small>` : ''}</div>
+    </section>
+    <section class="ward-panel" aria-labelledby="ward-title">
+      <header class="ward-head"><div><h1 id="ward-title">${t('dressTitle')}</h1><p class="ward-balance">${t('currentStars',{pts:S.points})}</p></div>
+        <button type="button" class="ward-done" data-act="close">${S.lang==='zh'?'完成':'Done'}</button>
+      </header>
+      <nav class="ward-tabs" aria-label="${t('dressUp')}">${tabs.map(([id,label])=>`<button type="button" class="ward-tab" data-looktab="${id}" aria-pressed="${tab===id}">${label}</button>`).join('')}</nav>
+      <div class="ward-list" role="region" aria-label="${tabs.find(([id])=>id===tab)[1]}" tabindex="0">${grid}</div>
+    </section>
+  </main>`;
+}
+
 function modal(){
   const th = sceneTh(); const m = S.modal;
   if (m.type === 'share'){
@@ -783,7 +808,7 @@ function modal(){
       <div class="x-sticky"><button class="x-btn" data-act="savePoster" disabled>⬇ ${t('savePosterBtn')}</button><button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="sharePoster" disabled>${t('shareActionBtn')}</button><button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="backShare">← ${t('backToShareBtn')}</button></div>`);
     return sheet('', '', `
       <div class="flex flex-col items-center pt-1">
-        <div class="x-preview"><img src="${th.img}" data-thumb="${th.id}" alt=""></div>
+        <div class="x-preview"><img src="${treePreview(th)}" alt=""></div>
         <h2 class="mt-2.5 max-w-full truncate px-2 text-center text-xl font-bold tracking-tight text-white">${t('shareOwnersTreeTitle',{name:esc(S.name)})}</h2>
         <p class="mt-1.5 text-center text-xs leading-snug text-white/65">${t('treeReadyGuide')}</p>
         <div class="mt-4 flex h-11 w-full items-center gap-2.5 rounded-xl border border-white/15 bg-black/35 px-3.5"><span class="text-white/60">🔗</span><span class="min-w-0 flex-1 truncate text-[13px] text-white/90">${esc(bare)}</span></div>
@@ -839,9 +864,11 @@ function modal(){
     const tabs = [['tree',t('slotTree')],['topper',t('slotTopper')],['lights',t('slotLights')],['gifts',t('slotGifts')],['ribbon',t('slotRibbon')],['scene',t('slotScene')]];
     let grid = '';
     if (tab === 'tree') {
-      grid = LEVELS.map(l=>`
-        <div class="x-level"><span>Lv.${l.lv} · ${l.name[S.lang]||l.name.en}</span><span class="x-level__vip">+${l.vip} ${S.lang==='zh'?'天':'d'} VIP${l.sock?' · 🧦':''}${l.santa?' · 🎅':''}</span><span class="x-level__need ${S.points>=l.need?'is-ok':''}">${l.need}★</span></div>
-        <div class="x-tiers">${TIERS.filter(x=>x.level===l.lv).map(x=>{ const lock = x.cost > S.points, on = x.id === S.tier; return `<button type="button" class="x-tier ${on?'is-on':''} ${lock?'is-lock':''}" data-look="tree:${x.id}"><span class="lv">Lv.${x.lv}</span>${lock?`<span class="cost">${x.cost}★</span>`:''}<img src="${x.img}" data-thumb="${x.id}" alt=""><span class="block truncate">${x.name[S.lang]||x.name.en}</span><span class="text-[10px] text-white/60">${on?t('inUseTag'):lock?t('lockedNeed',{pts:x.cost}):t('unlockedTag')}</span></button>`; }).join('')}</div>`).join('');
+      grid = LEVELS.map(l => {
+        const cards = TIERS.filter(x=>x.level===l.lv).map(x => wardrobeOption('tree', x.id, x.name[S.lang] || x.name.en,
+          `<img src="${treePreview(x)}" alt="" decoding="async">`, x.id===S.tier, x.cost>S.points, x.cost)).join('');
+        return `<section><div class="ward-group"><h2>${l.name[S.lang] || l.name.en}</h2><span>${l.need} ★ · +${l.vip} ${S.lang==='zh'?'天 VIP':'VIP days'}</span></div><div class="ward-trees">${cards}</div></section>`;
+      }).join('');
     } else {
       const slot = LOOKS[tab], cur = S.look[tab], t0 = tier(), st = (window.Tree3D && window.Tree3D.STYLES && window.Tree3D.STYLES[t0.style]) || {};
       const prev = o => o.id === 'auto'
@@ -853,11 +880,11 @@ function modal(){
         : tab === 'gifts' ? `<span class="x-sw x-sw--4">${o.paper.map(c=>`<i style="background:${c}"></i>`).join('')}</span>`
         : tab === 'ribbon' ? `<span class="x-sw" style="background:${o.none ? 'repeating-linear-gradient(45deg,#3a3a3a 0 6px,#242424 6px 12px)' : `linear-gradient(135deg, ${o.color} 0 36%, rgba(255,255,255,.14) 36% 64%, ${o.color} 64%)`}"></span>`
         : `<span class="x-sw" style="background:radial-gradient(circle at 50% 35%, ${o.sp1}, ${o.bg} 70%)"></span>`;
-      grid = `<div class="x-lookgrid">${slot.opts.map(o=>{ const lock = (o.lv || 1) > lv, on = cur ? cur === o.id : o.id === (tab === 'topper' ? 'star' : tab === 'ribbon' ? 'none' : 'auto'); return `<button type="button" class="x-look ${on?'is-on':''} ${lock?'is-lock':''}" data-look="${tab}:${o.id}">${prev(o)}<span class="block truncate">${o.name[S.lang]||o.name.en}</span><span class="text-[10px] text-white/60">${on?t('inUseTag'):lock?t('lockedNeed',{pts:LEVELS[o.lv-1].need}):t('unlockedTag')}</span></button>`; }).join('')}</div>`;
+      const defaultId = tab === 'topper' ? 'star' : tab === 'ribbon' ? 'none' : 'auto';
+      grid = `<div class="ward-parts">${slot.opts.map(o => wardrobeOption(tab, o.id, o.name[S.lang] || o.name.en,
+        prev(o), (cur || defaultId) === o.id, (o.lv || 1)>lv, LEVELS[(o.lv || 1)-1].need)).join('')}</div>`;
     }
-    return sheet(t('dressTitle'), t('dressDesc'), `
-      <div class="x-looktabs">${tabs.map(([id,label])=>`<button type="button" class="x-looktab ${tab===id?'is-on':''}" data-looktab="${id}">${label}</button>`).join('')}</div>
-      ${grid}`, 'x-sheet--look');
+    return wardrobeScreen(th, tabs, tab, grid);
   }
   if (m.type === 'vip'){
     const total = LEVELS.reduce((a,l)=>a+l.vip,0);
@@ -895,14 +922,14 @@ function modal(){
     return sheet(t('creatorTitle'), '', `<p class="x-card">${t('creatorPending')}</p>`);
   }
   if (m.type === 'create'){
-    return sheet(t('createTreeBtn'), t('sharePageDesc'), `<span class="x-lab">${t('nickname')}</span><input class="x-in" id="newName" maxlength="24" value="${esc(S.name)}"><span class="x-lab">${t('customizeTitle')}</span><div class="x-tiers">${TIERS.filter(x=>x.cost<=S.points).map(x=>`<button type="button" class="x-tier ${x.id===pick.tier?'is-on':''}" aria-pressed="${x.id===pick.tier}" data-tier="${x.id}"><span class="lv">Lv.${x.lv}</span><img src="${x.img}" data-thumb="${x.id}" alt=""><span class="block truncate">${x.name[S.lang]||x.name.en}</span></button>`).join('')}</div><div class="x-sticky"><button class="x-btn" data-act="saveCreate">${t('createTreeBtn')}</button></div>`);
+    return sheet(t('createTreeBtn'), t('sharePageDesc'), `<span class="x-lab">${t('nickname')}</span><input class="x-in" id="newName" maxlength="24" value="${esc(S.name)}"><span class="x-lab">${t('customizeTitle')}</span><div class="x-tiers">${TIERS.filter(x=>x.cost<=S.points).map(x=>`<button type="button" class="x-tier ${x.id===pick.tier?'is-on':''}" aria-pressed="${x.id===pick.tier}" data-tier="${x.id}"><span class="lv">Lv.${x.lv}</span><img src="${treePreview(x)}" alt=""><span class="block truncate">${x.name[S.lang]||x.name.en}</span></button>`).join('')}</div><div class="x-sticky"><button class="x-btn" data-act="saveCreate">${t('createTreeBtn')}</button></div>`);
   }
   return '';
 }
 
 function bind(){
   tagEls = {}; $$('#tree .x-orn--3d').forEach(b => { tagEls[b.dataset.wish] = b; });
-  $$('[data-tab]').forEach(b => b.onclick = () => { leaveInvite(); S.tab = b.dataset.tab; save(); render(); refreshRanking(); });
+  $$('button[data-tab]').forEach(b => b.onclick = () => { leaveInvite(); S.tab = b.dataset.tab; save(); render(); refreshRanking(); });
   $$('[data-wishtab]').forEach(b => b.onclick = () => { S.wishTab = b.dataset.wishtab; save(); render(); });
   $$('[data-ranktab]').forEach(b => b.onclick = () => { S.rankTab = b.dataset.ranktab; Net.rankError = false; save(); render(); refreshRanking(); });
   $$('[data-wish]').forEach(b => b.onclick = () => { const w = viewTree().wishes.find(x=>x.id===b.dataset.wish); if(!w) return; w.read = true; save(); S.modal = { type:'wish', id:w.id }; render(); });
@@ -944,7 +971,6 @@ function bind(){
   if (an) { an.onclick = () => { pick.anon = true; an.style.borderColor='#F0CE8B'; sg.style.borderColor=''; }; sg.onclick = () => { pick.anon = false; sg.style.borderColor='#F0CE8B'; an.style.borderColor=''; }; }
   $$('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act, b));
   if (S.modal && S.modal.type === 'share' && S.posterView) drawPoster();
-  if (S.modal && (S.modal.type === 'customize' || S.modal.type === 'create' || S.modal.type === 'share')) hydrateThumbs();
   if (S.tab === 'my' && S.danmaku) danmaku();
 }
 function act(a, el){
@@ -1006,7 +1032,7 @@ function drawPoster(){
     } catch (_) { if (c.isConnected) toast(t('posterFailed')); }
   };
   img.onerror = () => { if (c.isConnected) toast(t('posterFailed')); };
-  img.src = thumbCache[th.id] || th.img;
+  img.src = treePreview(th);
 }
 let bells, bellLoop;
 async function toggleMusic() {
@@ -1063,6 +1089,7 @@ function drawSnow(){
 }
 apiBoot();
 document.addEventListener('visibilitychange', netPoll);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dressing()) act('close'); });
 setInterval(netPoll, 30000);
 })();
 </script>

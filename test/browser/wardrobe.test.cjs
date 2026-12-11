@@ -1,0 +1,71 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const {readFile} = require('node:fs/promises');
+const path = require('node:path');
+const {once} = require('node:events');
+const {chromium} = require('playwright-core');
+const root = path.resolve(__dirname, '../../dist');
+const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.woff2':'font/woff2'};
+
+test('wardrobe preview and controls stay usable across screen sizes', async t => {
+  const server = http.createServer(async (req,res) => {
+    const url = new URL(req.url,'http://localhost');
+    const file = path.resolve(root,'.'+(url.pathname==='/' ? '/index.html' : url.pathname));
+    if (!file.startsWith(root+path.sep)) { res.writeHead(404).end(); return; }
+    try {
+      const data = await readFile(file);
+      res.writeHead(200,{'Content-Type':mime[path.extname(file)] || 'application/octet-stream'}).end(data);
+    } catch (_) { res.writeHead(404).end(); }
+  }).listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>server.close());
+  const browser = await chromium.launch({channel:'chrome', headless:true, args:['--enable-unsafe-swiftshader']});
+  t.after(()=>browser.close());
+  const url = 'http://127.0.0.1:'+server.address().port+'/?offline=1&lang=zh';
+  for (const [width,height,sideBySide] of [[320,568,false],[390,844,false],[844,390,true],[768,1024,true],[1440,900,true]]) {
+    await t.test(width+' × '+height, async () => {
+      const page = await browser.newPage({viewport:{width,height},hasTouch:width<1000});
+      const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+      try {
+        await page.goto(url);
+        await page.locator('[data-act="dress"].group').click();
+        const preview = page.locator('.ward-tree');
+        // A canvas can exist even when its animation crashed before drawing a frame.
+        await preview.locator('canvas[data-angle]').waitFor();
+        await page.waitForFunction(()=>document.querySelector('.ward-tree .tree-still').hidden);
+        await page.waitForFunction(()=>[...document.querySelectorAll('.ward-trees img')].every(i=>i.complete && i.naturalWidth));
+        const tree=await preview.boundingBox(), panel=await page.locator('.ward-panel').boundingBox();
+        assert.ok(sideBySide ? tree.x+tree.width<=panel.x+1 : tree.y+tree.height<=panel.y+1);
+        assert.ok(tree.height>100 && (await page.locator('.ward-list').boundingBox()).height>100);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        await page.locator('[data-looktab="topper"]').click();
+        await page.locator('[data-look="topper:bell"]').click();
+        await page.locator('[data-look="topper:bell"][aria-pressed="true"]').waitFor();
+        await preview.locator('canvas[data-angle]').waitFor();
+        await page.locator('.ward-done').click();
+        await page.locator('[data-act="dress"].group').waitFor();
+        await page.locator('[data-act="share"]').first().click();
+        await page.locator('[data-act="copyLink"]').waitFor();
+        assert.deepEqual(errors,[]);
+      } finally { await page.close(); }
+    });
+  }
+  await t.test('static preview when WebGL is unavailable',async()=>{
+    const page=await browser.newPage({viewport:{width:375,height:667}});
+    try {
+      await page.addInitScript(()=>{
+        const get=HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext=function(type,...args){
+          return type.includes('webgl') ? null : get.call(this,type,...args);
+        };
+      });
+      await page.goto(url);
+      await page.locator('[data-act="dress"].group').click();
+      await page.getByText('2D 树型预览').waitFor();
+      await page.waitForFunction(()=>document.querySelector('.tree-still')?.naturalWidth>0);
+      assert.ok(await page.locator('.tree-still').isVisible());
+    } finally {await page.close();}
+  });
+});

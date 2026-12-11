@@ -1,0 +1,190 @@
+/* The tree and its controls share one viewport, each with its own space. */
+.wardrobe {
+  --paper: #f8f5ed;
+  --ink: #1c332c;
+  --muted: #56675d;
+  --line: #d5d9cf;
+  --pine: #205645;
+  display: grid;
+  grid-template-rows: minmax(138px, 39%) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  color: var(--ink);
+  background: var(--night);
+  font-family: system-ui, sans-serif;
+  overflow: hidden;
+}
+.ward-preview {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  color: #fff9eb;
+  background: radial-gradient(ellipse at 50% 65%, var(--glimmer), transparent 70%);
+}
+.ward-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: max(10px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-left)) 0;
+  color: #f4dfa9;
+  font: 700 21px/1.2 "Cormorant Garamond", Georgia, serif;
+}
+.ward-brand svg { width: 30px; height: 25px; }
+.ward-tree {
+  position: relative;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.ward-tree #tree3dSlot, .ward-tree canvas, .tree-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tree-still { object-fit: contain; pointer-events: none; }
+.ward-caption { padding: 0 14px 9px; text-align: center; }
+.ward-caption strong { font: 600 clamp(15px,2.6vw,23px)/1.3 Georgia,"Songti SC",serif; }
+.ward-caption small { display: block; margin-top: 3px; font-size: 12px; color: #d4d9d5; }
+.ward-panel {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0,1fr);
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: 24px 24px 0 0;
+}
+.ward-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 18px 8px;
+}
+.ward-head h1 { margin: 0; font: 650 clamp(22px,3vw,32px)/1.18 Georgia,"Songti SC","Noto Serif SC",serif; }
+.ward-balance { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.ward-done {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; min-width: 64px; min-height: 44px; border-radius: 12px;
+  padding: 0 14px; background: var(--pine); color: white; font-size: 14px; font-weight: 650;
+}
+.ward-tabs {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ward-tab {
+  flex: 1 0 auto;
+  min-height: 44px; padding: 0 8px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted); font-size: 13px; font-weight: 550;
+}
+.ward-tab[aria-pressed="true"] { color: var(--pine); border-color: var(--pine); font-weight: 750; }
+.ward-list {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  scrollbar-color: #9aa69b transparent;
+  padding: 2px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.ward-group { display: flex; align-items: baseline; gap: 8px; margin: 15px 0 8px; }
+.ward-group h2 { margin: 0; font-size: 14px; font-weight: 700; }
+.ward-group span { margin-left: auto; color: var(--muted); font-size: 12px; }
+.ward-trees, .ward-parts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.ward-parts { grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 13px; }
+.ward-option {
+  position: relative; min-width: 0; display: grid; grid-template-rows: auto 1fr;
+  padding: 0; overflow: hidden; text-align: left; border-radius: 13px;
+  background: #fffdf7; border: 1px solid #ced4c9; color: var(--ink); cursor: pointer;
+}
+.ward-option[aria-pressed="true"] { border: 2px solid var(--pine); }
+.ward-option[aria-pressed="true"] .ward-art { margin: -1px -1px 0; }
+.ward-option[aria-pressed="true"] .ward-label { padding: 6px 9px 7px; }
+.ward-art {
+  display: grid; place-items: center; position: relative; height: clamp(56px,10dvh,85px);
+  background: #e4e9e0;
+}
+.ward-trees .ward-art { background: radial-gradient(ellipse at 50% 80%, #3a514a, #213a37 77%); }
+.ward-art img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.ward-parts .ward-art img { width: 65%; height: 80%; }
+.ward-art .x-sw { height: 34px; width: 44px; border: 1px solid #8b978a; border-radius: 8px; }
+.ward-label { display: flex; flex-direction: column; justify-content: flex-start; padding: 6px 10px 8px; }
+.ward-label strong { font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.ward-label small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.ward-check {
+  position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center; background: #fff7df; color: #204b3c; font-size: 13px; font-weight: 750;
+}
+.ward-option:focus-visible, .ward-done:focus-visible, .ward-tab:focus-visible { outline: 3px solid #ae6827; outline-offset: -3px; }
+@media (hover:hover) {
+  .ward-option:hover { border-color: var(--pine); }
+  .ward-tab:hover { color: var(--pine); }
+  .ward-done:hover { background: #153c30; }
+}
+@media (min-width:720px) and (min-height:551px), (min-width:560px) and (max-height:550px) and (orientation:landscape) {
+  .wardrobe {
+    grid-template-columns: minmax(0,1.25fr) minmax(320px,min(43vw,540px));
+    grid-template-rows: minmax(0,1fr);
+    padding: clamp(14px,3vh,44px) max(clamp(16px,4vw,70px),calc((100vw - 1450px)/2),env(safe-area-inset-right)) clamp(14px,3vh,44px) max(clamp(16px,4vw,70px),calc((100vw - 1450px)/2),env(safe-area-inset-left));
+    gap: clamp(12px,3vw,50px);
+    background: radial-gradient(ellipse at 30% 57%, var(--glimmer), transparent 57%), var(--night);
+  }
+  .ward-preview { background: transparent; }
+  .ward-brand { padding: 8px 0; font-size: 29px; }
+  .ward-brand svg { width: 39px; height: 31px; }
+  .ward-caption { padding: 4px 0 clamp(10px,3vh,32px); }
+  .ward-panel { border-radius: 22px; }
+  .ward-head { padding: clamp(14px,3vh,30px) clamp(16px,2vw,30px) 12px; }
+  .ward-tabs { padding: 0 15px; }
+  .ward-list { padding: 3px clamp(16px,2vw,30px) 24px; }
+  .ward-group { margin: 20px 0 10px; }
+  .ward-art { height: clamp(72px,14vh,135px); }
+  .ward-parts .ward-art { height: 75px; }
+  .ward-label { padding: 8px 12px 10px; }
+  .ward-option[aria-pressed="true"] .ward-label { padding: 8px 11px 9px; }
+  .ward-label strong { font-size: 14px; }
+}
+@media (max-height:550px) and (orientation:landscape) {
+  .wardrobe { padding-top: max(5px,env(safe-area-inset-top)); padding-bottom: max(5px,env(safe-area-inset-bottom)); gap: 10px; }
+  .ward-brand { font-size: 18px; padding: 0; }
+  .ward-head { padding-top: 5px; padding-bottom: 0; }
+  .ward-head h1 { font-size: 20px; }
+  .ward-balance { margin-top: 1px; }
+  .ward-group { margin-top: 9px; }
+  .ward-art { height: 58px; }
+  .ward-caption { padding-bottom: 2px; }
+}
+/* Shared activity surfaces on narrow phones and when the keyboard is open. */
+.x-sheet { max-width: min(440px,100%); overscroll-behavior: contain; padding-bottom: max(20px,env(safe-area-inset-bottom)); }
+.x-toast { max-width: calc(100vw - 24px); white-space: normal; text-align: center; }
+#poster { max-width: 100%; object-fit: contain; }
+@media (max-width:639px) {
+  .x-in { font-size: 16px; }
+  header { padding-top: env(safe-area-inset-top); }
+  main > nav { padding-bottom: env(safe-area-inset-bottom); }
+  .x-x { width: 44px; height: 44px; }
+  .x-sheet h2 { padding-right: 40px; }
+}
+@media (max-height:700px) {
+  .home-space { display: grid; grid-template-rows: minmax(0,1fr) auto; }
+  .home-scene { grid-row: 1; }
+  .home-tools-bottom {
+    position: relative; inset: auto; grid-row: 2;
+    flex-direction: row; justify-content: center; gap: 12px; padding: 2px 6px;
+  }
+  .home-tools-bottom button { min-height: 44px; min-width: 44px; justify-content: center; }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  .activity-content { overflow-y: auto; }
+  .activity-home {
+    display: grid; grid-template-columns: minmax(0,1.4fr) minmax(220px,1fr); gap: 16px;
+    min-height: 235px; padding: 0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));
+  }
+  .home-actions { align-self: center; padding-bottom: 6px; }
+}
