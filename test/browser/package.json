@@ -1,6 +1,6 @@
 {
   "name": "christmas-browser-checks",
   "private": true,
-  "scripts": { "test": "node --test wardrobe.test.cjs" },
+  "scripts": { "test": "node --test --test-concurrency=1 *.test.cjs" },
   "devDependencies": { "playwright-core": "1.66.0" }
 }

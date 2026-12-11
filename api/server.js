@@ -15,6 +15,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const {createLogin} = require('./login');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = Number(process.env.PORT || 4190);
@@ -203,13 +204,19 @@ function ensureUser(req, res) {
   const sid = readCookie(req, COOKIE);
   let u = sid ? S.userBySid.get(sid) : null;
   if (u) return u;
+  u = createUser();
+  res.__sid = u.sid;
+  return u;
+}
+function createUser() {
   const nsid = crypto.randomBytes(32).toString('hex');
   let code = '';
   for (let i = 0; i < 8; i++) { code = genCode(); if (!S.userByCode.get(code)) break; }
   S.insUser.run(nsid, code, 'My Tree', '2d-snowy', '{}', Date.now());
-  res.__sid = nsid;
   return S.userBySid.get(nsid);
 }
+
+const login = createLogin({db, tx, createUser, readCookie, userById:S.userById});
 
 function recoveryKey(u) {
   // A purpose-specific credential, distinct from both the public code and the session cookie.
@@ -226,7 +233,7 @@ function stateOf(u) {
   }));
   const inv = u.inviter_id ? S.userById.get(u.inviter_id) : null;
   return {
-    uid: u.id, code: u.code, name: u.name, tier: u.tier, look: safeJson(u.look),
+    uid: u.id, linkedProduct: login.identity(u.id), loginProducts:login.products, code: u.code, name: u.name, tier: u.tier, look: safeJson(u.look),
     shared: !!u.shared, revealed: open, revealAt: REVEAL_AT, serverTime,
     vipDays: u.vip_days, claimed: S.claims.all(u.id).map(r => r.level),
     stars: S.stars.get(u.id).n, wishes, profileSet: !!u.profile_set, inviter: inv ? inv.code : null,
@@ -258,6 +265,8 @@ async function route(req, res) {
   }
   if (!p.startsWith('/api/')) return { status: 404, body: { error: 'not_found' } };
 
+  if (req.method === 'GET' && p === '/api/login/options') return {status:200,body:{products:login.products}};
+
   if (req.method === 'GET' && p === '/api/ranking') {
     rl('ranking', ip, 120);
     const limit = Math.min(50, Math.max(1, Math.trunc(Number(url.searchParams.get('limit'))) || 20));
@@ -284,6 +293,15 @@ async function route(req, res) {
   }
   if (req.method !== 'POST') return { status: 404, body: { error: 'not_found' } };
 
+  if (p.startsWith('/api/login/')) {
+    if (!['/api/login/start','/api/login/ticket','/api/login/finish','/api/login/leave'].includes(p)) return {status:404,body:{error:'not_found'}};
+    if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw fail(415,'json_required');
+    rl(p,ip,120);
+    const body = await readJson(req);
+    if (p === '/api/login/start' && !login.products.includes(body.product) && !readCookie(req,COOKIE)) throw fail(503,'login_unavailable');
+    const me = p === '/api/login/ticket' ? null : ensureUser(req,res);
+    return {status:200,body:login.handle(p,req,res,body,me)};
+  }
   const body = await readJson(req);
   const me = ensureUser(req, res);
 
@@ -403,7 +421,7 @@ function send(res, status, body) {
     'X-Content-Type-Options': 'nosniff',
     'Content-Length': Buffer.byteLength(data),
   };
-  if (res.__sid) h['Set-Cookie'] = cookieHeader(res.__sid, res.__secure);
+  if (res.__sid) h['Set-Cookie'] = [...[res.getHeader('Set-Cookie')].filter(Boolean), cookieHeader(res.__sid, res.__secure)];
   res.writeHead(status, h);
   res.end(data);
 }
@@ -415,10 +433,10 @@ const server = http.createServer((req, res) => {
     .then(r => send(res, r.status, r.body))
     .catch(e => {
       const st = e.status || 500;
-      if (st >= 500) logLine('ERR ' + (e && e.stack ? e.stack : e));
-      send(res, st, { error: st >= 500 ? 'internal' : e.message });
+      if (st >= 500 && e.message !== 'login_unavailable') logLine('ERR ' + (e && e.stack ? e.stack : e));
+      send(res, st, { error: st >= 500 && st !== 503 ? 'internal' : e.message });
     })
-    .finally(() => logLine(req.method + ' ' + req.url + ' ' + res.statusCode + ' ' + (Date.now() - t0) + 'ms ip=' + clientIp(req)));
+    .finally(() => logLine(req.method + ' ' + req.url.split('?')[0] + ' ' + res.statusCode + ' ' + (Date.now() - t0) + 'ms ip=' + clientIp(req)));
 });
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;

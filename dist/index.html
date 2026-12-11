@@ -110,6 +110,10 @@ textarea.x-in{height:auto;min-height:84px;padding:10px 12px;line-height:1.5;resi
 .x-sw{display:block;height:52px;width:52px;border-radius:14px;border:1px solid rgba(255,255,255,.2)}
 .x-sw--4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;overflow:hidden;padding:0}
 .x-sw--4 i{display:block}
+.login-screen{min-height:100dvh;display:grid;place-items:center;padding:16px;background:#091b16}
+.login-screen .x-sheet{border-radius:20px}
+.login-screen h1{color:#f2d399;font:700 25px/1.3 Georgia,serif;margin-bottom:8px}
+.login-screen #guestDetails{overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="assets/wardrobe.css?v=67072412c1">
 </head>
@@ -248,7 +252,15 @@ const DEFAULTS = { name:'miren', code:'', tier:'2d-snowy', points:0, lang:'en', 
   sent:[ { id:'s1', to:'Hana', orn:'orn-gift', text:'圣诞快乐，明年见。', t:Date.now()-864e5 } ],
 };
 function load(){ try { const o = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY)||'{}')); delete o.viewing; return o; } catch(e){ return Object.assign({}, DEFAULTS); } }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function save(){
+  try {
+    const snapshot = DEMO ? S : {
+      lang:S.lang, danmaku:S.danmaku, meta:S.meta, lookTab:S.lookTab, wishTab:S.wishTab, rankTab:S.rankTab,
+      code:S.code, wishes:S.wishes.map(({id,x,y,read,isNew})=>({id,x,y,read,isNew}))
+    };
+    localStorage.setItem(KEY,JSON.stringify(snapshot));
+  } catch (_) {}
+}
 let S = load();
 S.lang = [Q.get('lang'), S.lang].find(lang => ['en', 'zh'].includes(lang)) || 'en';
 S.modal = null; S.music = false;
@@ -330,6 +342,8 @@ function stateSignature(st){
 }
 function applyServer(st){
   if (!st) return;
+  if (S.code !== st.code) S.wishes = [];
+  Net.linkedProduct = st.linkedProduct; Net.loginProducts = st.loginProducts;
   S.code = st.code; S.points = st.stars; S.vipDays = st.vipDays; S.claimed = st.claimed || [];
   S.shared = !!st.shared; S.revealed = !!st.revealed; S.revealAt = st.revealAt;
   Net.clockOffset = st.serverTime - Date.now();
@@ -471,7 +485,82 @@ async function saveCreatedTree(button){
   }
 }
 const treeFromServer = t => ({ name: t.name, code: t.code, tier: t.tier, look: t.look || null, points: t.stars, wishes: (t.wishes || []).map(w => ({ id: w.id, from: w.from, orn: w.orn, text: '', x: 30 + Math.random() * 40, y: 34 + Math.random() * 34, t: w.t, read: false })) });
+const PRODUCT_NAMES = {novelflow:'NovelFlow',earnnovel:'EarnNovel'};
+function authText(zh,en) { return S.lang === 'zh' ? zh : en; }
+function loginControls(settings) {
+  if (DEMO || !Net.on) return '';
+  if (Net.linkedProduct) {
+    if (!settings) return '';
+    return `<p class="x-lab">${authText('这棵树已绑定','Tree linked to')} ${PRODUCT_NAMES[Net.linkedProduct]}</p>
+      <button type="button" class="x-btn x-btn--sm x-btn--ghost" data-login-leave>${authText('在此设备退出活动账号','Sign out on this device')}</button>`;
+  }
+  return (Net.loginProducts || []).map(p=>`<button type="button" class="x-btn x-btn--sm x-btn--ghost mt-2" data-login-product="${p}">${S.lang==='zh'?'登录 '+PRODUCT_NAMES[p]+' 保存我的树':'Save my tree with '+PRODUCT_NAMES[p]}</button>`).join('');
+}
+function returnFromLogin(path) {
+  history.replaceState(null,'',path);
+  location.reload();
+}
+function loginReturnPath() {
+  const url=new URL(location.href);
+  for (const key of ['join','offline','recover','modal']) url.searchParams.delete(key);
+  return url.pathname+url.search;
+}
+function loginPage(title, text, actions) {
+  $('#root').innerHTML=`<main class="login-screen"><section class="x-sheet"><h1>${esc(title)}</h1><p class="sub">${esc(text)}</p>${actions}</section></main>`;
+}
+function loginBack(message) {
+  loginPage(authText('活动账号登录','Activity sign-in'),message,`<button class="x-btn" id="loginBack">${authText('返回活动','Return to the activity')}</button>`);
+  $('#loginBack').onclick=()=>returnFromLogin(loginReturnPath());
+}
+async function startLogin(product,button) {
+  if (button) button.disabled=true;
+  try {
+    const result=await apiReq('/login/start',{product,entry:button?'site':'join',returnTo:loginReturnPath()});
+    if (!button) history.replaceState(null,'',loginReturnPath());
+    location.assign(result.url);
+  } catch(e) {
+    const message=e.message==='login_unavailable' ? authText('这个产品的登录尚未开放。你仍可用游客身份参加。','Sign-in is not available for this app yet. You can still play as a guest.') : t('netErr');
+    if (button) { button.disabled=false; toast(message); } else loginBack(message);
+  }
+}
+async function finishLogin(params,choice) {
+  try {
+    const result=await apiReq('/login/finish',{state:params.get('xmas_state'),ticket:params.get('xmas_ticket'),choice});
+    if (result.status !== 'choose') { returnFromLogin(result.returnTo); return; }
+    loginPage(authText('选择使用哪棵树','Choose your tree'),
+      authText('账号已有一棵树。两棵树的祝福和星数会分别保留。','Your account already has a tree. Each tree keeps its own wishes and stars.'),
+      `<button class="x-btn" data-login-choice="account">${authText('回到账号原树','Use account tree')} · ${esc(result.accountName)}</button>
+       <button class="x-btn x-btn--ghost mt-2" data-login-choice="guest">${authText('继续用游客树','Keep guest tree')} · ${esc(result.guestName)}</button>
+       <button class="x-btn x-btn--sm x-btn--ghost mt-2" id="guestBackup">${authText('查看游客树找回资料','Show guest tree recovery details')}</button>
+       <p class="sub mt-2" id="guestDetails" hidden></p>`);
+    $('#guestBackup').onclick=async()=>{
+      try {
+        const key=await apiReq('/recovery-key',{});
+        const details=$('#guestDetails'); if(!details)return;
+        details.textContent=t('treeCode')+' '+result.guestCode+' · '+t('recoveryKey')+' '+key.recoveryKey;
+        details.hidden=false;
+      } catch (_) { toast(t('netErr')); }
+    };
+    $$('[data-login-choice]').forEach(button=>button.onclick=()=>{
+      $$('[data-login-choice]').forEach(b=>b.disabled=true);finishLogin(params,button.dataset.loginChoice);
+    });
+  } catch(e) {
+    if(e.message==='login_expired')loginBack(authText('登录已失效，请用刚才的浏览器重新登录。原来的树和祝福已保留。','Sign in again in the browser where you started. Your original tree and wishes are safe.'));
+    else {
+      loginPage(authText('登录暂未完成','Sign-in interrupted'),t('netErr'),`<button class="x-btn" id="loginRetry">${t('retry')}</button><button class="x-btn x-btn--ghost mt-2" id="loginBack">${authText('返回活动','Return to the activity')}</button>`);
+      $('#loginBack').onclick=()=>returnFromLogin(loginReturnPath());
+    }
+    const retry=$('#loginRetry'); if(retry)retry.onclick=()=>finishLogin(params,choice);
+  }
+}
+
 async function apiBoot(){
+  if (!DEMO) {
+    const auth = new URLSearchParams(location.hash.slice(1));
+    if (auth.has('xmas_ticket') || auth.has('xmas_state')) { await finishLogin(auth); return; }
+    if (auth.has('xmas_cancel')) { returnFromLogin(loginReturnPath()); return; }
+    if (Q.has('join')) { await startLogin(Q.get('join')); return; }
+  }
   if (!API_ON || Q.get('offline') === '1') { render(); return; }
   try {
     const inv = Q.get('code') || Q.get('inv') || '';
@@ -829,6 +918,7 @@ function modal(){
           <div class="x-ladder">${LEVELS.map(l=>`<div class="x-step ${S.points>=l.need?'is-done':''}"><b>${S.points>=l.need?'✓':l.need+'★'}</b>+${l.vip} ${S.lang==='zh'?'天':'d'} VIP</div>`).join('')}</div>
           <p class="mt-2 text-center text-[10px] text-white/60">${S.shared?t('unlockedToast'):t('unlockByShare')}</p>
         </div>
+        ${loginControls(false)}
         <button class="x-btn x-btn--sm x-btn--ghost mt-2 w-full" data-act="visitor">${t('previewVisitor')}</button>
       </div>`);
   }
@@ -904,6 +994,7 @@ function modal(){
   }
   if (m.type === 'settings'){
     return sheet(t('settings'), t('treeCodeTip'), `
+      ${loginControls(true)}
       <div class="x-card"><div class="x-kv"><span>${t('treeCode')}</span><b>${fmtCode(S.code)}</b></div><div class="x-kv"><span>${t('stats',{wishes:S.wishes.length,pts:S.points})}</span><b>${t('vipHave',{days:S.vipDays})}</b></div></div>
       <div class="mt-2 grid grid-cols-2 gap-2"><button class="x-btn x-btn--sm x-btn--ghost" data-act="copyCode">${t('copyCode')}</button><button class="x-btn x-btn--sm x-btn--ghost" data-act="remind">${t('calendar')}</button></div>
       <button class="x-btn x-btn--ghost mt-2" data-act="create">${t(S.profileSet ? 'editTree' : 'createTreeBtn')}</button>
@@ -971,6 +1062,13 @@ function bind(){
   $$('[data-look]').forEach(b => b.onclick = () => saveLook(...b.dataset.look.split(':')));
   $$('[data-orn]').forEach(b => b.onclick = () => { pick.orn = b.dataset.orn; $$('[data-orn]').forEach(y=>y.classList.toggle('is-on', y===b)); });
   $$('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; save(); render(); });
+  $$('[data-login-product]').forEach(button=>button.onclick=()=>startLogin(button.dataset.loginProduct,button));
+  const leave=$('[data-login-leave]');
+  if (leave) leave.onclick=async()=>{
+    leave.disabled=true;
+    try { await apiReq('/login/leave',{});try { localStorage.removeItem(KEY); } catch (_) {} returnFromLogin('/?lang='+S.lang); }
+    catch (_) { leave.disabled=false;toast(t('netErr')); }
+  };
   $$('[data-app]').forEach(b => b.onclick = () => { const url = shareUrl(), msg = shareMsg(), u = appUrls(b.dataset.app, url, msg, msg + ' ' + url); markShared(); launch(u.app, u.web); });
   $$('[data-claim]').forEach(b => b.onclick = () => claimReward(b));
   $$('[data-close]').forEach(b => b.onclick = e => { if (e.target===b || b.classList.contains('x-x')) { S.modal = null; S.posterView = false; render(); } });
@@ -1096,6 +1194,7 @@ function drawSnow(){
   stopSnow = () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resized); };
 }
 apiBoot();
+window.addEventListener('pageshow', event=>{ if (event.persisted && !DEMO) location.reload(); });
 document.addEventListener('visibilitychange', netPoll);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dressing()) act('close'); });
 setInterval(netPoll, 30000);
