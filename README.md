@@ -7,6 +7,8 @@
 
 两版各有自己的树、访客身份、榜单、分享链接和海报。老的圣诞站首页及已发出的树链接继续进入 NovelFlow。两版支持中英文，网址加 `lang=en` 可打开英文版。[飞书开发需求](https://hi7mz08ahlv.feishu.cn/wiki/At5TwXrHLiuO8Qk6kFbcKDz8nsc) · [自动检查](https://github.com/gougou12308/novelflow-christmas/actions/workflows/christmas.yml)
 
+福利社客户端和运营配置见[两版活动配置、多语言按钮与验收](docs/welfare-christmas.md)。
+
 ## NovelFlow 的好友分享码
 
 树主建树后，在分享页粘贴从 NovelFlow App 复制的好友分享码，点「保存」。好友打开树，点「好友的 NovelFlow 邀请」即可复制。没有填写分享码也能建树、寄信。活动站的 8 位树码只用来拜访或找回树。新老用户资格及填写结果沿用 App 现有规则。
