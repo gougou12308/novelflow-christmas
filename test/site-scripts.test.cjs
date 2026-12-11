@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {createHash} = require('node:crypto');
 const root = path.join(__dirname, '../dist');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = ['index.html','novelflow.html','earnnovel.html','assets/activity.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8')).join('\n');
 
 test('shipped browser scripts parse and local asset references resolve', () => {
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];

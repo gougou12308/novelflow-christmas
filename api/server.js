@@ -6,8 +6,8 @@
  *
  * 安全口径：
  *  - 身份只认 HttpOnly Cookie（xmas_sid），不信任前端传来的 userId / 奖励数值
- *  - 星星数、VIP 天数、档位解锁全部由服务端按 DB 计算
- *  - 留言 / 领奖：事务 + 幂等键；同一好友对同一棵树只算 1 颗星
+ *  - 星星数、装扮档位解锁全部由服务端按 DB 计算
+ *  - 留言：事务 + 幂等键；同一好友对同一棵树只算 1 颗星
  *  - 禁止自邀；每个 IP 每分钟限流
  *  - 换设备：公开树码定位树，独立的私密恢复密钥验证树主。
  */
@@ -15,7 +15,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const {createLogin} = require('./login');
+const {createLogin,validFriendCode} = require('./login');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = Number(process.env.PORT || 4190);
@@ -27,20 +27,13 @@ const LOG_FILE = (function () {
   const base = path.basename(dataDir) === 'data' ? path.dirname(dataDir) : dataDir;
   return path.join(base, 'logs', 'api.log');
 })();
-const COOKIE = 'xmas_sid';
+const sessionCookie = product => product === 'earnnovel' ? 'xmas_earn_sid' : 'xmas_sid';
 const MAX_BODY = 16 * 1024;
 const NAME_MAX = 24;
 const TEXT_MAX = 200;
 const REVEAL_AT = Date.parse('2026-12-25T00:00:00Z');
 
 /* —— 业务常量（服务端权威）—— */
-const LEVELS = [
-  { lv: 1, need: 0, vip: 1 },
-  { lv: 2, need: 3, vip: 3 },
-  { lv: 3, need: 8, vip: 7 },
-  { lv: 4, need: 15, vip: 14 },
-  { lv: 5, need: 25, vip: 30 },
-];
 const TIER_COST = {
   '2d-cozy': 0, '2d-snowy': 0, '3d-crystal': 3, '3d-aurora': 3, '3d-ruby': 8, '3d-golden': 8,
   '3d-cosmos': 15, '3d-inverted': 15, '3d-puppy': 25, '3d-prism': 25,
@@ -108,24 +101,34 @@ db.exec(`
 // 兼容旧版排行榜的隐藏标记，找回旧树时恢复其可见性。
 try { if (!db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'hidden')) db.exec('ALTER TABLE users ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
 
+// Existing public Christmas links belonged to NovelFlow. Preserve their tree IDs and cookies.
+tx(() => {
+  const columns = db.prepare('PRAGMA table_info(users)').all().map(c => c.name);
+  if (!columns.includes('activity')) {
+    db.exec("ALTER TABLE users ADD COLUMN activity TEXT NOT NULL DEFAULT 'novelflow'");
+    if (db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='christmas_accounts'").get()) {
+      db.exec("UPDATE users SET activity='earnnovel' WHERE id IN (SELECT tree_id FROM christmas_accounts WHERE product='earnnovel')");
+    }
+  }
+  if (!columns.includes('friend_code')) db.exec("ALTER TABLE users ADD COLUMN friend_code TEXT NOT NULL DEFAULT ''");
+});
+
 const S = {
   userBySid: db.prepare('SELECT * FROM users WHERE sid = ?'),
   userByCode: db.prepare('SELECT * FROM users WHERE code = ?'),
   userById: db.prepare('SELECT * FROM users WHERE id = ?'),
-  insUser: db.prepare('INSERT INTO users (sid, code, name, tier, look, shared, vip_days, profile_set, inviter_id, created_at) VALUES (?,?,?,?,?,0,0,0,NULL,?)'),
+  insUser: db.prepare('INSERT INTO users (sid, code, name, tier, look, shared, vip_days, profile_set, inviter_id, created_at, activity) VALUES (?,?,?,?,?,0,0,0,NULL,?,?)'),
+  treeInActivity: db.prepare('SELECT * FROM users WHERE code = ? AND activity = ?'),
+  setFriendCode: db.prepare('UPDATE users SET friend_code = ? WHERE id = ?'),
   setInviter: db.prepare('UPDATE users SET inviter_id = ? WHERE id = ? AND inviter_id IS NULL'),
   setHidden: db.prepare('UPDATE users SET hidden = ? WHERE id = ?'),
   setProfile: db.prepare('UPDATE users SET name = ?, tier = ?, look = ?, profile_set = 1 WHERE id = ?'),
   setShared: db.prepare('UPDATE users SET shared = 1 WHERE id = ?'),
-  addVip: db.prepare('UPDATE users SET vip_days = vip_days + ? WHERE id = ?'),
   stars: db.prepare('SELECT COUNT(DISTINCT sender_id) AS n FROM wishes WHERE owner_id = ? AND sender_id <> owner_id'),
   wishesByOwner: db.prepare('SELECT id, sender_id, from_name, orn, text, created_at FROM wishes WHERE owner_id = ? ORDER BY id DESC LIMIT 200'),
   insWish: db.prepare('INSERT INTO wishes (owner_id, sender_id, from_name, orn, text, created_at) VALUES (?,?,?,?,?,?)'),
   wishPair: db.prepare('SELECT id FROM wishes WHERE owner_id = ? AND sender_id = ? LIMIT 1'),
   wishesBySender: db.prepare('SELECT w.id, w.orn, w.text, w.created_at, u.name AS to_name FROM wishes w JOIN users u ON u.id = w.owner_id WHERE w.sender_id = ? ORDER BY w.id DESC LIMIT 200'),
-  claims: db.prepare('SELECT level FROM claims WHERE user_id = ? ORDER BY level'),
-  claimGet: db.prepare('SELECT days FROM claims WHERE user_id = ? AND level = ?'),
-  claimIns: db.prepare('INSERT INTO claims (user_id, level, days, created_at) VALUES (?,?,?,?)'),
   idemGet: db.prepare('SELECT response FROM idem WHERE key = ?'),
   idemPut: db.prepare('INSERT OR IGNORE INTO idem (key, user_id, route, response, created_at) VALUES (?,?,?,?,?)'),
   rank: rankingQuery(''),
@@ -143,7 +146,7 @@ function rankingQuery(scope) {
   return db.prepare(`SELECT u.code, u.name, u.tier, COUNT(w.id) AS wishes,
       COUNT(DISTINCT CASE WHEN w.sender_id <> u.id THEN w.sender_id END) AS stars
     FROM users u LEFT JOIN wishes w ON w.owner_id = u.id
-    WHERE u.hidden = 0 ${scope}
+    WHERE u.hidden = 0 AND u.activity = :product ${scope}
     GROUP BY u.id HAVING u.profile_set = 1 OR COUNT(w.id) > 0
     ORDER BY wishes DESC, stars DESC, u.id ASC LIMIT :cap`);
 }
@@ -170,8 +173,8 @@ function readCookie(req, name) {
   }
   return '';
 }
-function cookieHeader(sid, secure) {
-  return COOKIE + '=' + sid + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000' + (secure ? '; Secure' : '');
+function cookieHeader(sid, secure, product) {
+  return sessionCookie(product) + '=' + sid + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000' + (secure ? '; Secure' : '');
 }
 function genCode() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -201,18 +204,18 @@ setInterval(() => {
 
 /* —— 会话 —— */
 function ensureUser(req, res) {
-  const sid = readCookie(req, COOKIE);
+  const sid = readCookie(req, sessionCookie(res.product));
   let u = sid ? S.userBySid.get(sid) : null;
-  if (u) return u;
-  u = createUser();
+  if (u && u.activity === res.product) return u;
+  u = createUser(res.product);
   res.__sid = u.sid;
   return u;
 }
-function createUser() {
+function createUser(product) {
   const nsid = crypto.randomBytes(32).toString('hex');
   let code = '';
   for (let i = 0; i < 8; i++) { code = genCode(); if (!S.userByCode.get(code)) break; }
-  S.insUser.run(nsid, code, 'My Tree', '2d-snowy', '{}', Date.now());
+  S.insUser.run(nsid, code, 'My Tree', '2d-snowy', '{}', Date.now(), product);
   return S.userBySid.get(nsid);
 }
 
@@ -233,9 +236,9 @@ function stateOf(u) {
   }));
   const inv = u.inviter_id ? S.userById.get(u.inviter_id) : null;
   return {
-    uid: u.id, linkedProduct: login.identity(u.id), loginProducts:login.products, code: u.code, name: u.name, tier: u.tier, look: safeJson(u.look),
+    uid: u.id, linkedProduct: login.identity(u.id), activity:u.activity, loginProducts:login.products.filter(p=>p===u.activity), code: u.code, name: u.name, tier: u.tier, look: safeJson(u.look),
     shared: !!u.shared, revealed: open, revealAt: REVEAL_AT, serverTime,
-    vipDays: u.vip_days, claimed: S.claims.all(u.id).map(r => r.level),
+    ...(u.activity === 'novelflow' ? {friendCode:u.friend_code} : {}),
     stars: S.stars.get(u.id).n, wishes, profileSet: !!u.profile_set, inviter: inv ? inv.code : null,
     sent: S.wishesBySender.all(u.id).map(r => ({ id: 's' + r.id, to: r.to_name, orn: r.orn, text: r.text, t: r.created_at })),
   };
@@ -257,7 +260,9 @@ function readJson(req) {
 /* —— 路由 —— */
 async function route(req, res) {
   const url = new URL(req.url, 'http://x');
-  const p = url.pathname;
+  const scoped = /^\/api\/(novelflow|earnnovel)(\/.*)$/.exec(url.pathname);
+  const product = res.product = scoped ? scoped[1] : 'novelflow';
+  const p = scoped ? '/api' + scoped[2] : url.pathname;
   const ip = clientIp(req);
 
   if (req.method === 'GET' && p === '/api/health') {
@@ -265,25 +270,25 @@ async function route(req, res) {
   }
   if (!p.startsWith('/api/')) return { status: 404, body: { error: 'not_found' } };
 
-  if (req.method === 'GET' && p === '/api/login/options') return {status:200,body:{products:login.products}};
+  if (req.method === 'GET' && p === '/api/login/options') return {status:200,body:{products:login.products.filter(p=>p===product)}};
 
   if (req.method === 'GET' && p === '/api/ranking') {
     rl('ranking', ip, 120);
     const limit = Math.min(50, Math.max(1, Math.trunc(Number(url.searchParams.get('limit'))) || 20));
     const rows = url.searchParams.get('scope') === 'circle'
-      ? S.circle.all({me: ensureUser(req, res).id, cap: limit})
-      : S.rank.all({cap: limit});
+      ? S.circle.all({me: ensureUser(req, res).id, cap: limit, product})
+      : S.rank.all({cap: limit, product});
     return { status: 200, body: { rows } };
   }
   if (req.method === 'GET' && p.startsWith('/api/tree/')) {
     rl('tree', ip, 120);
     const code = p.slice('/api/tree/'.length).toUpperCase().slice(0, 16);
-    const t = S.userByCode.get(code);
+    const t = S.treeInActivity.get(code, product);
     if (!t) return { status: 404, body: { error: 'tree_not_found' } };
     const me = ensureUser(req, res);
     return { status: 200, body: { tree: {
       code: t.code, name: t.name, tier: t.tier, look: safeJson(t.look), stars: S.stars.get(t.id).n,
-      mine: t.id === me.id,
+      mine: t.id === me.id, ...(product === 'novelflow' ? {friendCode:t.friend_code} : {}),
       wishes: S.wishesByOwner.all(t.id).map(r => ({ id: 'w' + r.id, from: r.from_name, orn: r.orn, t: r.created_at })),
     } } };
   }
@@ -298,7 +303,8 @@ async function route(req, res) {
     if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw fail(415,'json_required');
     rl(p,ip,120);
     const body = await readJson(req);
-    if (p === '/api/login/start' && !login.products.includes(body.product) && !readCookie(req,COOKIE)) throw fail(503,'login_unavailable');
+    if ((p === '/api/login/start' || p === '/api/login/ticket') && body.product !== product) throw fail(400,'wrong_activity');
+    if (p === '/api/login/start' && !login.products.includes(body.product) && !readCookie(req,sessionCookie(product))) throw fail(503,'login_unavailable');
     const me = p === '/api/login/ticket' ? null : ensureUser(req,res);
     return {status:200,body:login.handle(p,req,res,body,me)};
   }
@@ -310,10 +316,19 @@ async function route(req, res) {
     const inv = String(body.inv || '').toUpperCase().slice(0, 16);
     let bound = false;
     if (inv && !me.inviter_id) {
-      const t = S.userByCode.get(inv);
+      const t = S.treeInActivity.get(inv, product);
       if (t && t.id !== me.id) bound = S.setInviter.run(t.id, me.id).changes > 0;   // 禁止自邀；只绑定一次
     }
     return { status: 200, body: { state: stateOf(S.userById.get(me.id)), invited: bound } };
+  }
+
+  if (p === '/api/friend-code' && product === 'novelflow') {
+    if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw fail(415,'json_required');
+    rl('friend-code', ip, 30);
+    const code = typeof body.friendCode === 'string' ? body.friendCode.trim() : null;
+    if (!validFriendCode(code)) throw fail(400, 'bad_friend_code');
+    S.setFriendCode.run(code, me.id);
+    return {status:200, body:{state:stateOf(S.userById.get(me.id))}};
   }
 
   if (p === '/api/profile') {
@@ -346,7 +361,7 @@ async function route(req, res) {
     const key = idemKey(body.idem);
     const full = key ? me.id + ':wishes:' + key : '';
     const code = String(body.code || '').toUpperCase().slice(0, 16);
-    const target = S.userByCode.get(code);
+    const target = S.treeInActivity.get(code, product);
     if (!target) return { status: 404, body: { error: 'tree_not_found' } };
     const text = String(body.text || '').trim().slice(0, TEXT_MAX);
     if (!text) return { status: 400, body: { error: 'empty_wish' } };
@@ -379,7 +394,7 @@ async function route(req, res) {
     rl('recover', ip, 10);
     const code = String(body.code || '').toUpperCase().replace(/[\s-]/g, '');
     const key = String(body.recoveryKey || '').trim().toLowerCase();
-    const t = S.userByCode.get(code);
+    const t = S.treeInActivity.get(code, product);
     if (!t || !/^[0-9a-f]{32}$/.test(key) || !crypto.timingSafeEqual(Buffer.from(key), Buffer.from(recoveryKey(t)))) {
       return { status: 403, body: { error: 'recovery_denied' } };
     }
@@ -395,20 +410,7 @@ async function route(req, res) {
     return { status: 200, body: { ok: true, state: stateOf(S.userById.get(me.id)) } };
   }
 
-  if (p === '/api/claim') {
-    rl('claim', ip, 20);
-    const lv = LEVELS.find(l => l.lv === Number(body.level));
-    if (!lv) return { status: 400, body: { error: 'bad_level' } };
-    const out = tx(() => {
-      if (S.claimGet.get(me.id, lv.lv)) return { ok: true, level: lv.lv, days: 0, already: true, state: stateOf(S.userById.get(me.id)) };
-      if (S.stars.get(me.id).n < lv.need) return null;
-      S.claimIns.run(me.id, lv.lv, lv.vip, Date.now());
-      S.addVip.run(lv.vip, me.id);
-      return { ok: true, level: lv.lv, days: lv.vip, already: false, state: stateOf(S.userById.get(me.id)) };
-    });
-    if (!out) return { status: 409, body: { error: 'not_enough_stars' } };
-    return { status: 200, body: out };
-  }
+  if (p === '/api/claim') return {status:410, body:{error:'activity_rewards_closed'}};
 
   return { status: 404, body: { error: 'not_found' } };
 }
@@ -421,7 +423,7 @@ function send(res, status, body) {
     'X-Content-Type-Options': 'nosniff',
     'Content-Length': Buffer.byteLength(data),
   };
-  if (res.__sid) h['Set-Cookie'] = [...[res.getHeader('Set-Cookie')].filter(Boolean), cookieHeader(res.__sid, res.__secure)];
+  if (res.__sid) h['Set-Cookie'] = [...[res.getHeader('Set-Cookie')].filter(Boolean), cookieHeader(res.__sid, res.__secure, res.product)];
   res.writeHead(status, h);
   res.end(data);
 }

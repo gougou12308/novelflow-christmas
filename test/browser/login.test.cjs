@@ -22,7 +22,7 @@ test('guest trees and wishes survive account sign-in through both Join routes', 
       const product = url.pathname.slice(1);
       if (!Object.hasOwn(keys,product)) { res.writeHead(404).end();return; }
       if (cancel) { res.writeHead(302,{Location:url.searchParams.get('cancel_uri')}).end();return; }
-      const response = await fetch(origin+'/api/login/ticket',{
+      const response = await fetch(origin+'/api/'+product+'/login/ticket',{
         method:'POST',headers:{Authorization:'Bearer '+keys[product],'Content-Type':'application/json'},
         body:JSON.stringify({product,subject,state:url.searchParams.get('state')})
       });
@@ -72,18 +72,23 @@ test('guest trees and wishes survive account sign-in through both Join routes', 
     return page;
   }
   const a=await pageForDevice(), b=await pageForDevice(), fresh=await pageForDevice();
-  const me=async p=>(await (await p.request.get(origin+'/api/me')).json()).state;
+  const me=async p=>(await (await p.request.get(origin+'/api/'+(new URL(p.url()).pathname.includes('earnnovel')?'earnnovel':'novelflow')+'/me')).json()).state;
   const act=(p,name)=>p.locator('[data-act="'+name+'"]').first();
   const home=async p=>{await p.waitForURL(url=>url.origin===origin && !url.hash && !url.searchParams.has('join'));await act(p,'settings').waitFor();};
   async function plant(p,name) {
     await act(p,'create').click();await p.locator('#newName').fill(name);await act(p,'saveCreate').click();await act(p,'copyLink').waitFor();
   }
   await a.goto(origin+'/?lang=zh');await plant(a,'冬青');
+  assert.equal(await a.locator('[data-login-product="earnnovel"]').count(),0);
+  await a.locator('#friend-code').fill('0aB002');
+  await Promise.all([a.waitForResponse(r=>r.url().endsWith('/friend-code') && r.ok()),a.locator('[data-save-code]').click()]);
   const guest=await me(a), invite=origin+'/?view=visitor&code='+guest.code+'&lang=zh';
-  await b.goto(invite);await act(b,'sendWish').click();await b.locator('#wishText').fill('原来的圣诞祝福');await b.locator('#anonBtn').click();
+  await b.goto(invite);await act(b,'appInvite').click();
+  await b.getByText('0aB002',{exact:true}).waitFor();await b.locator('[data-copy-friend]').click();
+  await b.locator('.x-x').click();await act(b,'sendWish').click();await b.locator('#wishText').fill('原来的圣诞祝福');await b.locator('#anonBtn').click();
   await act(b,'submitWish').click();await b.locator('.x-postcard').waitFor();
   const letter=(await me(a)).wishes[0].id;
-  await Promise.all([a.waitForResponse(r=>r.url()===origin+'/api/login/finish' && r.status()===200),a.locator('[data-login-product="novelflow"]').click()]);await home(a);
+  await Promise.all([a.waitForResponse(r=>r.url()===origin+'/api/novelflow/login/finish' && r.status()===200),a.locator('[data-login-product="novelflow"]').click()]);await home(a);
   assert.equal((await me(a)).uid,guest.uid);
   assert.deepEqual([(await me(a)).linkedProduct,(await me(a)).stars,(await me(a)).wishes[0].id],['novelflow',1,letter]);
 
@@ -94,9 +99,23 @@ test('guest trees and wishes survive account sign-in through both Join routes', 
   await fresh.goto(origin+'/?join=earnnovel&lang=zh');await home(fresh);
   const earn=await me(fresh);assert.equal(earn.linkedProduct,'earnnovel');assert.notEqual(earn.uid,guest.uid);
   assert.equal((await me(a)).code,guest.code);
-  await act(fresh,'settings').click();await Promise.all([fresh.waitForResponse(r=>r.url()===origin+'/api/login/leave'),fresh.locator('[data-login-leave]').click()]);await home(fresh);
+  await act(fresh,'settings').click();await Promise.all([fresh.waitForResponse(r=>r.url()===origin+'/api/earnnovel/login/leave'),fresh.locator('[data-login-leave]').click()]);await home(fresh);
   await fresh.waitForFunction(()=>!document.querySelector('[data-login-leave]'));
   assert.equal((await me(fresh)).linkedProduct,null);
+  await fresh.setViewportSize({width:1440,height:900});
+  await plant(fresh,'Earn Tree'); await fresh.getByText('邀请好友注册 EarnNovel',{exact:true}).waitFor();
+  assert.equal(await fresh.locator('#friend-code').count(),0);
+  const earnInvite=origin+'/earnnovel.html?view=visitor&code='+(await me(fresh)).code+'&lang=zh';
+  const earnVisitor=await pageForDevice();await earnVisitor.goto(earnInvite);
+  await act(earnVisitor,'appInvite').click(); await earnVisitor.getByRole('link',{name:'Google Play'}).waitFor();
+  assert.doesNotMatch(await earnVisitor.locator('body').innerText(),/NovelFlow|VIP|好友分享码/);
+  await earnVisitor.locator('.x-x').click();await act(earnVisitor,'sendWish').click();
+  await earnVisitor.locator('#wishText').fill('Earn 来信');await earnVisitor.locator('#wishFrom').fill('小王');await act(earnVisitor,'submitWish').click();
+  await earnVisitor.locator('.x-postcard').waitFor();
+  await fresh.request.post(origin+'/api/earnnovel/share',{data:{}});await fresh.reload();
+  await fresh.locator('[data-tab="wishes"]').click();await fresh.locator('[data-wish]').first().click();
+  await fresh.locator('#letterCard').getByText('Earn 来信',{exact:true}).waitFor();
+
 
   await act(b,'close').click();await plant(b,'小雪');
   const other=await me(b);

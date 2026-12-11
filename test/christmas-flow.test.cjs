@@ -84,11 +84,27 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     await anonymous('wishes',{code:c.code,text:'Anonymous note',anon:true});
     assert.ok(!(await outsider('ranking?scope=circle')).rows.some(r=>r.code === d.code));
   });
-  await t.test('rewards are recorded once and locked levels stay locked', async () => {
-    await owner('claim',{level:2},409);
-    const claimed = await owner('claim',{level:1});
-    const repeated = await owner('claim',{level:1});
-    assert.deepEqual([claimed.days,repeated.days,repeated.state.vipDays],[1,0,1]);
+  await t.test('separate products keep trees, codes, rankings and recovery private to each activity', async () => {
+    await owner('claim',{level:1},410);
+    assert.equal('vipDays' in (await owner('me')).state,false);
+    await owner('novelflow/friend-code',{friendCode:' 00xY2 '});
+    assert.equal((await friend('tree/'+a.code)).tree.friendCode,'00xY2');
+    await owner('novelflow/friend-code',{friendCode:'invalid code'},400);
+    const en=guest();
+    const {state:e}=await en('earnnovel/session',{inv:a.code});
+    assert.equal(e.inviter,null);
+    assert.equal('friendCode' in e,false);
+    await en('earnnovel/profile',{name:'Earn tree'});
+    await en('earnnovel/tree/'+a.code,undefined,404);
+    await friend('novelflow/tree/'+e.code,undefined,404);
+    await en('earnnovel/wishes',wish,404);
+    await en('earnnovel/recover',{code:a.code,recoveryKey},403);
+    await en('earnnovel/friend-code',{friendCode:'00xY2'},404);
+    await en('earnnovel/claim',{level:1},410);
+    assert.deepEqual((await en('earnnovel/ranking')).rows.map(r=>r.code),[e.code]);
+    assert.ok(!(await owner('ranking')).rows.some(r=>r.code===e.code));
+    await owner('novelflow/friend-code',{friendCode:''});
+    assert.equal((await friend('tree/'+a.code)).tree.friendCode,'');
   });
   const visitor=async()=> (await friend('tree/'+a.code)).tree;
   setTime(revealAt-1);
