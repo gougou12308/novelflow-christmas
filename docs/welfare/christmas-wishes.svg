@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" fill="none">
+<title>Christmas Wishes</title>
+<defs>
+ <linearGradient id="pine" x1="0" y1="0" x2=".45" y2="1"><stop stop-color="#48dfa7"/><stop offset="1" stop-color="#00614d"/></linearGradient>
+ <linearGradient id="seal" x1=".1" y1="0" x2=".6" y2="1"><stop stop-color="#ff6659"/><stop offset="1" stop-color="#bd102c"/></linearGradient>
+ <linearGradient id="paper" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#fffdf0"/><stop offset="1" stop-color="#ffd391"/></linearGradient>
+ <linearGradient id="star" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#fff493"/><stop offset="1" stop-color="#ff9827"/></linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-width="2.6">
+ <path d="M64 38Q40 54 13 90Q6 102 21 105Q62 112 107 105Q122 102 115 90Q92 60 64 38Z" fill="url(#pine)" stroke="#025445"/>
+ <path d="M60 30L23 71Q17 79 29 81Q64 87 99 81Q111 79 105 71L68 30Z" fill="url(#pine)" stroke="#006352"/>
+ <path d="M60 19L32 49Q24 58 38 60Q64 65 90 60Q104 58 96 49L68 19Z" fill="url(#pine)" stroke="#00735b"/>
+ <path d="M64 3L70 15L84 17L74 27L76 41L64 34L52 41L54 27L44 17L58 15Z" fill="url(#star)" stroke="#e08912"/>
+ <path d="M64 5V23L47 18L59 16Z" fill="#fff4a8"/>
+ <circle cx="44" cy="53" r="6" fill="#ff4f4b" stroke="#b42734"/><circle cx="91" cy="71" r="5.8" fill="#ffca40" stroke="#e79024"/>
+ <circle cx="76" cy="48" r="3.3" fill="#fff8ce"/><circle cx="34" cy="71" r="3.4" fill="#fff8ce"/>
+ <g transform="rotate(-9 66 99)">
+ <rect x="27" y="77" width="77" height="44" rx="7" fill="url(#paper)" stroke="#b9652a"/>
+ <path d="M30 118L57 96M101 118L74 96" stroke="#e59f64"/>
+ <path d="M29 80Q31 77 36 77H96Q101 77 102 80L71 103Q66 107 60 103Z" fill="#fffbee" stroke="#e19b5b"/>
+ <path d="M66 110C45 98 57 89 66 96C75 89 87 98 66 110Z" fill="url(#seal)" stroke="#b21a28"/>
+ </g>
+</g></svg>

@@ -13,7 +13,7 @@
 </p>
 <p align="center">
   <a href="https://christmas.novelflow.top/?lang=en"><strong>Open NovelFlow</strong></a> ·
-  <a href="https://christmas.novelflow.top/earnnovel.html?lang=en"><strong>Open EarnNovel</strong></a>
+  <a href="https://christmas.novelflow.top/?join=earnnovel&amp;lang=en"><strong>Open EarnNovel</strong></a>
 </p>
 <p align="center"><a href="#start">Quick start</a> · <a href="#play">How to play</a> · <a href="#integration">App integration</a> · <a href="#project-links">Project links</a></p>
 
@@ -45,9 +45,9 @@
 
 ### Sharing the activity
 
-Use separate [Facebook](https://christmas.novelflow.top/fb) and [Instagram](https://christmas.novelflow.top/ig) links for NovelFlow. Append `?lang=en` to open in English. For EarnNovel, add `?src=fb` or `?src=ig` to its own page. [Link examples and reporting definitions (Chinese)](docs/channels.md)
+Use separate [Facebook](https://christmas.novelflow.top/fb) and [Instagram](https://christmas.novelflow.top/ig) links for NovelFlow. Append `?lang=en` to open in English. For EarnNovel, append `&src=fb` or `&src=ig` after `?join=earnnovel`. [Link examples and reporting definitions (Chinese)](docs/channels.md)
 
-For a public post, use the [NovelFlow landing page](https://christmas.novelflow.top/) or [EarnNovel landing page](https://christmas.novelflow.top/earnnovel.html). Each has a separate link preview. Leave the CID, country and personal tree code out of public posts.
+For a public post, use the [NovelFlow landing page](https://christmas.novelflow.top/) or [EarnNovel landing page](https://christmas.novelflow.top/?join=earnnovel). Upload the unbranded image and remove the automatic link preview, which can show the default product. Leave the CID, country and personal tree code out of public posts.
 
 To collect letters on your own tree, tap Share and copy the invitation link or save the QR poster. The link includes only the product page, visitor mode and a public tree code. If you arrived from the app, you can also visit a friend by entering their tree code in Settings and then return to your original tree.
 

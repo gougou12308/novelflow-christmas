@@ -8,12 +8,14 @@ NovelFlow 和 EarnNovel 的福利社各放一张圣诞树活动卡。点按钮�
 | 卡片类型 | 限时活动入口，无奖励。活动期内卡片持续展示，可重复点击。 |
 | 投放范围 | 两款 App 分别按运营配置的国家投放。入口暂定开放至 12 月 30 日，具体下线时刻待运营确认。 |
 | 标题和按钮 | 跟随 App 当前语言，见下表。 |
-| NovelFlow 跳转地址 | https://christmas.novelflow.top/novelflow.html?join=novelflow&country={COUNTRY}&cid={CID} |
-| EarnNovel 跳转地址 | https://christmas.novelflow.top/earnnovel.html?join=earnnovel&country={COUNTRY}&cid={CID} |
+| NovelFlow 跳转地址 | https://christmas.novelflow.top/?join=novelflow&country={COUNTRY}&cid={CID} |
+| EarnNovel 跳转地址 | https://christmas.novelflow.top/?join=earnnovel&country={COUNTRY}&cid={CID} |
 
 `{CID}` 在每次点击时替换为当前用户的真实值，沿用 TG 入口的 32 或 33 位十六进制格式。没有 CID 时省略该参数，按游客进入。
 
 `{COUNTRY}` 取 App 在本次点击时使用的两位国家码，沿用 TG 参数的含义，例如 `BR`、`MX`、`JP`。大小写均可，取不到国家码就省略。两款 App 各配一条链接即可。
+
+请保留 `join`，它决定打开哪个产品。EarnNovel 在网页内部跳转，打开后地址栏可能显示原页面名。之前带扩展名的地址继续兼容。若无 CID，省略整个 `&cid={CID}`，不要传空值。
 
 网页依次使用国家对应语言、链接里有效的 `lang`、访客上次手动选择的语言、浏览器支持的语言，最后回退到英语。页面顶部的地球按钮和设置页都可以切换语言。同一产品的同一 CID 换国家仍然打开原树，昵称、来信正文保留原文。
 
@@ -26,6 +28,24 @@ NovelFlow 和 EarnNovel 的福利社各放一张圣诞树活动卡。点按钮�
 | 普通网站入口 | 按当前浏览器 Cookie 打开游客树，与福利社树分开。 |
 | 好友分享 | 按公开树码拜访，可挂祝福。新分享链接只带公开树码和访问方式。好友按自己的语言打开。 |
 | 换设备或清掉 Cookie，又从福利社点进来 | 打开同一棵树的访客页。点「这是我的树，用密钥找回」，填原设备设置中的私密恢复密钥，即可重新管理。 |
+
+## 福利社卡片与 H5 首次引导（设计稿）
+
+[NovelFlow 英文稿](welfare/NovelFlow-en.png) · [中文稿](welfare/NovelFlow-zh.png) · [EarnNovel 英文稿](welfare/EarnNovel-en.png) · [中文稿](welfare/EarnNovel-zh.png) · [23 套文案 JSON](welfare/welcome.json)
+
+![福利社卡片和 H5 引导示意图](welfare/NovelFlow-en.png)
+
+| 负责方 | 交付和验收 |
+| --- | --- |
+| App | 复用福利社限时卡片和现有 WebView。点击时替换参数，保留 Cookie。无需新原生页面、站外跳转、停留计时、领奖或完成回调。 |
+| 设计 | 两款 App 共用金星、圣诞树和信封图标，使用透明底，图内不加字。标题和按钮为活文字，长文可换行，阿拉伯语从右向左。 |
+| H5（待开发） | 仅从福利社进入且成功打开新树的树主，才展示一次介绍。直接在原页面显示，提供关闭入口，不新增跳转地址。按产品和树记录引导状态，不以明文 CID 做存储键。 |
+| 分享 | “分享我的树”打开原有分享面板，由用户确认发送。点击引导按钮不等于分享成功，不能触发提前拆信。点“先看看我的树”或关闭则留在原树。 |
+| 跳过 | 已有树、回访、好友链接和站外游客跳过介绍。建树失败不标记已看。自动开信时间后直接进树，避免出现过期提示。 |
+
+[图标 SVG](welfare/christmas-wishes.svg) · [48 px](welfare/christmas-wishes-48.png) · [96 px](welfare/christmas-wishes-96.png) · [144 px](welfare/christmas-wishes-144.png) · [512 px](welfare/christmas-wishes-512.png)
+
+引导文案按网页语言展示。开信时刻为 2026 年 12 月 25 日 00:00 UTC。示意图使用 12 月 25 日，接入时请按访客时区显示实际日期。23 套文案为设计稿，待语言审核。
 
 ## 国家与语言
 

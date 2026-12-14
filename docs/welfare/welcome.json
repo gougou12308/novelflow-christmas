@@ -1,0 +1,278 @@
+{
+  "en": {
+    "zh": "英语",
+    "title": "Christmas Wishes",
+    "open": "Open Christmas Tree",
+    "steps": [
+      "Share your tree link with friends.",
+      "They pick an ornament and leave a wish, signed or anonymous.",
+      "Open your letters on December 25."
+    ],
+    "share": "Share My Tree",
+    "view": "View My Tree"
+  },
+  "id": {
+    "zh": "印尼语",
+    "title": "Ucapan Natal",
+    "open": "Buka Pohon Natal",
+    "steps": [
+      "Bagikan tautan pohonmu ke teman.",
+      "Mereka memilih hiasan dan menulis ucapan, dengan atau tanpa nama.",
+      "Buka suratmu pada 25 Desember."
+    ],
+    "share": "Bagikan pohon saya",
+    "view": "Lihat pohon saya"
+  },
+  "pt": {
+    "zh": "葡萄牙语",
+    "title": "Mensagens de Natal",
+    "open": "Abrir árvore de Natal",
+    "steps": [
+      "Envie o link da sua árvore aos amigos.",
+      "Eles escolhem um enfeite e escrevem uma mensagem, com ou sem nome.",
+      "Abra as cartinhas em 25 de dezembro."
+    ],
+    "share": "Compartilhar minha árvore",
+    "view": "Ver minha árvore"
+  },
+  "th": {
+    "zh": "泰语",
+    "title": "คำอวยพรคริสต์มาส",
+    "open": "เปิดต้นคริสต์มาส",
+    "steps": [
+      "แชร์ลิงก์ต้นคริสต์มาสให้เพื่อน",
+      "เพื่อนเลือกของประดับและเขียนคำอวยพร จะลงชื่อหรือไม่ก็ได้",
+      "กลับมาเปิดจดหมายวันที่ 25 ธันวาคม"
+    ],
+    "share": "แชร์ต้นคริสต์มาสของฉัน",
+    "view": "ดูต้นคริสต์มาสของฉัน"
+  },
+  "vi": {
+    "zh": "越南语",
+    "title": "Lời chúc Giáng sinh",
+    "open": "Mở cây thông Noel",
+    "steps": [
+      "Gửi liên kết cây thông cho bạn bè.",
+      "Bạn bè chọn đồ trang trí và viết lời chúc, có thể ký tên hoặc ẩn danh.",
+      "Mở thư vào ngày 25 tháng 12."
+    ],
+    "share": "Chia sẻ cây thông",
+    "view": "Xem cây thông của tôi"
+  },
+  "es": {
+    "zh": "西班牙语",
+    "title": "Mensajes de Navidad",
+    "open": "Abrir árbol de Navidad",
+    "steps": [
+      "Comparte el enlace de tu árbol.",
+      "Tus amigos eligen un adorno y te escriben un mensaje con o sin firma.",
+      "Abre tus cartas el 25 de diciembre."
+    ],
+    "share": "Compartir mi árbol",
+    "view": "Ver mi árbol"
+  },
+  "ar": {
+    "zh": "阿拉伯语",
+    "title": "تهاني عيد الميلاد",
+    "open": "افتح شجرة عيد الميلاد",
+    "steps": [
+      "شارك رابط شجرتك مع أصدقائك.",
+      "يختارون زينة ويكتبون لك تهنئة بأسمائهم أو من دونها.",
+      "افتح رسائلك في 25 ديسمبر."
+    ],
+    "share": "مشاركة شجرتي",
+    "view": "عرض شجرتي"
+  },
+  "da": {
+    "zh": "丹麦语",
+    "title": "Julehilsner",
+    "open": "Åbn juletræet",
+    "steps": [
+      "Del linket til dit træ med vennerne.",
+      "De vælger julepynt og skriver en hilsen med eller uden navn.",
+      "Åbn dine breve den 25. december."
+    ],
+    "share": "Del mit træ",
+    "view": "Se mit træ"
+  },
+  "de": {
+    "zh": "德语",
+    "title": "Weihnachtsgrüße",
+    "open": "Weihnachtsbaum öffnen",
+    "steps": [
+      "Teile den Link zu deinem Baum.",
+      "Freunde wählen einen Anhänger und schreiben dir einen Gruß, mit oder ohne Namen.",
+      "Öffne deine Briefe am 25. Dezember."
+    ],
+    "share": "Meinen Baum teilen",
+    "view": "Meinen Baum ansehen"
+  },
+  "fr": {
+    "zh": "法语",
+    "title": "Vœux de Noël",
+    "open": "Ouvrir le sapin",
+    "steps": [
+      "Envoie le lien de ton sapin à tes amis.",
+      "Ils choisissent une décoration et t’écrivent un mot, signé ou anonyme.",
+      "Ouvre tes lettres le 25 décembre."
+    ],
+    "share": "Partager mon sapin",
+    "view": "Voir mon sapin"
+  },
+  "hi": {
+    "zh": "印地语",
+    "title": "क्रिसमस की शुभकामनाएँ",
+    "open": "क्रिसमस ट्री खोलें",
+    "steps": [
+      "दोस्तों को अपने ट्री का लिंक भेजें।",
+      "वे सजावट चुनकर आपके लिए संदेश लिखेंगे। नाम लिखना ज़रूरी नहीं है।",
+      "25 दिसंबर को अपनी चिट्ठियाँ खोलें।"
+    ],
+    "share": "मेरा ट्री शेयर करें",
+    "view": "मेरा ट्री देखें"
+  },
+  "it": {
+    "zh": "意大利语",
+    "title": "Auguri di Natale",
+    "open": "Apri l’albero di Natale",
+    "steps": [
+      "Invia il link del tuo albero agli amici.",
+      "Scelgono una decorazione e ti lasciano un augurio, firmato o anonimo.",
+      "Apri le lettere il 25 dicembre."
+    ],
+    "share": "Condividi il mio albero",
+    "view": "Vedi il mio albero"
+  },
+  "ja": {
+    "zh": "日语",
+    "title": "クリスマスメッセージ",
+    "open": "クリスマスツリーを開く",
+    "steps": [
+      "ツリーのリンクを友だちに送ろう。",
+      "友だちが飾りを選んでメッセージを書いてくれるよ。匿名でもOK。",
+      "12月25日に手紙を開こう。"
+    ],
+    "share": "ツリーをシェア",
+    "view": "自分のツリーを見る"
+  },
+  "ko": {
+    "zh": "韩语",
+    "title": "크리스마스 인사",
+    "open": "크리스마스트리 열기",
+    "steps": [
+      "트리 링크를 친구들에게 보내세요.",
+      "친구가 장식을 고르고 메시지를 남겨요. 익명도 가능해요.",
+      "12월 25일에 편지를 열어 보세요."
+    ],
+    "share": "내 트리 공유하기",
+    "view": "내 트리 보기"
+  },
+  "ms": {
+    "zh": "马来语",
+    "title": "Ucapan Krismas",
+    "open": "Buka pokok Krismas",
+    "steps": [
+      "Kongsi pautan pokok dengan rakan.",
+      "Mereka memilih hiasan dan menulis ucapan dengan atau tanpa nama.",
+      "Buka surat anda pada 25 Disember."
+    ],
+    "share": "Kongsi pokok saya",
+    "view": "Lihat pokok saya"
+  },
+  "nl": {
+    "zh": "荷兰语",
+    "title": "Kerstwensen",
+    "open": "Open de kerstboom",
+    "steps": [
+      "Deel de link naar je kerstboom.",
+      "Vrienden kiezen een versiering en schrijven je een wens, met of zonder naam.",
+      "Open je brieven op 25 december."
+    ],
+    "share": "Mijn boom delen",
+    "view": "Mijn boom bekijken"
+  },
+  "no": {
+    "zh": "挪威语",
+    "title": "Julehilsener",
+    "open": "Åpne juletreet",
+    "steps": [
+      "Del lenken til treet med venner.",
+      "De velger julepynt og skriver en hilsen med eller uten navn.",
+      "Åpne brevene 25. desember."
+    ],
+    "share": "Del treet mitt",
+    "view": "Se treet mitt"
+  },
+  "pl": {
+    "zh": "波兰语",
+    "title": "Życzenia świąteczne",
+    "open": "Otwórz choinkę",
+    "steps": [
+      "Wyślij znajomym link do choinki.",
+      "Wybiorą ozdobę i napiszą życzenia. Mogą się podpisać lub pozostać anonimowi.",
+      "Otwórz listy 25 grudnia."
+    ],
+    "share": "Udostępnij choinkę",
+    "view": "Zobacz moją choinkę"
+  },
+  "sv": {
+    "zh": "瑞典语",
+    "title": "Julhälsningar",
+    "open": "Öppna julgranen",
+    "steps": [
+      "Dela länken till din gran med vänner.",
+      "De väljer pynt och skriver en hälsning med eller utan namn.",
+      "Öppna dina brev den 25 december."
+    ],
+    "share": "Dela min gran",
+    "view": "Visa min gran"
+  },
+  "tl": {
+    "zh": "菲律宾语",
+    "title": "Mga pagbati sa Pasko",
+    "open": "Buksan ang Christmas tree",
+    "steps": [
+      "I-share ang link ng puno mo sa mga kaibigan.",
+      "Pipili sila ng palamuti at magsusulat ng pagbati. Puwedeng walang pangalan.",
+      "Buksan ang mga sulat sa Disyembre 25."
+    ],
+    "share": "I-share ang puno ko",
+    "view": "Tingnan ang puno ko"
+  },
+  "tr": {
+    "zh": "土耳其语",
+    "title": "Noel dilekleri",
+    "open": "Noel ağacını aç",
+    "steps": [
+      "Ağacının bağlantısını arkadaşlarına gönder.",
+      "Bir süs seçip sana dileklerini yazarlar. İsterlerse adlarını gizleyebilirler.",
+      "25 Aralık’ta mektuplarını aç."
+    ],
+    "share": "Ağacımı paylaş",
+    "view": "Ağacımı gör"
+  },
+  "zh": {
+    "zh": "简体中文",
+    "title": "圣诞祝福",
+    "open": "打开圣诞树",
+    "steps": [
+      "把你的圣诞树链接发给朋友。",
+      "朋友选个挂件写祝福，可署名或匿名。",
+      "12 月 25 日，回来拆信。"
+    ],
+    "share": "分享我的树",
+    "view": "先看看我的树"
+  },
+  "zh-TW": {
+    "zh": "繁体中文",
+    "title": "聖誕祝福",
+    "open": "開啟聖誕樹",
+    "steps": [
+      "將聖誕樹連結分享給朋友。",
+      "朋友選個吊飾寫祝福，可署名或匿名。",
+      "12 月 25 日，回來拆信。"
+    ],
+    "share": "分享我的樹",
+    "view": "先看看我的樹"
+  }
+}

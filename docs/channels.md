@@ -1,11 +1,13 @@
 # 圣诞活动社媒链接
 
-| 产品 | Facebook | Instagram |
-| --- | --- | --- |
-| NovelFlow | https://christmas.novelflow.top/fb | https://christmas.novelflow.top/ig |
-| EarnNovel | https://christmas.novelflow.top/earnnovel.html?src=fb | https://christmas.novelflow.top/earnnovel.html?src=ig |
+| 产品 | Facebook | Instagram | Telegram |
+| --- | --- | --- | --- |
+| NovelFlow | https://christmas.novelflow.top/fb | https://christmas.novelflow.top/ig | https://christmas.novelflow.top/tg |
+| EarnNovel | https://christmas.novelflow.top/?join=earnnovel&src=fb | https://christmas.novelflow.top/?join=earnnovel&src=ig | https://christmas.novelflow.top/?join=earnnovel&src=tg |
 
-以上链接自动匹配语言。指定语言时使用 [NovelFlow 英语](https://christmas.novelflow.top/fb?lang=en)、[NovelFlow 印尼语](https://christmas.novelflow.top/ig?lang=id) 或 [EarnNovel 葡语](https://christmas.novelflow.top/earnnovel.html?src=ig&lang=pt) 这样的链接。23 个语言选项和国家规则见[福利社配置](welfare-christmas.md)。社媒链接不要填 CID 或个人树码。
+站外正文开头直接邀请朋友挂祝福，配图和文案不写产品名。链接使用现有域名，自动预览可能显示默认产品信息。发帖时移除预览卡，单独上传对应渠道的无品牌海报。EarnNovel 入口须保留 `join=earnnovel`，若只传 `src`，会进入默认产品 NovelFlow。
+
+以上链接自动匹配语言。指定语言时使用 [NovelFlow 英语](https://christmas.novelflow.top/fb?lang=en)、[NovelFlow 印尼语](https://christmas.novelflow.top/ig?lang=id) 或 [EarnNovel 葡语](https://christmas.novelflow.top/?join=earnnovel&src=ig&lang=pt) 这样的链接。23 个语言选项和国家规则见[福利社配置](welfare-christmas.md)。社媒链接不要填 CID 或个人树码。
 
 NovelFlow 的渠道后缀优先于查询参数。两版都支持 `src` 和 `utm_source`。可用值包括 `fb`、`ig`（兼容 `ins`）、`tg`、`wa`、`x`、`threads`、`tiktok` 和 `youtube`。无渠道或无法识别的值记为 `direct`。标签代表发布时选用的链接。复制该链接到其他平台也会保留原标签。
 

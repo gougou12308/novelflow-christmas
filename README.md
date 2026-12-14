@@ -13,7 +13,7 @@
 </p>
 <p align="center">
   <a href="https://christmas.novelflow.top/?lang=zh"><strong>打开 NovelFlow 圣诞树</strong></a> ·
-  <a href="https://christmas.novelflow.top/earnnovel.html?lang=zh"><strong>打开 EarnNovel 圣诞树</strong></a>
+  <a href="https://christmas.novelflow.top/?join=earnnovel&amp;lang=zh"><strong>打开 EarnNovel 圣诞树</strong></a>
 </p>
 <p align="center"><a href="#start">快速开始</a> · <a href="#play">活动玩法</a> · <a href="#integration">客户端接入</a> · <a href="#project-links">项目动态</a></p>
 
@@ -45,9 +45,9 @@
 
 ### 如何分享
 
-NovelFlow 的 [Facebook 帖子](https://christmas.novelflow.top/fb) 和 [Instagram 帖子](https://christmas.novelflow.top/ig) 可以分别统计。加 `?lang=en` 可直接打开英文页。EarnNovel 使用自己的入口和 `?src=fb` 或 `?src=ig`。[链接示例和统计口径](docs/channels.md)
+NovelFlow 的 [Facebook 帖子](https://christmas.novelflow.top/fb) 和 [Instagram 帖子](https://christmas.novelflow.top/ig) 可以分别统计。加 `?lang=en` 可直接打开英文页。EarnNovel 在 `?join=earnnovel` 后追加 `&src=fb` 或 `&src=ig`。[链接示例和统计口径](docs/channels.md)
 
-在社媒发活动介绍时，使用 [NovelFlow 公开入口](https://christmas.novelflow.top/) 或 [EarnNovel 公开入口](https://christmas.novelflow.top/earnnovel.html)。两版各有一张链接预览图。公开发帖无需添加 CID、国家码或个人树码。
+在社媒发活动介绍时，使用 [NovelFlow 公开入口](https://christmas.novelflow.top/) 或 [EarnNovel 公开入口](https://christmas.novelflow.top/?join=earnnovel)。站外发帖请附上无品牌配图，移除平台自动生成的品牌预览卡。公开发帖无需添加 CID、国家码或个人树码。
 
 邀请朋友给自己的树写信时，在树页点「分享」并复制链接或保存二维码海报。邀请链接只包含产品页面、访客标识和公开树码。从福利社进入后，也可以在设置里输入朋友的树码，拜访完点「回到我的树」。
 
