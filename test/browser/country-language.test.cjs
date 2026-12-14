@@ -44,8 +44,10 @@ test('all three editions open all TG locales, allow manual switching, and locali
         await page.locator('.gift-sheet .x-x').click();
       }
       await page.locator('[data-act="share"]').first().click();
-      await page.locator('.app-invite').waitFor();
-      assert.ok(await page.locator('.app-invite').innerText());
+      await page.locator('#shareUnlock').waitFor();
+      assert.equal(await page.locator('#friend-code,[data-save-code],[data-copy-friend]').count(),0);
+      if (brand==='novelflow') assert.equal(await page.locator('.app-invite').count(),0);
+      else assert.ok(await page.locator('.app-invite').innerText());
       if(brand==='novelvio'){
         const text=await page.locator('body').innerText();
         assert.match(text,/Novelvio/);

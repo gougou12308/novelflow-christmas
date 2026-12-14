@@ -31,7 +31,7 @@ Content-Type: application/json
 {"product":"earnnovel","subject":"<当前登录账号的稳定UID>","state":"<本次活动登录state>"}
 ```
 
-NovelFlow 使用 `POST /api/novelflow/login/ticket`。如果账号后端可以读取当前账号已有的好友分享码，可在 JSON 中额外传字符串 `friendCode`。完成绑定后，原码会显示在树主的分享页和好友的邀请页。未传时保留已有值；树主可以在网页手动粘贴或清空。公开链接参数不能写入好友分享码。EarnNovel 只显示注册引导。
+NovelFlow 使用 `POST /api/novelflow/login/ticket`。活动页已移除好友码，旧版登录请求中的 `friendCode` 会被忽略。树码和私密找回密钥仍按原规则使用。
 
 成功返回 `{"callback":"https://christmas.novelflow.top/…#xmas_state=…&xmas_ticket=…"}`。同一账号、同一有效请求重试返回相同票据。凭据错误返回 401，过期、产品不匹配或已完成返回 409。浏览器换设备或超时应从原入口重新发起。分享链接继续只带公开树码。
 

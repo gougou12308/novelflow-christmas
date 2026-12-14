@@ -41,11 +41,11 @@
 
 Opening the share panel or cancelling the system share sheet earns nothing. The site accepts a successful system share callback. After copying a link, saving a poster or opening a social app, return and confirm that you shared. This does not verify delivery. The same tree shares one daily allowance across devices. Letters already unlocked in the previous version stay readable.
 
-**Decorating and rankings.** All 12 toppers turn with the tree. The global list includes 15 curated trees marked with a gold envelope. Rows only show a rank or featured marker, a tree thumbnail, the name and the wish count. They never link to a tree or reveal a letter. Trees appear by wish count, with user trees first on ties. Curated trees have no rank and stay out of friend circles, star totals and campaign metrics.
+**Decorating and rankings.** All 12 toppers turn with the tree. The global list includes 15 curated trees marked with a gold envelope. Tap any tree to leave a wish, then return to the same ranking. Visitors cannot read other people’s letters or see signatures. Trees appear by wish count, with user trees first on ties. Curated trees have separate inboxes per brand. Their counts start with one to three ornaments and increase as visitors write. They have no numeric rank and stay out of friend circles and account totals.
 
-**NovelFlow.** An owner can paste their existing NovelFlow friend code into the share panel. Friends can copy it and enter it on the app’s new-user welcome page or under *Me*. The activity’s eight-character tree code is for visiting or recovering a tree. Previously shared Christmas links still open the original NovelFlow tree.
+**NovelFlow.** Owners share their tree links directly. The activity’s eight-character tree code is for visiting or recovering a tree. Previously shared Christmas links still open the original NovelFlow tree.
 
-**NovelFlow Christmas gift.** Open the gift box on the tree page and copy `CHRISTMAS`. [Open or download NovelFlow](https://social.novelplatform.vip/s/JN9af8), go to *Me → Access Code*, paste the code and tap *Confirm* to redeem seven days of VIP once per account. The app confirms redemption. The gift code is separate from the friend code and tree code, and sharing or opening a letter won’t use the gift.
+**NovelFlow Christmas gift.** Open the gift box on the tree page and copy `CHRISTMAS`. [Open or download NovelFlow](https://social.novelplatform.vip/s/JN9af8), go to *Me → Access Code*, paste the code and tap *Confirm* to redeem seven days of VIP once per account. The app confirms redemption. The gift code is separate from the tree code, and sharing or opening a letter won’t use the gift.
 
 **EarnNovel.** Friends can leave a wish or follow the invitation to the App Store or Google Play, register, and take part in EarnNovel’s reading tasks. Each edition has its own trees, visitor identities, rankings, share links and posters. Stars unlock decorations. EarnNovel does not show the reading gift.
 
@@ -85,7 +85,7 @@ The browser tests require Google Chrome and start their own API and static serve
 
 Each app’s welfare center displays an activity card in the app’s language. On tap, insert the two-letter country code and the current CID into the product URL. The site selects the market language and offers a language menu with 23 options covering 22 languages, including both Simplified and Traditional Chinese. Returning in the same app opens the same tree. Direct web visits keep a separate guest tree in the browser. To manage a welfare tree on another device, use its private recovery key. The configuration guide includes both destination URLs and card copy for every supported locale. [Activity card configuration (Chinese)](docs/welfare-christmas.md) · [Full activity requirements (Feishu, Chinese)](https://hi7mz08ahlv.feishu.cn/wiki/At5TwXrHLiuO8Qk6kFbcKDz8nsc)
 
-**Optional account linking.** Both editions support guests. Activity-side sign-in has been tested with a mock account service. Production account integration, the native WebView and in-app friend-code entry still need verification. Once the account service is connected, guests can keep their tree and letters when they sign in. If the account already has a tree, the user chooses which tree to use. NovelFlow can also supply an existing friend code at sign-in. Manual entry is available today. [Account integration guide (Chinese)](docs/app-login.md)
+**Optional account linking.** All three editions support guests. Activity-side sign-in has been tested with a mock account service. Production account integration and the native WebView still need verification. Once the account service is connected, guests can keep their tree and letters when they sign in. If the account already has a tree, the user chooses which tree to use. [Account integration guide (Chinese)](docs/app-login.md)
 
 ## Code and deployment
 
@@ -95,7 +95,7 @@ Each app’s welfare center displays an activity card in the app’s language. O
 | [API server](api/server.js) · [Login handler](api/login.js) | Node.js and SQLite. The API prefixes are `/api/novelflow/` and `/api/earnnovel/`. Older, unprefixed endpoints serve NovelFlow. |
 | [API tests](test) · [Browser tests](test/browser) | Account linking, anonymous and repeat wishes, private recovery, the opening time and layouts at different screen sizes. |
 
-Common endpoints include `session`, `me`, `profile`, `tree/:code`, `wishes`, `share`, `peek`, `ranking` and `recover`. Only NovelFlow supports `POST friend-code` to save or clear a friend code. The old `claim` endpoint is retired.
+Common endpoints include `session`, `me`, `profile`, `tree/:code`, `wishes`, `share`, `peek`, `ranking` and `recover`. The old `claim` endpoint is retired.
 
 The Christmas site runs under `/opt/christmas/` with the `christmas-web.service` unit. Back up the current release before replacing it, then verify both public entry pages and `/api/health`.
 

@@ -6,28 +6,9 @@ window.christmasBrand = {
     url:'https://social.novelplatform.vip/s/JN9af8'
   },
   visitorTitle(t) { return t('novelInvitation'); },
-  shareText(t, code) { return code ? t('friendCodeMessage',{code}) : ''; },
-  invitation({owner,code,t,esc}) {
-    const title = t('novelCode');
-    if (owner) return `<section class="app-invite"><h3>${title}</h3>
-      <label for="friend-code">${t('pasteFriendCode')}</label>
-      <div class="code-row"><input class="x-in" id="friend-code" maxlength="64" autocomplete="off" spellcheck="false" value="${esc(code || '')}"><button type="button" data-save-code>${t('save')}</button></div></section>`;
-    const tip = code ? (t('enterFriendCode'))
-      : (t('readTogether'));
-    return `<section class="app-invite"><p>${tip}</p>
-      ${code?`<div class="code-row"><strong>${esc(code)}</strong><button type="button" data-copy-friend>${t('copyFriendCode')}</button></div>`:''}
+  invitation({owner,t}) {
+    if (owner) return '';
+    return `<section class="app-invite"><p>${t('readTogether')}</p>
       <div class="stores mt-2"><a href="https://apps.apple.com/app/id1627205148" target="_blank" rel="noopener">App Store</a><a href="https://play.google.com/store/apps/details?id=com.rnovel.android.app" target="_blank" rel="noopener">Google Play</a></div></section>`;
-  },
-  bindInvitation({t,copy,toast,code,saveCode}) {
-    const save = document.querySelector('[data-save-code]');
-    if (save) save.onclick = async () => {
-      const value = document.querySelector('#friend-code').value.trim();
-      if (/[\s\p{C}<>]/u.test(value)) return toast(t('pasteOnly'));
-      save.disabled = true;
-      try { await saveCode(value); toast(t('saved')); }
-      catch (_) { save.disabled=false; toast(t('saveError')); }
-    };
-    const button = document.querySelector('[data-copy-friend]');
-    if (button) button.onclick = () => copy(code,t('copiedFriendCode'));
   }
 };

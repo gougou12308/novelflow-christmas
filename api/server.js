@@ -15,7 +15,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const {createLogin,validFriendCode} = require('./login');
+const {createLogin} = require('./login');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = Number(process.env.PORT || 4190);
@@ -50,6 +50,34 @@ const LOOK_IDS = {
   ribbon: new Set(['none', 'gold', 'red', 'silver', 'ice', 'pink', 'mint', 'violet']),
   scene: new Set(['auto', 'night', 'glade', 'dusk', 'rose', 'violet', 'aurora', 'ember', 'ocean']),
 };
+
+// Curated trees have inboxes but no user accounts. Keep slots stable across releases.
+// 0 is outside the alphabet used to generate private users' public tree codes.
+const FEATURED_TREES = [
+  {slot:'000001', name:'Maddie', tier:'3d-aurora', count:3},
+  {slot:'000002', name:'bookish.bri', tier:'3d-crystal', count:3},
+  {slot:'000003', name:'Ethan', tier:'2d-snowy', count:3},
+  {slot:'000004', name:'Grace L.', tier:'2d-cozy', count:2},
+  {slot:'000005', name:'noahsketches', tier:'2d-snowy', count:2},
+  {slot:'000006', name:'Chloe', tier:'2d-cozy', count:2},
+  {slot:'000007', name:'LilyReads', tier:'2d-snowy', count:2},
+  {slot:'000008', name:'Ryan B.', tier:'2d-cozy', count:2},
+  {slot:'000009', name:'Sophie', tier:'2d-snowy', count:1},
+  {slot:'000010', name:'jake.outside', tier:'2d-cozy', count:1},
+  {slot:'000011', name:'Ava Rose', tier:'2d-snowy', count:1},
+  {slot:'000012', name:'midnightpages', tier:'2d-cozy', count:1},
+  {slot:'000013', name:'Owen', tier:'2d-snowy', count:1},
+  {slot:'000014', name:'Nina K.', tier:'2d-cozy', count:1},
+  {slot:'000015', name:'coffee.with.cam', tier:'2d-snowy', count:1},
+];
+const featuredPrefix = {novelflow:'NF',earnnovel:'EN',novelvio:'NV'};
+const featuredByProduct = new Map(Object.entries(featuredPrefix).map(([product,prefix])=>
+  [product,new Map(FEATURED_TREES.map(({slot,name,tier,count})=>{
+    const code=prefix+slot;
+    return [code,{code,name,tier,count}];
+  }))]
+));
+const featuredDecorations = ['orn-bell','orn-mitten','orn-sock'];
 
 /* —— 数据库：SQLite WAL —— */
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
@@ -91,6 +119,18 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS ix_wishes_owner ON wishes(owner_id);
   CREATE INDEX IF NOT EXISTS ix_wishes_sender ON wishes(sender_id, owner_id);
   CREATE INDEX IF NOT EXISTS ix_users_inviter ON users(inviter_id);
+  CREATE TABLE IF NOT EXISTS featured_wishes (
+    id INTEGER PRIMARY KEY,
+    tree_code TEXT NOT NULL,
+    recipient TEXT NOT NULL,
+    sender_id INTEGER NOT NULL REFERENCES users(id),
+    from_name TEXT NOT NULL,
+    orn TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS ix_featured_tree ON featured_wishes(tree_code, sender_id);
+  CREATE INDEX IF NOT EXISTS ix_featured_sender ON featured_wishes(sender_id);
   CREATE TABLE IF NOT EXISTS daily_peeks (
     owner_id INTEGER NOT NULL REFERENCES users(id),
     utc_day INTEGER NOT NULL,
@@ -133,7 +173,6 @@ tx(() => {
     }
   }
   if (!columns.includes('entry_country')) db.exec('ALTER TABLE users ADD COLUMN entry_country TEXT');
-  if (!columns.includes('friend_code')) db.exec("ALTER TABLE users ADD COLUMN friend_code TEXT NOT NULL DEFAULT ''");
 });
 
 const visits = require('./channels').prepareVisits(db);
@@ -147,7 +186,6 @@ const S = {
   insUser: db.prepare('INSERT INTO users (sid, code, name, tier, look, shared, vip_days, profile_set, inviter_id, created_at, activity) VALUES (?,?,?,?,?,0,0,0,NULL,?,?)'),
   treeInActivity: db.prepare('SELECT * FROM users WHERE code = ? AND activity = ?'),
   setCountry: db.prepare('UPDATE users SET entry_country = ? WHERE id = ?'),
-  setFriendCode: db.prepare('UPDATE users SET friend_code = ? WHERE id = ?'),
   setInviter: db.prepare('UPDATE users SET inviter_id = ? WHERE id = ? AND inviter_id IS NULL'),
   setHidden: db.prepare('UPDATE users SET hidden = ? WHERE id = ?'),
   setProfile: db.prepare('UPDATE users SET name = ?, tier = ?, look = ?, profile_set = MAX(profile_set, ?) WHERE id = ?'),
@@ -157,11 +195,23 @@ const S = {
   usePeek: db.prepare('UPDATE daily_peeks SET wish_id=? WHERE owner_id=? AND utc_day=? AND wish_id IS NULL'),
   openLetter: db.prepare('UPDATE wishes SET opened_at=? WHERE owner_id=? AND id=?'),
   stars: db.prepare('SELECT COUNT(DISTINCT sender_id) AS n FROM wishes WHERE owner_id = ? AND sender_id <> owner_id'),
+  wishCount: db.prepare('SELECT COUNT(*) AS n FROM wishes WHERE owner_id=?'),
   publicWishes: db.prepare('SELECT orn FROM wishes WHERE owner_id=? ORDER BY id DESC LIMIT 200'),
   wishesByOwner: db.prepare('SELECT id, sender_id, from_name, orn, text, created_at, opened_at FROM wishes WHERE owner_id = ? ORDER BY id DESC'),
   insWish: db.prepare('INSERT INTO wishes (owner_id, sender_id, from_name, orn, text, created_at) VALUES (?,?,?,?,?,?)'),
   wishPair: db.prepare('SELECT id FROM wishes WHERE owner_id = ? AND sender_id = ? LIMIT 1'),
-  wishesBySender: db.prepare('SELECT w.id, w.orn, w.text, w.created_at, u.name AS to_name FROM wishes w JOIN users u ON u.id = w.owner_id WHERE w.sender_id = ? ORDER BY w.id DESC LIMIT 200'),
+  wishesBySender: db.prepare(`SELECT * FROM (
+    SELECT w.id, w.orn, w.text, w.created_at, u.name AS to_name, '' AS prefix
+      FROM wishes w JOIN users u ON u.id = w.owner_id WHERE w.sender_id = :sender
+    UNION ALL SELECT id, orn, text, created_at, recipient, 'f'
+      FROM featured_wishes WHERE sender_id = :sender
+    ) ORDER BY created_at DESC, id DESC LIMIT 200`),
+  featuredCounts: db.prepare('SELECT tree_code,COUNT(*) AS n FROM featured_wishes WHERE tree_code GLOB ? GROUP BY tree_code'),
+  featuredOrnaments: db.prepare('SELECT orn FROM featured_wishes WHERE tree_code=? ORDER BY id DESC LIMIT 200'),
+  featuredStats: db.prepare('SELECT COUNT(*) AS n, COUNT(DISTINCT sender_id) AS stars FROM featured_wishes WHERE tree_code=?'),
+  featuredPair: db.prepare('SELECT 1 FROM featured_wishes WHERE tree_code=? AND sender_id=? LIMIT 1'),
+  featuredSent: db.prepare('SELECT 1 FROM featured_wishes WHERE sender_id=? LIMIT 1'),
+  addFeatured: db.prepare('INSERT INTO featured_wishes(tree_code,recipient,sender_id,from_name,orn,text,created_at) VALUES (?,?,?,?,?,?,?)'),
   idemGet: db.prepare('SELECT response FROM idem WHERE key = ?'),
   idemPut: db.prepare('INSERT OR IGNORE INTO idem (key, user_id, route, response, created_at) VALUES (?,?,?,?,?)'),
   rank: rankingQuery(''),
@@ -176,7 +226,7 @@ const S = {
 };
 
 function rankingQuery(scope) {
-  return db.prepare(`SELECT u.id = :me AS mine, u.name, u.tier, COUNT(w.id) AS wishes,
+  return db.prepare(`SELECT u.id = :me AS mine, u.code, u.name, u.tier, COUNT(w.id) AS wishes,
       COUNT(DISTINCT CASE WHEN w.sender_id <> u.id THEN w.sender_id END) AS stars
     FROM users u LEFT JOIN wishes w ON w.owner_id = u.id
     WHERE u.hidden = 0 AND u.activity = :product ${scope}
@@ -262,7 +312,7 @@ function createUser(product) {
   return S.userBySid.get(nsid);
 }
 
-const login = createLogin({db, tx, createUser, readCookie, userById:S.userById});
+const login = createLogin({db, tx, createUser, readCookie, userById:S.userById, hasFeaturedMail:id=>!!S.featuredSent.get(id)});
 
 function recoveryKey(u) {
   // A purpose-specific credential, distinct from both the public code and the session cookie.
@@ -290,9 +340,8 @@ function stateOf(u) {
   return {
     uid: u.id, linkedProduct: login.identity(u.id), activity:u.activity, loginProducts:login.products.filter(p=>p===u.activity), code: u.code, name: u.name, tier: u.tier, look: safeJson(u.look),
     peek, shared: false, revealed: open, revealAt: REVEAL_AT, serverTime,
-    ...(u.activity === 'novelflow' ? {friendCode:u.friend_code} : {}),
     stars: S.stars.get(u.id).n, wishes, profileSet: !!u.profile_set || !!S.welfareById.get(u.id), inviter: inv ? inv.code : null,
-    sent: S.wishesBySender.all(u.id).map(r => ({ id: 's' + r.id, to: r.to_name, orn: r.orn, text: r.text, t: r.created_at })),
+    sent: S.wishesBySender.all({sender:u.id}).map(r => ({ id: 's' + r.prefix + r.id, to: r.to_name, orn: r.orn, text: r.text, t: r.created_at })),
   };
 }
 
@@ -367,20 +416,37 @@ async function route(req, res) {
     const limit = Math.min(50, Math.max(1, Math.trunc(Number(url.searchParams.get('limit'))) || 20));
     const circle = url.searchParams.get('scope') === 'circle';
     const me = circle ? ensureUser(req, res) : sessionUser(req, res);
-    // A rank is not an invitation. Only the owner marker is session-specific.
+    // Include only public tree codes. Visiting from the ranking never binds a referral.
     const rows = (circle ? S.circle : S.rank).all({me: me?.id ?? 0, cap: limit, product})
-      .map(({name, tier, wishes, mine}) => ({name, tier, wishes, me: Boolean(mine)}));
-    return { status: 200, body: { rows } };
+      .map(({code, name, tier, wishes, mine}) => ({code, name, tier, wishes, me: Boolean(mine)}));
+    if (circle) return {status:200, body:{rows}};
+    const catalog = featuredByProduct.get(product);
+    const prefix = featuredPrefix[product];
+    const counts = new Map(S.featuredCounts.all(prefix+'*').map(r=>[r.tree_code,r.n]));
+    const featured = Array.from(catalog.values(), ({code,name,tier,count}) =>
+      ({code,name,tier,wishes:count+(counts.get(code)||0),featured:true}));
+    return {status:200, body:{rows,featured}};
   }
   if (req.method === 'GET' && p.startsWith('/api/tree/')) {
     rl('tree', ip, 120);
     const code = p.slice('/api/tree/'.length).toUpperCase().slice(0, 16);
+    const curated = featuredByProduct.get(product).get(code);
+    if (curated) {
+      const {name,tier,count}=curated;
+      const {n,stars}=S.featuredStats.get(code);
+      const decorations=S.featuredOrnaments.all(code).map(r=>r.orn);
+      decorations.push(...featuredDecorations.slice(0,count));
+      return {status:200,body:{tree:{
+        code,name,tier,stars,featured:true,mine:false,total:n+count,
+        wishes:decorations.slice(0,200).map((orn,i)=>({id:'decoration-'+i,orn}))
+      }}};
+    }
     const t = S.treeInActivity.get(code, product);
     if (!t) return { status: 404, body: { error: 'tree_not_found' } };
     const me = ensureUser(req, res);
     return { status: 200, body: { tree: {
       code: t.code, name: t.name, tier: t.tier, look: safeJson(t.look), stars: S.stars.get(t.id).n,
-      mine: t.id === me.id, ...(product === 'novelflow' ? {friendCode:t.friend_code} : {}),
+      mine: t.id === me.id, total:S.wishCount.get(t.id).n,
       wishes: S.publicWishes.all(t.id).map(({orn}, i) => ({id: 'decoration-' + i, orn})),
     } } };
   }
@@ -418,15 +484,6 @@ async function route(req, res) {
     return { status: 200, body: { state: stateOf(S.userById.get(me.id)), invited: bound, visitId } };
   }
 
-  if (p === '/api/friend-code' && product === 'novelflow') {
-    if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw fail(415,'json_required');
-    rl('friend-code', ip, 30);
-    const code = typeof body.friendCode === 'string' ? body.friendCode.trim() : null;
-    if (!validFriendCode(code)) throw fail(400, 'bad_friend_code');
-    S.setFriendCode.run(code, me.id);
-    return {status:200, body:{state:stateOf(S.userById.get(me.id))}};
-  }
-
   if (p === '/api/profile') {
     rl('profile', ip, 60);
     const name = body.name == null ? me.name : (String(body.name).trim().slice(0, NAME_MAX) || me.name);
@@ -459,9 +516,10 @@ async function route(req, res) {
   if (p === '/api/wishes') {
     rl('wishes', ip, 20);
     const key = idemKey(body.idem);
-    const full = key ? me.id + ':wishes:' + key : '';
     const code = String(body.code || '').toUpperCase().slice(0, 16);
-    const target = S.treeInActivity.get(code, product);
+    const curated = featuredByProduct.get(product).get(code);
+    const full = key ? me.id + (curated ? ':featured:'+code+':' : ':wishes:') + key : '';
+    const target = curated || S.treeInActivity.get(code, product);
     if (!target) return { status: 404, body: { error: 'tree_not_found' } };
     const text = String(body.text || '').trim().slice(0, TEXT_MAX);
     if (!text) return { status: 400, body: { error: 'empty_wish' } };
@@ -475,14 +533,16 @@ async function route(req, res) {
         const {wish, first} = JSON.parse(hit.response);
         return {wish, first};
       }
-      const first = !self && !S.wishPair.get(target.id, me.id);
-      const ins = S.insWish.run(target.id, me.id, from, orn, text, now);
-      if (!self) visits.note(me.id,body.visitId);
-      const result = {wish: {id: 'w' + ins.lastInsertRowid, from, orn, text, t: now}, first};
+      const first = curated ? !S.featuredPair.get(code,me.id) : !self && !S.wishPair.get(target.id,me.id);
+      const ins = curated ? S.addFeatured.run(code,curated.name,me.id,from,orn,text,now)
+        : S.insWish.run(target.id,me.id,from,orn,text,now);
+      if (!self && !curated) visits.note(me.id,body.visitId);
+      const result = {wish:{id:(curated?'wf':'w')+ins.lastInsertRowid,from,orn,text,t:now},first};
       if (full) S.idemPut.run(full, me.id, 'wishes', JSON.stringify(result), now);
       return result;
     });
-    const out = {ok: true, ...result, ownerStars: S.stars.get(target.id).n, state: stateOf(me)};
+    const ownerStars = curated ? S.featuredStats.get(code).stars : S.stars.get(target.id).n;
+    const out = {ok:true,...result,ownerStars,state:stateOf(me)};
     return { status: 200, body: out };
   }
 

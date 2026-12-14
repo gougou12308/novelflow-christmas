@@ -5,9 +5,6 @@ const TTL = 5 * 60 * 1000;
 const random = () => crypto.randomBytes(32).toString('base64url');
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const validNonce = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
-function validFriendCode(value) {
-  return typeof value === 'string' && value.length <= 64 && !/[\s\p{C}<>]/u.test(value);
-}
 function error(status, message) { return Object.assign(new Error(message), {status}); }
 
 function validatedUrl(value, loopback) {
@@ -35,7 +32,7 @@ function returnPath(value, product) {
   return result.size ? page + '?' + result : page;
 }
 
-function createLogin({db, tx, createUser, readCookie, userById}) {
+function createLogin({db, tx, createUser, readCookie, userById, hasFeaturedMail=()=>false}) {
   const local = process.env.NODE_ENV === 'test';
   const origin = validatedUrl(process.env.XMAS_PUBLIC_ORIGIN || 'https://christmas.novelflow.top',local).origin;
   const providers = new Map();
@@ -57,18 +54,15 @@ function createLogin({db, tx, createUser, readCookie, userById}) {
       return_path TEXT NOT NULL, expires INTEGER NOT NULL, subject TEXT, ticket_hash TEXT, result_tree INTEGER);
     CREATE INDEX IF NOT EXISTS ix_christmas_login_expiry ON christmas_logins(expires);
   `);
-  if (!db.prepare('PRAGMA table_info(christmas_logins)').all().some(c=>c.name==='friend_code')) {
-    db.exec('ALTER TABLE christmas_logins ADD COLUMN friend_code TEXT');
-  }
   const account = db.prepare('SELECT tree_id FROM christmas_accounts WHERE product=? AND subject=?');
   const treeAccount = db.prepare('SELECT product FROM christmas_accounts WHERE tree_id=?');
   const bind = db.prepare('INSERT INTO christmas_accounts(product,subject,tree_id) VALUES(?,?,?)');
   const get = db.prepare('SELECT * FROM christmas_logins WHERE state=? AND expires>?');
   const prune = db.prepare('DELETE FROM christmas_logins WHERE expires<=?');
   const start = db.prepare('INSERT INTO christmas_logins(state,browser_hash,product,guest_id,return_path,expires) VALUES(?,?,?,?,?,?)');
-  const issue = db.prepare('UPDATE christmas_logins SET subject=?,ticket_hash=?,friend_code=? WHERE state=?');
+  const issue = db.prepare('UPDATE christmas_logins SET subject=?,ticket_hash=? WHERE state=?');
   const finish = db.prepare('UPDATE christmas_logins SET result_tree=? WHERE state=?');
-  const hasActivity = db.prepare(`SELECT profile_set OR shared OR friend_code<>'' OR vip_days>0 OR inviter_id IS NOT NULL
+  const hasActivity = db.prepare(`SELECT profile_set OR shared OR vip_days>0 OR inviter_id IS NOT NULL
     OR EXISTS(SELECT 1 FROM wishes WHERE owner_id=users.id OR sender_id=users.id)
     OR EXISTS(SELECT 1 FROM users child WHERE child.inviter_id=users.id) AS active FROM users WHERE id=?`);
   function identity(treeId) { return treeAccount.get(treeId)?.product || null; }
@@ -90,13 +84,7 @@ function createLogin({db, tx, createUser, readCookie, userById}) {
         if (flow.subject && flow.subject !== body.subject) throw error(409,'subject_changed');
         // Identical issuer retries must return the same receipt even when delivered out of order.
         const ticket = crypto.createHmac('sha256',provider.key).update('xmas-login-v1\n'+flow.state+'\n'+body.subject).digest('base64url');
-        let code = flow.friend_code;
-        if (body.friendCode !== undefined) {
-          if (flow.product !== 'novelflow' || !validFriendCode(body.friendCode)) throw error(400,'bad_friend_code');
-          if (flow.subject && code !== body.friendCode) throw error(409,'ticket_changed');
-          code = body.friendCode;
-        }
-        issue.run(body.subject,hash(ticket),code,flow.state);
+        issue.run(body.subject,hash(ticket),flow.state);
         return {callback:origin+flow.return_path+'#xmas_state='+flow.state+'&xmas_ticket='+ticket};
       });
     }
@@ -142,7 +130,7 @@ function createLogin({db, tx, createUser, readCookie, userById}) {
       let target = me;
       if (linked) {
         const existing = userById.get(linked.tree_id);
-        if (existing.id !== me.id && !prior && hasActivity.get(me.id).active) {
+        if (existing.id !== me.id && !prior && (hasActivity.get(me.id).active || hasFeaturedMail(me.id))) {
           if (body.choice === 'guest') {
             db.prepare('DELETE FROM christmas_logins WHERE state=?').run(flow.state);
             return {status:'guest',returnTo:flow.return_path};
@@ -154,9 +142,6 @@ function createLogin({db, tx, createUser, readCookie, userById}) {
         if (prior) target = createUser(product);
         bind.run(flow.product,flow.subject,target.id);
       }
-      if (flow.product === 'novelflow' && flow.friend_code !== null) {
-        db.prepare('UPDATE users SET friend_code=? WHERE id=?').run(flow.friend_code,target.id);
-      }
       finish.run(target.id,flow.state);
       res.__sid = target.sid;
       return {status:'done',returnTo:flow.return_path};
@@ -164,4 +149,4 @@ function createLogin({db, tx, createUser, readCookie, userById}) {
   }
   return {handle,identity,products:[...providers.keys()]};
 }
-module.exports = {createLogin,validFriendCode};
+module.exports = {createLogin};

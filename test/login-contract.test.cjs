@@ -32,7 +32,7 @@ test('login tickets are scoped to the product, guest browser and expiry window',
   const done=call('finish',{state,ticket});
   assert.equal(done.returnTo,'/novelflow.html?view=visitor&code=AAAA2222&src=qr');assert.equal(done.status,'done');
   assert.deepEqual(call('finish',{state,ticket}),done);
-  assert.equal(userById.get(guest.id).friend_code,'00FromApp');
+  assert.equal(userById.get(guest.id).friend_code,'','legacy ticket fields are ignored');
   assert.equal(db.prepare('SELECT count(*) AS n FROM christmas_accounts').get().n,1);
   state=begin();const expired=new URL(issue(state).callback).hash;
   db.prepare('UPDATE christmas_logins SET expires=0 WHERE state=?').run(state);

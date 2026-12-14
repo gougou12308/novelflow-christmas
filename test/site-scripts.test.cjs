@@ -23,14 +23,17 @@ test('shipped browser scripts parse and local asset references resolve', () => {
   }
 });
 
-test('featured ranking entries ship tree styles and counts without letters or tree links', () => {
+test('ranking previews contain no hard-coded letters or inline reading controls', () => {
   const source = fs.readFileSync(path.join(root,'assets/activity.js'),'utf8');
-  const data = source.match(/const FEATURED_TREES = (\[[\s\S]*?\n\]);/);
-  assert.ok(data);
-  const featured = vm.runInNewContext(data[1]);
-  assert.equal(featured.length,15);
-  for (const row of featured) assert.deepEqual(Object.keys(row).sort(),['featured','name','tier','wishes']);
-  assert.doesNotMatch(source,/WISH_EXAMPLES|rank-snippet|example-letters|data-code|I still have the little paper star/);
+  assert.doesNotMatch(source,/WISH_EXAMPLES|rank-snippet|example-letters|I still have the little paper star/);
+  assert.match(source,/data-visit-tree/);
+});
+
+test('tree settings and sharing ship without calendar downloads or friend-code controls', () => {
+  const scripts=html+fs.readFileSync(path.join(root,'assets/novelflow.js'),'utf8');
+  assert.doesNotMatch(scripts,/downloadCalendar|BEGIN:VCALENDAR|\.ics\b|data-act="remind"|friend[-_]?code|data-copy-friend|data-save-code/i);
+  assert.match(html,/data-act="copyCode"/);
+  assert.match(html,/data-act="showKey"/);
 });
 
 test('the root page and the original NovelFlow URL ship the same scripts, styles and link previews', () => {

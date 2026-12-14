@@ -362,69 +362,86 @@ test('three welfare brands and sign-in via two configured upstream providers', a
       }
     } finally {await page.close();}
   });
-  await t.test('global and circle rankings show tree thumbnails and counts without links or letters',async()=>{
+  await t.test('rankings open real and curated trees for writing, never for reading other letters',async()=>{
     for (const product of ['novelflow','earnnovel','novelvio']) {
-      const page=await pageForDevice();
+      const page=await pageForDevice(), owner=await pageForDevice();
       try {
-        await page.goto(origin+'/'+product+'.html?lang=en');
-        await act(page,'settings').waitFor();
+        const url=origin+'/'+product+'.html?lang=en';
+        await owner.goto(url);await plant(owner,'Pine Grove');
+        const target=await me(owner);
+        await page.goto(url);
+        await act(page,'settings').click();
+        assert.equal(await page.locator('[data-act="remind"],a[download]').count(),0);
+        assert.equal(await act(page,'copyCode').isVisible(),true);
+        assert.equal(await act(page,'showKey').isVisible(),true);
+        await page.locator('.x-sheet .x-x').click();
         const before=await me(page);
-        const response=page.waitForResponse(r=>r.url().includes('/ranking?'));
-        await page.locator('[data-tab="ranking"]').click();
-        const actual=(await (await response).json()).rows;
-        const examples=page.locator('.sample-tree');
-        await examples.first().waitFor();
-        assert.equal(await examples.count(),15);
-        assert.equal(await page.locator('#examples-title').innerText(),'Featured Wishes');
-        const list=page.locator('.rank-list');
-        assert.equal(await list.locator('li > .sample-tree').count(),15);
-        assert.equal(await list.locator('.x-rank').count(),actual.length+15);
-        assert.equal(await list.locator('.sample-tree :is(.n,[data-code],[data-act])').count(),0);
-        assert.equal(await list.locator('.sample-tree .rank-mark[aria-label="Featured Wishes"]').count(),15);
-        const entries=await list.locator('li').evaluateAll(items=>items.map(item=>({
-          count:parseInt(item.querySelector('small').textContent,10),
-          place:Number(item.querySelector('.n')?.textContent || 0),
-          mine:!!item.querySelector('.rank-mine')
-        })));
-        assert.deepEqual(entries.filter(r=>r.place).map(r=>[r.place,r.mine,r.count]),
-          actual.map((r,i)=>[i+1,r.me,r.wishes]));
-        for (let i=1;i<entries.length;i++) {
-          const prev=entries[i-1],cur=entries[i];
-          assert.ok(prev.count>=cur.count);
-          if (prev.count===cur.count && cur.place) assert.ok(prev.place);
-        }
-        const curated=entries.filter(r=>!r.place);
-        assert.ok(curated.every(r=>r.count>=1 && r.count<=3));
-        assert.equal(new Set(await examples.locator('bdi').allTextContents()).size,15);
-        const requests=[];
-        page.on('request',r=>{if(r.url().includes('/tree/')) requests.push(r.url());});
-        const readOnly=async rows=>{
-          assert.ok(rows.every(r=>Object.keys(r).sort().join(',')==='me,name,tier,wishes'));
-          assert.equal(await list.locator('details,summary,a,button,blockquote,[tabindex],[data-code],[data-act],.rank-snippet').count(),0);
-          const images=list.locator('.rank-tree');
-          assert.equal(await images.count(),await list.locator('.x-rank').count());
-          await images.evaluateAll(nodes=>Promise.all(nodes.map(img=>img.decode())));
-          const actualImages=await list.locator('.x-rank:not(.sample-tree) .rank-tree').evaluateAll(nodes=>nodes.map(img=>img.getAttribute('src')));
-          assert.deepEqual(actualImages,rows.map(r=>'assets/gen/preview-'+r.tier.slice(3)+'.webp?v=bare1'));
-          if(rows.length) await list.locator('.x-rank:not(.sample-tree) .rank-tree').first().click();
-          assert.equal(await page.locator('.x-sheet,#letterCard,.rank-list [open]').count(),0);
-          assert.deepEqual(requests,[]);
+        const ranking=async(button,scope='global')=>{
+          const response=page.waitForResponse(r=>r.url().includes('/ranking?') && r.url().includes('scope='+scope));
+          await button.click();
+          const payload=await (await response).json();
+          const expected=payload.rows.concat(payload.featured||[]).sort((a,b)=>b.wishes-a.wishes);
+          await page.waitForFunction(n=>document.querySelectorAll('.rank-list button.x-rank').length===n,expected.length);
+          const rows=page.locator('.rank-list .x-rank');
+          await rows.locator('.rank-tree').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+          const rendered=await rows.evaluateAll(nodes=>nodes.map(el=>({
+            n:Number(el.querySelector('.n')?.innerText||0),count:parseInt(el.querySelector('small').textContent,10),
+            src:el.querySelector('img').getAttribute('src'),code:el.dataset.visitTree||''
+          })));
+          assert.deepEqual(rendered,expected.map(r=>({
+            n:r.featured?0:payload.rows.indexOf(r)+1,count:r.wishes,
+            src:'assets/gen/preview-'+r.tier.slice(3)+'.webp?v=bare1',code:r.me?'':r.code
+          })));
+          assert.equal(await page.locator('.rank-list :is(details,summary,blockquote,.rank-snippet)').count(),0);
+          return payload;
         };
-        const initial=await list.innerText();
-        assert.match(await examples.first().locator('.rank-tree').getAttribute('src'),/preview-aurora\.webp/);
-        await examples.first().locator('.rank-tree').click();
-        await readOnly(actual);
-        assert.equal(await list.innerText(),initial);
-        const circle=page.waitForResponse(r=>r.url().includes('/ranking?') && r.url().includes('scope=circle'));
-        await page.locator('[data-ranktab="circle"]').click();
-        const friends=(await (await circle).json()).rows;
-        if(friends.length) await list.locator('.x-rank').first().waitFor();
-        assert.equal(await examples.count(),0);
-        await readOnly(friends);
-        const after=await me(page);
-        assert.deepEqual(after.wishes,before.wishes);
-        assert.equal(after.stars,before.stars);
-      } finally {await page.close();}
+        const {featured}=await ranking(page.locator('[data-tab="ranking"]'));
+        assert.equal(await page.locator('.sample-tree').count(),15);
+        assert.equal(await page.locator('#examples-title').innerText(),'Featured Wishes');
+        const enter=async code=>{
+          await page.locator('[data-visit-tree="'+code+'"] .rank-tree').click();
+          await act(page,'sendWish').waitFor();
+          assert.equal(await page.locator('#tree :is([data-wish],button.x-orn,.tag),#letterCard').count(),0);
+          assert.equal(await act(page,'backRanking').isVisible(),true);
+        };
+        const write=async(text,anon)=>{
+          await act(page,'sendWish').click();
+          await page.locator('#wishText').fill(text);
+          if(anon) await page.locator('#anonBtn').click();
+          else await page.locator('#wishFrom').fill('Robin');
+          await act(page,'submitWish').click();
+          await page.locator('.x-postcard').waitFor();
+          await act(page,'close').click();
+        };
+        await enter(target.code);
+        await write('Private for Pine Grove',false);
+        const received=(await me(owner)).wishes;
+        assert.equal(received.length,1);assert.equal(received[0].text,'');
+        const updated=await ranking(act(page,'backRanking'));
+        assert.equal(updated.rows.find(r=>r.code===target.code).wishes,1);
+        const sample=featured[0];
+        await enter(sample.code);
+        assert.equal(await page.locator('#tree .x-orn').count(),sample.wishes);
+        await write('Warmest December',true);
+        const after=await ranking(act(page,'backRanking'));
+        assert.equal(after.featured.find(r=>r.code===sample.code).wishes,sample.wishes+1);
+        await enter(sample.code);
+        assert.equal(await page.locator('#tree .x-orn').count(),sample.wishes+1);
+        assert.doesNotMatch(await page.locator('body').innerText(),/Warmest December|Private for Pine Grove/);
+        await ranking(act(page,'backRanking'));
+        await ranking(page.locator('[data-ranktab="circle"]'),'circle');
+        assert.equal(await page.locator('.sample-tree').count(),0);
+        await enter(target.code);
+        assert.doesNotMatch(await page.locator('body').innerText(),/Private for Pine Grove|Robin/);
+        await ranking(act(page,'backRanking'),'circle');
+        const state=await me(page);
+        assert.equal(state.uid,before.uid);assert.equal(state.inviter,before.inviter);
+        assert.deepEqual(state.sent.map(x=>x.text),['Warmest December','Private for Pine Grove']);
+        await page.locator('[data-tab="wishes"]').click();
+        await page.locator('[data-wishtab="sent"]').click();
+        await page.locator('.x-wish').first().click();
+        assert.equal(await page.locator('#letterCard').textContent(),'Warmest December');
+      } finally {await page.close();await owner.close();}
     }
   });
   await t.test('gift opens one attributed link on desktop and mobile without sharing identity',async ()=>{
@@ -489,11 +506,11 @@ test('three welfare brands and sign-in via two configured upstream providers', a
   });
   await a.goto(origin+'/?lang=zh');await plant(a,'冬青');
   assert.equal(await a.locator('[data-login-product="earnnovel"]').count(),0);
-  await a.locator('#friend-code').fill('0aB002');
-  await Promise.all([a.waitForResponse(r=>r.url().endsWith('/friend-code') && r.ok()),a.locator('[data-save-code]').click()]);
+  assert.equal(await a.locator('#friend-code,[data-save-code],.app-invite').count(),0);
   const guest=await me(a), invite=origin+'/?view=visitor&code='+guest.code+'&lang=zh';
   await b.goto(invite);await act(b,'appInvite').click();
-  await b.getByText('0aB002',{exact:true}).waitFor();await b.locator('[data-copy-friend]').click();
+  assert.equal(await b.locator('[data-copy-friend],.code-row').count(),0);
+  assert.equal(await b.locator('.app-invite .stores a').count(),2);
   await b.locator('.x-x').click();await act(b,'sendWish').click();await b.locator('#wishText').fill('原来的圣诞祝福');await b.locator('#anonBtn').click();
   await act(b,'submitWish').click();await b.locator('.x-postcard').waitFor();
   const letter=(await me(a)).wishes[0].id;

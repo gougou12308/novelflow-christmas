@@ -29,12 +29,14 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     fs.rmSync(temp,{recursive:true,force:true});
   });
   await Promise.race([once(api.stdout,'data'),once(api,'exit').then(()=>{throw Error('API stopped before startup');})]);
+  let client=0;
   function guest(){
+    const clientIP="192.0.2."+(++client);
     const jar = new Map();
     return async (route, body, status=200) => {
       const cookie = [...jar.values()].join('; ');
       const response = await fetch('http://127.0.0.1:'+port+'/api/'+route,{
-        method:body===undefined?'GET':'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify(body)
+        method:body===undefined?'GET':'POST',headers:{cookie,'content-type':'application/json','X-Forwarded-For':clientIP},body:JSON.stringify(body)
       });
       if (Array.isArray(status)) assert.ok(status.includes(response.status),route+' '+response.status);
       else assert.equal(response.status,status,route);
@@ -72,8 +74,8 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     const {state:c} = await outsider('session',{});
     const initial = (await owner('ranking')).rows;
     assert.deepEqual(initial, [
-      {name:'Holly', tier:'2d-cozy', wishes:2, me:true},
-      {name:'Robin', tier:'2d-snowy', wishes:0, me:false}
+      {code:a.code, name:'Holly', tier:'2d-cozy', wishes:2, me:true},
+      {code:b.code, name:'Robin', tier:'2d-snowy', wishes:0, me:false}
     ]);
     assert.ok((await guest()('ranking')).rows.every(row=>row.me===false));
     await outsider('profile',{name:'Outside'});
@@ -82,9 +84,9 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
       assert.equal(own.first,false);
       assert.equal(own.ownerStars,0);
     }
-    assert.deepEqual((await owner('ranking?limit=1.7')).rows,[{name:'Outside',tier:'2d-snowy',wishes:3,me:false}]);
+    assert.deepEqual((await owner('ranking?limit=1.7')).rows,[{code:c.code,name:'Outside',tier:'2d-snowy',wishes:3,me:false}]);
     assert.deepEqual((await owner('ranking?scope=circle')).rows,initial);
-    assert.deepEqual((await outsider('ranking?scope=circle')).rows,[{name:'Outside',tier:'2d-snowy',wishes:3,me:true}]);
+    assert.deepEqual((await outsider('ranking?scope=circle')).rows,[{code:c.code,name:'Outside',tier:'2d-snowy',wishes:3,me:true}]);
     const anonymous = guest();
     await anonymous('session',{});
     await anonymous('profile',{name:'Anonymous guest'});
@@ -94,9 +96,9 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
   await t.test('separate products keep trees, codes, rankings and recovery private to each activity', async () => {
     await owner('claim',{level:1},410);
     assert.equal('vipDays' in (await owner('me')).state,false);
-    await owner('novelflow/friend-code',{friendCode:' 00xY2 '});
-    assert.equal((await friend('tree/'+a.code)).tree.friendCode,'00xY2');
-    await owner('novelflow/friend-code',{friendCode:'invalid code'},400);
+    await owner('novelflow/friend-code',{friendCode:'old-client'},404);
+    assert.equal('friendCode' in (await owner('me')).state,false);
+    assert.equal('friendCode' in (await friend('tree/'+a.code)).tree,false);
     const en=guest();
     const {state:e}=await en('earnnovel/session',{inv:a.code});
     assert.equal(e.inviter,null);
@@ -108,10 +110,54 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     await en('earnnovel/recover',{code:a.code,recoveryKey},403);
     await en('earnnovel/friend-code',{friendCode:'00xY2'},404);
     await en('earnnovel/claim',{level:1},410);
-    assert.deepEqual((await en('earnnovel/ranking')).rows,[{name:'Earn tree',tier:'2d-snowy',wishes:0,me:true}]);
+    assert.deepEqual((await en('earnnovel/ranking')).rows,[{code:e.code,name:'Earn tree',tier:'2d-snowy',wishes:0,me:true}]);
     assert.ok(!(await owner('ranking')).rows.some(r=>r.name==='Earn tree'));
-    await owner('novelflow/friend-code',{friendCode:''});
-    assert.equal((await friend('tree/'+a.code)).tree.friendCode,'');
+  });
+  await t.test('curated inboxes keep letters private, isolate brands and handle retries',async()=>{
+    const author=guest(), observer=guest();
+    const getList=async product=>(await observer(product+'/ranking')).featured;
+    const seen=new Set();
+    for(const product of ['novelflow','earnnovel','novelvio']){
+      const list=await getList(product);
+      assert.equal(list.length,15);
+      for(const r of list){
+        assert.ok(r.featured && !seen.has(r.code)); seen.add(r.code);
+        assert.deepEqual(Object.keys(r).sort(),['code','featured','name','tier','wishes']);
+        const {tree}=await observer(product+'/tree/'+r.code);
+        assert.ok(!tree.mine && tree.featured);
+        assert.equal(tree.name,r.name);
+        assert.equal(tree.wishes.length,r.wishes);
+      }
+      const {code,wishes,name}=list[0];
+      const other=product==='novelflow'?'earnnovel':'novelflow';
+      const msg={code,from:'Snow Visitor',orn:'orn-gift',text:'Private memory',idem:'curated-1'};
+      await author(other+'/tree/'+code,undefined,404);
+      await author(other+'/wishes',msg,404);
+      await author(product+'/recover',{code,recoveryKey},403);
+      const [one,again]=await Promise.all([author(product+'/wishes',msg),author(product+'/wishes',msg)]);
+      assert.equal(one.wish.id,again.wish.id); assert.ok(one.first);
+      assert.equal(one.ownerStars,1);
+      const second=await author(product+'/wishes',{...msg,anon:true,idem:'curated-2',text:'A second wish'});
+      assert.equal(second.first,false);
+      assert.equal(second.ownerStars,1);
+      const state=(await author(product+'/me')).state;
+      assert.deepEqual(state.sent.map(w=>[w.to,w.text]),[[name,'A second wish'],[name,msg.text]]);
+      assert.equal(state.stars,0);assert.equal(state.inviter,null);
+      assert.equal((await getList(product))[0].wishes,wishes+2);
+      assert.equal((await getList(product))[1].wishes,list[1].wishes);
+      assert.equal((await author(product+'/ranking?scope=circle')).rows.length,0);
+      assert.equal((await observer(product+'/me')).state.sent.length,0);
+      for(const when of [revealAt-1,revealAt]){
+        setTime(when);
+        const {tree}=await observer(product+'/tree/'+code);
+        assert.equal(tree.total,wishes+2);
+        assert.equal(tree.wishes.length,wishes+2);
+        assert.equal(tree.wishes[0].orn,'orn-gift');
+        assert.ok(tree.wishes.every(w=>Object.keys(w).sort().join(',')==='id,orn'));
+        assert.doesNotMatch(JSON.stringify(tree),/Snow Visitor|Private memory|A second wish/);
+      }
+      setTime(revealAt-1);
+    }
   });
   const visitor=async()=> (await friend('tree/'+a.code)).tree;
   async function ornamentsOnly() {
@@ -188,7 +234,7 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     assert.deepEqual(final.wishes.map(w=>w.text),['New arrival','One more wish',wish.text]);
     assert.equal(final.wishes[0].from,'Snow');
     await ornamentsOnly();
-    assert.ok((await friend('ranking')).rows.every(r=>Object.keys(r).sort().join(',')==='me,name,tier,wishes'));
+    assert.ok((await friend('ranking')).rows.every(r=>Object.keys(r).sort().join(',')==='code,me,name,tier,wishes'));
     setTime(revealAt-1);
   });
   assert.ok((await visitor()).wishes.every(w=>!w.text));

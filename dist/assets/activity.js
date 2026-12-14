@@ -101,24 +101,6 @@ const LOOKS = {
     { id:'ember', bg:'#1c0a06', top:['#140603',.9,.45], nav:'#281008', navBorder:'rgba(255,170,120,.18)', accent:'#ffb38a', sp1:'#8a3418', sp2:'#2a0e06', card:'rgba(255,255,255,.06)', diamond:'#ffb38a' },
     { id:'ocean', bg:'#041226', top:['#030d1c',.9,.45], nav:'#061830', navBorder:'rgba(120,180,255,.18)', accent:'#7fb8ff', sp1:'#1f4a8a', sp2:'#06162e', card:'rgba(255,255,255,.06)', diamond:'#7fb8ff' } ] },
 };
-// Editorial entries are shown in the global list only. Numeric ranks and accounts come from the API.
-const FEATURED_TREES = [
-  {name:'Maddie', tier:'3d-aurora', wishes:3, featured:true},
-  {name:'bookish.bri', tier:'3d-crystal', wishes:3, featured:true},
-  {name:'Ethan', tier:'2d-snowy', wishes:3, featured:true},
-  {name:'Grace L.', tier:'2d-cozy', wishes:2, featured:true},
-  {name:'noahsketches', tier:'2d-snowy', wishes:2, featured:true},
-  {name:'Chloe', tier:'2d-cozy', wishes:2, featured:true},
-  {name:'LilyReads', tier:'2d-snowy', wishes:2, featured:true},
-  {name:'Ryan B.', tier:'2d-cozy', wishes:2, featured:true},
-  {name:'Sophie', tier:'2d-snowy', wishes:1, featured:true},
-  {name:'jake.outside', tier:'2d-cozy', wishes:1, featured:true},
-  {name:'Ava Rose', tier:'2d-snowy', wishes:1, featured:true},
-  {name:'midnightpages', tier:'2d-cozy', wishes:1, featured:true},
-  {name:'Owen', tier:'2d-snowy', wishes:1, featured:true},
-  {name:'Nina K.', tier:'2d-cozy', wishes:1, featured:true},
-  {name:'coffee.with.cam', tier:'2d-snowy', wishes:1, featured:true},
-];
 const ORN = [
   { id:'orn-bauble' }, { id:'orn-bell' },
   { id:'orn-candy' }, { id:'orn-gingerbread' },
@@ -127,7 +109,7 @@ const ORN = [
   { id:'orn-wreath' }, { id:'orn-snowflake' },
   { id:'orn-angel' }, { id:'orn-reindeer' },
 ];
-const DEFAULTS = { name:'miren', code:'', tier:'2d-snowy', points:0, lang:'en', danmaku:true, music:true, tab:'my', visitor:false, wishTab:'received', rankTab:'global', peek:null, pushed:false, friendCode:'', posterView:false, look:{ topper:'star', lights:null, gifts:null, ribbon:'none', scene:null }, lookTab:'tree', viewing:null, meta:true,
+const DEFAULTS = { name:'miren', code:'', tier:'2d-snowy', points:0, lang:'en', danmaku:true, music:true, tab:'my', visitor:false, wishTab:'received', rankTab:'global', peek:null, pushed:false, posterView:false, look:{ topper:'star', lights:null, gifts:null, ribbon:'none', scene:null }, lookTab:'tree', viewing:null, meta:true,
   wishes:[
     { id:'w1', from:'Linh', orn:'orn-bell', text:'Merry Christmas! May every wish you made this year come true.', x:36, y:40, t:Date.now()-864e5*3 },
     { id:'w2', from:'Secret Santa', orn:'orn-star', text:'Thank you for helping me move last month. This tree needed you.', x:62, y:33, t:Date.now()-864e5*2 },
@@ -272,13 +254,13 @@ const apiReq = (p, body) => fetch('/api/' + PRODUCT + p, { method: body ? 'POST'
 const newIdem = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 function stateSignature(st){
   return JSON.stringify([st.code, st.profileSet, st.name, st.tier, st.look, st.stars, st.wishes[0]?.id, st.wishes.length,
-    st.sent?.[0]?.id, st.sent?.length, st.friendCode, st.peek, st.revealed, st.wishes.filter(w=>w.readable).map(w=>w.id)]);
+    st.sent?.[0]?.id, st.sent?.length, st.peek, st.revealed, st.wishes.filter(w=>w.readable).map(w=>w.id)]);
 }
 function applyServer(st){
   if (!st) return;
-  if (S.code !== st.code) S.wishes = [];
+  if (S.code !== st.code) { S.wishes = []; Net.ranks={}; Net.featured=[]; ++Net.rankRequest; }
   Net.linkedProduct = st.linkedProduct; Net.loginProducts = st.loginProducts;
-  S.code = st.code; S.points = st.stars; S.friendCode = st.friendCode || '';
+  S.code = st.code; S.points = st.stars;
   S.peek = st.peek; S.revealed = !!st.revealed; S.revealAt = st.revealAt;
   Net.clockOffset = st.serverTime - Date.now();
   clearTimeout(Net.revealTimer);
@@ -358,7 +340,10 @@ async function submitWish(button) {
       applyServer(result.state);
       if (tree) {
         tree.points = result.ownerStars;
-        if (!tree.wishes.some(w => w.id === wish.id)) tree.wishes.unshift({id:wish.id, orn:wish.orn, x:50, y:50});
+        if (!tree.wishes.some(w => w.id === wish.id)) {
+          if (tree.total!=null) tree.total++;
+          tree.wishes.unshift({id:wish.id, orn:wish.orn, x:50, y:50});
+        }
       }
     }
     if (S.modal !== modal) return;
@@ -375,8 +360,13 @@ async function refreshRanking() {
   const request = ++Net.rankRequest;
   const current = () => request === Net.rankRequest && S.tab === 'ranking' && S.rankTab === scope;
   try {
-    const {rows} = await apiReq('/ranking?limit=20&scope=' + scope);
-    if (current()) { Net.ranks[scope] = rows; Net.rankError = false; if (!S.modal) render(); }
+    const {rows,featured=[]} = await apiReq('/ranking?limit=20&scope=' + scope);
+    if (current()) {
+      Net.ranks[scope] = rows;
+      if (scope==='global') Net.featured=featured;
+      Net.rankError = false;
+      if (!S.modal) render();
+    }
   } catch (_) { if (current()) { Net.rankError = true; if (!S.modal) render(); } }
 }
 function rememberEntry(url){
@@ -390,14 +380,29 @@ function leaveInvite(){
   for (const param of ['code','inv','view','recover','modal']) url.searchParams.delete(param);
   rememberEntry(url);
 }
-async function visitTree(code){
+async function visitTree(code,rankButton){
+  // Invalidate a pending list refresh and ignore slower responses from an earlier tap.
+  const request=rankButton ? ++Net.rankRequest : null;
+  const current=()=>!rankButton || (S.tab==='ranking' && request===Net.rankRequest && rankButton.isConnected);
+  if (rankButton) {
+    rankButton.disabled=true;
+    rankButton.setAttribute('aria-busy','true');
+  }
   try {
     const {tree} = await apiReq('/tree/' + encodeURIComponent(code));
+    if (!current()) return;
     leaveInvite();
-    S.viewing = tree.mine ? null : treeFromServer(tree);
+    S.viewing = tree.mine ? null : {...treeFromServer(tree),fromRanking:!!rankButton};
     S.modal = null;
     render();
-  } catch (error) { toast(t(error.message === 'tree_not_found' ? 'missingTree' : 'netErr')); }
+  } catch (error) {
+    if (current()) toast(t(error.message === 'tree_not_found' ? 'missingTree' : 'netErr'));
+  } finally {
+    if (rankButton) {
+      rankButton.disabled=false;
+      rankButton.removeAttribute('aria-busy');
+    }
+  }
 }
 async function recoverTree(){
   const code = $('#findCode').value.trim();
@@ -437,7 +442,7 @@ async function saveCreatedTree(button){
     toast(e.message === 'tier_locked' ? t('lockedNeed',{pts:TIERS.find(item=>item.id===pick.tier).cost}) : t('netErr'));
   }
 }
-const treeFromServer = t => ({ name: t.name, friendCode:t.friendCode || '', code: t.code, tier: t.tier, look: t.look || null, points: t.stars, wishes: (t.wishes || []).map(w => ({ id: w.id, orn: w.orn, x: 30 + Math.random() * 40, y: 34 + Math.random() * 34 })) });
+const treeFromServer = t => ({ name: t.name, featured:!!t.featured, total:t.total, code: t.code, tier: t.tier, look: t.look || null, points: t.stars, wishes: (t.wishes || []).map(w => ({ id: w.id, orn: w.orn, x: 30 + Math.random() * 40, y: 34 + Math.random() * 34 })) });
 
 function loginControls(settings) {
   if (DEMO || !Net.on || welfareTree) return '';
@@ -860,12 +865,14 @@ function ornament(w,is3D,owner){
 }
 function myTab(th, owner){
   const v = viewTree(), name = v.name, is3D = !S.force2d, rot = canRotate(), viewing = !!S.viewing;
+  const fromRanking = S.viewing?.fromRanking;
   return `<div class="activity-home relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col sm:px-8">
     <div class="home-space relative min-h-0 flex-1 w-full">
       <div class="pointer-events-none absolute inset-x-3.5 sm:inset-x-0 top-0.5 z-30 flex items-start justify-between gap-3">
         <div class="home-info pointer-events-auto max-w-[52%] sm:max-w-sm">
           <button type="button" data-act="toggleMeta" class="inline-flex max-w-full items-center gap-1 text-left font-holiday-serif text-lg sm:text-2xl font-bold drop-shadow" style="color:${th.accent}"><span class="truncate">${esc(treeTitle(name, owner))}</span><span class="text-xs text-white/60">${S.meta?'▴':'▾'}</span></button>
-          ${S.meta?`<div class="mt-0.5 space-y-0.5 text-[11px] sm:text-xs text-white/85 drop-shadow"><div id="countdown">${countdownText()}</div>${owner?`<button class="home-wishes font-semibold" type="button" data-act="openWishes" style="color:${th.accent}">${wishCount(v.wishes.length)} <span aria-hidden="true">›</span></button>`:`<div class="home-wishes font-semibold" style="color:${th.accent}">${wishCount(v.wishes.length)}</div>`}</div>`:''}
+          ${v.featured?`<div class="rank-mark tree-featured">${featuredMark}${t('wishExamples')}</div>`:''}
+          ${S.meta?`<div class="mt-0.5 space-y-0.5 text-[11px] sm:text-xs text-white/85 drop-shadow"><div id="countdown">${countdownText()}</div>${owner?`<button class="home-wishes font-semibold" type="button" data-act="openWishes" style="color:${th.accent}">${wishCount(v.wishes.length)} <span aria-hidden="true">›</span></button>`:`<div class="home-wishes font-semibold" style="color:${th.accent}">${wishCount(v.total ?? v.wishes.length)}</div>`}</div>`:''}
         </div>
       </div>
       <div class="home-share absolute right-3.5 sm:right-0 top-0.5 z-30 flex flex-col items-center gap-2">
@@ -903,7 +910,7 @@ function myTab(th, owner){
         ${S.viewing?.fromWelfare ? `<button type="button" class="invite-details" data-act="recover">${t('recoverOwn')}</button>` : ''}
         <button type="button" class="invite-details" data-act="appInvite">${BRAND.visitorTitle(t)}</button>
         ${S.visitor || (viewing && (S.profileSet || !S.viewing.fromLink))
-          ? `<button type="button" data-act="backMine" class="mt-2 flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#133C2B] via-[#1B523B] to-[#113627] text-sm sm:text-[15px] font-bold text-[#F7E4B8] shadow-[0_6px_22px_rgba(11,42,30,0.55),inset_0_1px_0_rgba(255,244,214,0.2)] transition hover:brightness-105 active:scale-[0.98]"><span>←</span><span>${t('backMine')}</span></button>`
+          ? `<button type="button" data-act="${fromRanking?'backRanking':'backMine'}" class="mt-2 flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#133C2B] via-[#1B523B] to-[#113627] text-sm sm:text-[15px] font-bold text-[#F7E4B8] shadow-[0_6px_22px_rgba(11,42,30,0.55),inset_0_1px_0_rgba(255,244,214,0.2)] transition hover:brightness-105 active:scale-[0.98]"><span aria-hidden="true" class="back-symbol">←</span><span>${t(fromRanking?'navRanking':'backMine')}</span></button>`
           : `<button type="button" data-act="create" class="mt-2 flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#133C2B] via-[#1B523B] to-[#113627] text-sm sm:text-[15px] font-bold text-[#F7E4B8] shadow-[0_6px_22px_rgba(11,42,30,0.55),inset_0_1px_0_rgba(255,244,214,0.2)] transition hover:brightness-105 active:scale-[0.98]"><span>🎄</span><span>${t('createTreeBtn')}</span></button>`}`}
     </div>
   </div>`;
@@ -959,29 +966,29 @@ function rankItem(row){
   const lead=row.featured
     ? `<span class="rank-mark" role="img" aria-label="${esc(t('wishExamples'))}">${featuredMark}</span>`
     : `<span class="n" aria-label="${esc(t('rankNumber',{rank:row.n}))}">${row.n}</span>`;
-  return `<div class="x-rank${row.featured?' sample-tree':''}">
-    ${lead}
+  const content=`${lead}
     <img class="rank-tree" src="${treePreview(tree)}" alt="${esc(t('tree.'+tree.id))}" width="50" height="54" draggable="false">
     <span class="rank-body">
       <bdi${row.featured?' lang="en"':''}>${esc(treeName(row.name))}</bdi>
       <small class="rank-meta">${wishCount(row.wishes)}</small>
     </span>
-    ${row.me?`<span class="rank-mine">${t('myRank')}</span>`:''}
-  </div>`;
+    ${row.me?`<span class="rank-mine">${t('myRank')}</span>`:''}`;
+  const action=row.me?'data-act="myTree"':`data-visit-tree="${esc(row.code)}"`;
+  return `<button type="button" class="x-rank${row.featured?' sample-tree':''}" ${action}>${content}
+    <svg class="rank-next" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>`;
 }
 function rankingTab(th){
   const srv = DEMO ? null : Net.ranks[S.rankTab];
   const loading = Net.on && !srv && !Net.rankError;
   const rows = DEMO
     ? [{ n:1, name:S.name, tier:S.tier, wishes:S.wishes.length, me:true }]
-    : (srv||[]).map((r,i)=>({n:i+1, name:r.name, tier:r.tier, wishes:r.wishes, me:r.me===true}));
+    : (srv||[]).map((r,i)=>({n:i+1, code:r.code, name:r.name, tier:r.tier, wishes:r.wishes, me:r.me===true}));
   const listed=rows.some(row=>row.me);
-  // Stable sort keeps server tie-breaks and puts real trees first on equal counts.
-  const featured=S.rankTab==='global' && !loading;
-  const list=featured
-    ? rows.concat(FEATURED_TREES)
-        .sort((a,b)=>b.wishes-a.wishes)
-    : rows;
+  const featured=S.rankTab==='global' && !loading ? Net.featured || [] : [];
+  // Only real accounts receive numeric places. Stable sorting preserves ties.
+  const list=rows.concat(featured).sort((a,b)=>b.wishes-a.wishes);
+  const rankList=items=>`<ul class="rank-list">${items.map(r=>`<li>${rankItem(r)}</li>`).join('')}</ul>`;
   return `<div class="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto px-3.5 pt-2 pb-6 sm:px-8">
     <h1 class="font-holiday-serif text-[22px] font-bold" style="color:${th.accent}">${t('rankingTitle')}</h1>
     <div class="mt-2 grid grid-cols-2 gap-2.5">
@@ -990,10 +997,10 @@ function rankingTab(th){
     </div>
     <div class="rank-key">
       <span>${t('rankDesc')}</span>
-      ${featured?`<span id="examples-title">${featuredMark}${t('wishExamples')}</span>`:''}
+      ${featured.length?`<span id="examples-title">${featuredMark}${t('wishExamples')}</span>`:''}
     </div>
     ${Net.rankError?`<p class="text-xs text-white/70" role="status">${t('netErr')}</p>`:''}
-    ${list.length?`<ul class="rank-list">${list.map(r=>`<li>${rankItem(r)}</li>`).join('')}</ul>`:
+    ${list.length?rankList(list):
       Net.rankError?'':`<p class="x-card px-4 py-6 text-center text-xs text-white/70" role="status">${loading?'…':t('rankEmpty')}</p>`}
     ${!listed && rows.length ? `<div class="x-card mt-3"><div class="x-kv"><span>${t('myRank')} · —</span><b>${wishCount(S.wishes.length)}</b></div></div>` : ''}
   </div>`;
@@ -1124,7 +1131,7 @@ function modal(){
         <div class="x-card mt-3 w-full">
           <div class="x-kv"><span>${t('treeCode')}</span><b>${fmtCode(S.code)}</b></div>
         </div>
-        ${BRAND.invitation({owner:true,code:S.friendCode,t,esc})}
+        ${BRAND.invitation({owner:true,t})}
         ${loginControls(false)}
         <button class="x-btn x-btn--sm x-btn--ghost mt-2 w-full" data-act="visitor">${t('previewVisitor')}</button>
       </div>`);
@@ -1142,7 +1149,7 @@ function modal(){
       <div class="x-sticky"><button class="x-btn" data-act="submitWish">${t('submitWish')}</button></div>`);
   }
   if (m.type === 'appInvite'){
-    return sheet(BRAND.visitorTitle(t), '', BRAND.invitation({owner:false,code:S.viewing ? S.viewing.friendCode : S.friendCode,t,esc}));
+    return sheet(BRAND.visitorTitle(t), '', BRAND.invitation({owner:false,t}));
   }
   if (m.type === 'wishOk'){
     const receipt = m.recipient === 'My Tree'
@@ -1199,7 +1206,7 @@ function modal(){
     return sheet(t('settings'), t('treeCodeTip'), `
       ${loginControls(true)}
       <div class="x-card"><div class="x-kv"><span>${t('treeCode')}</span><b>${fmtCode(S.code)}</b></div><div class="x-kv"><span>${wishCount(S.wishes.length)}</span></div></div>
-      <div class="mt-2 grid grid-cols-2 gap-2"><button class="x-btn x-btn--sm x-btn--ghost" data-act="copyCode">${t('copyCode')}</button><button class="x-btn x-btn--sm x-btn--ghost" data-act="remind">${t('calendar')}</button></div>
+      <button type="button" class="x-btn x-btn--sm x-btn--ghost mt-2 w-full" data-act="copyCode">${t('copyCode')}</button>
       <button class="x-btn x-btn--ghost mt-2" data-act="create">${t(S.profileSet ? 'editTree' : 'createTreeBtn')}</button>
       <button class="x-btn x-btn--ghost mt-2" data-act="showKey">${t('showKey')}</button>
       <input class="x-in mt-2" id="ownerKey" aria-label="${t('recoveryKey')}" readonly hidden>
@@ -1228,6 +1235,7 @@ function bind(){
   tagEls = {}; $$('#tree .x-orn--3d').forEach(b => { tagEls[b.dataset.ornament] = b; });
   $$('button[data-tab]').forEach(b => b.onclick = () => { leaveInvite(); S.tab = b.dataset.tab; save(); render(); refreshRanking(); });
   $$('[data-wishtab]').forEach(b => b.onclick = () => { S.wishTab = b.dataset.wishtab; save(); render(); });
+  $$('[data-visit-tree]').forEach(b => b.onclick = () => visitTree(b.dataset.visitTree,b));
   $$('[data-ranktab]').forEach(b => b.onclick = () => { S.rankTab = b.dataset.ranktab; Net.rankError = false; save(); render(); refreshRanking(); });
   $$('[data-wish]').forEach(button => {
     button.onclick = () => showLetter(currentLetters().find(w => w.id === button.dataset.wish));
@@ -1302,14 +1310,6 @@ function bind(){
   const an = $('#anonBtn'), sg = $('#signedBtn');
   if (an) { an.onclick = () => { pick.anon = true; an.style.borderColor='#F0CE8B'; sg.style.borderColor=''; }; sg.onclick = () => { pick.anon = false; sg.style.borderColor='#F0CE8B'; an.style.borderColor=''; }; }
   $$('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act, b));
-  if (BRAND.bindInvitation) BRAND.bindInvitation({
-    t, copy, toast, code:S.viewing ? S.viewing.friendCode : S.friendCode,
-    async saveCode(friendCode) {
-      if (DEMO) S.friendCode = friendCode;
-      else applyServer((await apiReq('/friend-code',{friendCode})).state);
-      save(); render();
-    }
-  });
   if (S.modal && S.modal.type === 'share' && S.posterView) drawPoster();
   if (S.tab === 'my' && S.danmaku) danmaku();
 }
@@ -1330,6 +1330,7 @@ function act(a, el){
   else if (a === 'dress' || a === 'customize') { S.modal = { type:'dress' }; render(); }
   else if (a === 'writeWish') { pick.orn = ORN[0].id; pick.anon = false; S.modal = { type:'sendWish', self:true }; render(); }
   else if (a === 'myTree' || a === 'backMine') { leaveInvite(); S.modal = null; save(); render(); }
+  else if (a === 'backRanking') { leaveInvite(); S.tab='ranking'; S.modal=null; save(); render(); refreshRanking(); }
   else if (a === 'appInvite') { S.modal = {type:'appInvite'}; render(); }
   else if (a === 'share') { S.posterView = false; S.modal = { type:'share',letterId:S.modal?.type==='wish'?S.modal.id:null }; render(); }
   else if (a === 'confirmShare' && S.modal?.handoffDay===utcDay()) dailyAction('share',{method:'confirmed'},S.modal.handoffDay);
@@ -1358,7 +1359,6 @@ function act(a, el){
   else if (a === 'copyCode') copy(S.code, t('treeCodeCopied'));
   else if (a === 'nativeShare') nativeShare(false);
   else if (a === 'savePoster') savePoster();
-  else if (a === 'remind') downloadCalendar();
   else if (a === 'visitCode') {
     const code = $('#visitCode').value.trim().toUpperCase().replace(/[\s-]/g,'');
     if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) return toast(t('missingTree'));
@@ -1420,16 +1420,6 @@ async function toggleMusic() {
     };
     clearInterval(bellLoop); S.music = true; play(); bellLoop = setInterval(play,4000); render();
   } catch (_) { toast(t('audioUnavailable')); }
-}
-function downloadCalendar() {
-  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//'+BRAND.name+'//Christmas//EN','BEGIN:VEVENT',
-    'UID:'+PRODUCT+'-christmas-2026@christmas.novelflow.top','DTSTAMP:20261201T000000Z','DTSTART:20261225T000000Z',
-    'DURATION:PT15M','SUMMARY:' + t('calendarTitle'),'URL:' + new URL(PAGE, location.href).href,
-    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:' + t('calendarTitle'),
-    'END:VALARM','END:VEVENT','END:VCALENDAR',''];
-  const url = URL.createObjectURL(new Blob([lines.join('\r\n')], {type:'text/calendar;charset=utf-8'}));
-  const link = document.createElement('a'); link.href=url; link.download='christmas-2026.ics'; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 function sparkles(){
   const box = $('#sparkles'); if(!box) return; const th = tier(); let h='';
