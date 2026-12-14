@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["vi"] = {
   "slotRibbon": "Ruy băng",
   "slotScene": "Phông nền",
   "dressTitle": "Trang trí cây của bạn",
-  "dressDesc": "Thay đổi và kết hợp các bộ phận miễn phí - mọi thứ được mở khóa",
   "dressUp": "Trang trí",
   "writeWishCta": "Viết lời chúc Giáng sinh",
   "inviteCta2": "Mời bạn bè",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["vi"] = {
   "peekThis": "Dùng lượt hôm nay mở thư này",
   "confirmShare": "Tôi đã chia sẻ",
   "peekReset": "Đặt lại lúc {when}",
-  "someone": "Ai đó"
+  "someone": "Ai đó",
+  "tryTree": "Xem thử",
+  "starsLeft": "Cần thêm {pts} ★",
+  "endTrial": "Thoát xem thử",
+  "starRule": "Lời chúc đầu tiên của mỗi bạn tặng bạn 1 ★, kể cả ẩn danh. Không tính lời tự chúc hay gửi lại."
 };

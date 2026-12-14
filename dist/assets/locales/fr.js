@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["fr"] = {
   "slotRibbon": "Rubans",
   "slotScene": "Décor",
   "dressTitle": "Décorez votre sapin",
-  "dressDesc": "Mélanger et mélanger les pièces librement - tout est désactivé",
   "dressUp": "Décorer",
   "writeWishCta": "Écrire mon message de Noël",
   "inviteCta2": "Inviter des amis",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["fr"] = {
   "peekThis": "Utiliser ma chance du jour pour cette lettre",
   "confirmShare": "J’ai partagé mon sapin",
   "peekReset": "Renouvellement le {when}",
-  "someone": "Quelqu’un"
+  "someone": "Quelqu’un",
+  "tryTree": "Aperçu",
+  "starsLeft": "Encore {pts} ★ pour débloquer",
+  "endTrial": "Quitter l’aperçu",
+  "starRule": "Le premier vœu de chaque ami rapporte 1 ★, même anonyme. Tes propres vœux et les suivants du même ami ne comptent pas."
 };

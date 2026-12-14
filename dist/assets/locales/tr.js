@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["tr"] = {
   "slotRibbon": "Kurdele",
   "slotScene": "Arka plan",
   "dressTitle": "Ağacını süsle",
-  "dressDesc": "Karıştırın ve parçaları özgürce eşleştirin - her şey kilitlenir",
   "dressUp": "Süsle",
   "writeWishCta": "Noel dileğimi yaz",
   "inviteCta2": "Arkadaşlarını davet et",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["tr"] = {
   "peekThis": "Bugünkü hakkımla bu mektubu aç",
   "confirmShare": "Ağacımı paylaştım",
   "peekReset": "Yenilenme zamanı {when}",
-  "someone": "Birisi"
+  "someone": "Birisi",
+  "tryTree": "Önizleme",
+  "starsLeft": "Açmak için {pts} ★ daha",
+  "endTrial": "Önizlemeyi kapat",
+  "starRule": "Her arkadaşının ilk dileği, anonim olsa bile 1 ★ kazandırır. Kendi dileklerin ve tekrarlar sayılmaz."
 };

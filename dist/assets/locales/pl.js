@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["pl"] = {
   "slotRibbon": "Wstążki",
   "slotScene": "Tło",
   "dressTitle": "Udekoruj swoją choinkę",
-  "dressDesc": "Wymieszaj i dopasuj części wolnie – wszystko jest odblokowane",
   "dressUp": "Udekoruj",
   "writeWishCta": "Napisz moje życzenia",
   "inviteCta2": "Zaproś znajomych",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["pl"] = {
   "peekThis": "Wykorzystaj dzisiejszą szansę na ten list",
   "confirmShare": "Choinka udostępniona",
   "peekReset": "Odnowienie {when}",
-  "someone": "Ktoś"
+  "someone": "Ktoś",
+  "tryTree": "Podgląd",
+  "starsLeft": "Brakuje {pts} ★",
+  "endTrial": "Zamknij podgląd",
+  "starRule": "Pierwsze życzenia od każdej osoby dają 1 ★, nawet anonimowe. Własne i kolejne od tej samej osoby się nie liczą."
 };

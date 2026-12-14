@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["hi"] = {
   "slotRibbon": "फीते",
   "slotScene": "पृष्ठभूमि",
   "dressTitle": "अपना पेड़ सजाएँ",
-  "dressDesc": "मिश्रण और मिश्रण भागों मुक्त - सब कुछ अनलॉक किया जाता है",
   "dressUp": "सजाएँ",
   "writeWishCta": "अपना क्रिसमस संदेश लिखें",
   "inviteCta2": "दोस्तों को बुलाएँ",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["hi"] = {
   "peekThis": "आज के मौके से यह चिट्ठी खोलें",
   "confirmShare": "मैंने शेयर कर दिया",
   "peekReset": "अगला मौका {when}",
-  "someone": "किसी ने"
+  "someone": "किसी ने",
+  "tryTree": "प्रीव्यू",
+  "starsLeft": "अनलॉक करने के लिए {pts} ★ और",
+  "endTrial": "प्रीव्यू बंद करें",
+  "starRule": "हर दोस्त की पहली शुभकामना पर 1 ★ मिलता है, बिना नाम के भी। खुद के या दोबारा भेजे संदेश नहीं गिने जाते।"
 };

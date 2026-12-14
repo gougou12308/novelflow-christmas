@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["ja"] = {
   "slotRibbon": "リボン",
   "slotScene": "背景",
   "dressTitle": "ツリーを飾る",
-  "dressDesc": "自由に混ぜて合う部品 - すべてがオフ",
   "dressUp": "飾り付け",
   "writeWishCta": "クリスマスメッセージを書く",
   "inviteCta2": "友だちを招待",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["ja"] = {
   "peekThis": "今日の1通としてこの手紙を開ける",
   "confirmShare": "シェアしました",
   "peekReset": "次のリセット {when}",
-  "someone": "誰か"
+  "someone": "誰か",
+  "tryTree": "プレビュー",
+  "starsLeft": "あと {pts} ★ で解放",
+  "endTrial": "プレビューを終了",
+  "starRule": "友だち1人につき最初のメッセージで1 ★。匿名も対象です。自分宛てや同じ人からの2通目以降は対象外です。"
 };

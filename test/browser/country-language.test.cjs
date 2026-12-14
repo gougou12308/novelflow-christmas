@@ -51,9 +51,19 @@ test('both editions open all TG locales, allow manual switching, and localize de
       assert.match(await page.locator('#letterCard').innerText(),/🔒/);
       assert.equal(await preview.count(),0);
       assert.doesNotMatch(await page.locator('.x-sheet').innerText(),/undefined|\{when\}/);
+      await page.locator('.x-sheet .x-x').click();
+      await page.locator('[data-tab="my"]').click();
+      await page.locator('[data-act="dress"]').first().click();
+      await page.locator('[data-look="tree:3d-prism"]').click();
+      assert.ok(await page.locator('.ward-progress').innerText().then(s=>s.includes('20')));
+      assert.ok(await page.evaluate(()=>['.ward-rule','.ward-foot','.ward-done','.ward-back'].every(sel=>{
+        const e=document.querySelector(sel);
+        return e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().bottom<=innerHeight+1;
+      })),brand+' '+country+' trial');
+      await page.locator('.ward-back').click();
+      await page.locator('.ward-done').click();
       await page.evaluate(()=>localStorage.clear());
     }
-    await page.locator('.x-sheet .x-x').click();
     await page.locator('[data-act="lang"]').click();
     const picker=page.locator('#activityLanguage');
     assert.equal(await picker.locator('option').count(),23);

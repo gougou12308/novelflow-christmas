@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["ar"] = {
   "slotRibbon": "الشرائط",
   "slotScene": "الخلفية",
   "dressTitle": "زيّن شجرتك",
-  "dressDesc": "خلط وتطابق الأجزاء بحرية - كل شيء مفتوح",
   "dressUp": "تزيين",
   "writeWishCta": "كتابة تهنئتي بالعيد",
   "inviteCta2": "دعوة الأصدقاء",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["ar"] = {
   "peekThis": "استخدم فرصة اليوم لفتح هذه الرسالة",
   "confirmShare": "شاركت شجرتي",
   "peekReset": "تتجدد الفرصة في {when}",
-  "someone": "شخص ما"
+  "someone": "شخص ما",
+  "tryTree": "معاينة",
+  "starsLeft": "تحتاج إلى {pts} ★ إضافية",
+  "endTrial": "إنهاء المعاينة",
+  "starRule": "تحصل على 1 ★ مع أول تهنئة من كل صديق، حتى لو كانت مجهولة. لا تُحتسب تهانيك لنفسك أو التهاني المتكررة."
 };

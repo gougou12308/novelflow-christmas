@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["pt"] = {
   "slotRibbon": "Fitas",
   "slotScene": "Cenário",
   "dressTitle": "Decore sua árvore",
-  "dressDesc": "Misturar e combinar partes livremente - tudo está desbloqueado",
   "dressUp": "Decorar",
   "writeWishCta": "Escrever minha mensagem de Natal",
   "inviteCta2": "Convidar amigos",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["pt"] = {
   "peekThis": "Usar a chance de hoje nesta carta",
   "confirmShare": "Já compartilhei",
   "peekReset": "Renova em {when}",
-  "someone": "Alguém"
+  "someone": "Alguém",
+  "tryTree": "Prévia",
+  "starsLeft": "Faltam {pts} ★",
+  "endTrial": "Sair da prévia",
+  "starRule": "A primeira mensagem de cada amigo vale 1 ★, mesmo anônima. Mensagens próprias ou repetidas não contam."
 };

@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["sv"] = {
   "slotRibbon": "Band",
   "slotScene": "Bakgrund",
   "dressTitle": "Pynta din gran",
-  "dressDesc": "Blanda och matcha delar fritt – allt är avstängd",
   "dressUp": "Pynta",
   "writeWishCta": "Skriv min julhälsning",
   "inviteCta2": "Bjud in vänner",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["sv"] = {
   "peekThis": "Använd dagens chans på det här brevet",
   "confirmShare": "Jag har delat min gran",
   "peekReset": "Återställs {when}",
-  "someone": "Någon"
+  "someone": "Någon",
+  "tryTree": "Förhandsvisa",
+  "starsLeft": "Du behöver {pts} ★ till",
+  "endTrial": "Stäng förhandsvisningen",
+  "starRule": "Första hälsningen från varje vän ger 1 ★, även anonymt. Egna och upprepade hälsningar räknas inte."
 };

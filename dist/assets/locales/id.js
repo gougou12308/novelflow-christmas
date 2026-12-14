@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["id"] = {
   "slotRibbon": "Pita",
   "slotScene": "Latar",
   "dressTitle": "Hias pohon Anda",
-  "dressDesc": "Campurkan dan mencocokkan bagian-bagian secara bebas - semuanya tertutup",
   "dressUp": "Hias",
   "writeWishCta": "Tulis ucapan Natal saya",
   "inviteCta2": "Undang teman",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["id"] = {
   "peekThis": "Buka surat ini dengan jatah hari ini",
   "confirmShare": "Saya sudah membagikannya",
   "peekReset": "Diperbarui {when}",
-  "someone": "Seseorang"
+  "someone": "Seseorang",
+  "tryTree": "Pratinjau",
+  "starsLeft": "Kurang {pts} ★",
+  "endTrial": "Tutup pratinjau",
+  "starRule": "Ucapan pertama tiap teman memberi 1 ★, termasuk yang anonim. Ucapan sendiri atau berulang tidak dihitung."
 };

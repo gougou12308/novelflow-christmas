@@ -48,7 +48,18 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
         assert.ok(button.width >= panel.width*.78 && button.height >= 48);
         await list.locator('button').last().scrollIntoViewIfNeeded();
         assert.deepEqual(await done.boundingBox(), button);
+        await page.locator('[data-look="tree:3d-prism"]').click();
+        await page.getByText('预览 · 还差 20 ★ 解锁').waitFor();
+        assert.match(await page.locator('.ward-rule').innerText(),/每位好友首次留言/);
+        assert.match(await page.locator('.ward-caption').innerText(),/棱镜光树/);
+        assert.equal(await page.locator('.ward-tree img').getAttribute('src').then(s=>s.includes('preview-prism')),true);
         await page.locator('[data-looktab="topper"]').click();
+        await page.locator('[data-look="topper:mitten"]').click();
+        assert.match(await preview.locator('image').getAttribute('href'),/orn-mitten/);
+        await page.locator('.ward-back').click();
+        assert.match(await preview.locator('image').getAttribute('href'),/orn-star/);
+        assert.equal(await page.locator('.ward-progress').count(),0);
+        assert.match(await page.locator('.ward-caption').innerText(),/雪夜糖霜杉/);
         await page.locator('[data-look="topper:bell"]').click();
         await page.locator('[data-look="topper:bell"][aria-pressed="true"]').waitFor();
         await preview.locator('canvas[data-angle]').waitFor();
@@ -111,6 +122,13 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
       await page.getByText('2D 树型预览').waitFor();
       await page.waitForFunction(()=>document.querySelector('.tree-still')?.naturalWidth>0);
       assert.ok(await page.locator('.tree-still').isVisible());
+      await page.locator('[data-looktab="topper"]').click();
+      await page.locator('[data-look="topper:mitten"]').click();
+      const topper=page.locator('.ward-tree .tree-cap image');
+      assert.ok(await topper.isVisible());
+      assert.match(await topper.getAttribute('href'),/orn-mitten/);
+      await page.locator('.ward-done').click();
+      assert.match(await page.locator('#tree .tree-cap image').getAttribute('href'),/orn-mitten/);
     } finally {await page.close();}
   });
 });

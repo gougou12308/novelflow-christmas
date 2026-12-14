@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["es"] = {
   "slotRibbon": "Cintas",
   "slotScene": "Fondo",
   "dressTitle": "Decora tu árbol",
-  "dressDesc": "Mezclar y combinar partes libremente - todo está desbloqueado",
   "dressUp": "Decorar",
   "writeWishCta": "Escribir mi mensaje de Navidad",
   "inviteCta2": "Invitar a mis amigos",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["es"] = {
   "peekThis": "Usar mi turno de hoy en esta carta",
   "confirmShare": "Ya compartí mi árbol",
   "peekReset": "Se renueva el {when}",
-  "someone": "Alguien"
+  "someone": "Alguien",
+  "tryTree": "Vista previa",
+  "starsLeft": "Te faltan {pts} ★",
+  "endTrial": "Salir de la vista previa",
+  "starRule": "El primer mensaje de cada amigo suma 1 ★, aunque sea anónimo. Los tuyos y los repetidos no cuentan."
 };

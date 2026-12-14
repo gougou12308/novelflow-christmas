@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["ms"] = {
   "slotRibbon": "Reben",
   "slotScene": "Latar",
   "dressTitle": "Hias pokok anda",
-  "dressDesc": "Campurkan dan menyesuaikan bahagian-bahagian secara percuma - semuanya dibuka",
   "dressUp": "Hias",
   "writeWishCta": "Tulis ucapan Krismas saya",
   "inviteCta2": "Jemput rakan",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["ms"] = {
   "peekThis": "Gunakan peluang hari ini untuk surat ini",
   "confirmShare": "Saya sudah berkongsi",
   "peekReset": "Ditetapkan semula {when}",
-  "someone": "Seseorang"
+  "someone": "Seseorang",
+  "tryTree": "Pratonton",
+  "starsLeft": "Perlu {pts} ★ lagi",
+  "endTrial": "Tutup pratonton",
+  "starRule": "Ucapan pertama setiap rakan memberi 1 ★ walaupun tanpa nama. Ucapan sendiri atau berulang tidak dikira."
 };

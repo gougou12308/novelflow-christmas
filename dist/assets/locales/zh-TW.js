@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["zh-TW"] = {
   "slotRibbon": "綵帶",
   "slotScene": "場景",
   "dressTitle": "給聖誕樹換裝",
-  "dressDesc": "所有部位自由搭配，全部開放",
   "dressUp": "換裝",
   "writeWishCta": "寫下我的聖誕祝福",
   "inviteCta2": "邀請好友來留言",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["zh-TW"] = {
   "peekThis": "偷看這封（每天限 1 封）",
   "confirmShare": "我已分享",
   "peekReset": "下次重設 {when}",
-  "someone": "有人"
+  "someone": "有人",
+  "tryTree": "預覽",
+  "starsLeft": "還差 {pts} ★ 解鎖",
+  "endTrial": "退出預覽",
+  "starRule": "每位好友首次留言 +1 ★，匿名也算。自己寫和重複留言不加星。"
 };

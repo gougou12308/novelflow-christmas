@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["de"] = {
   "slotRibbon": "Bänder",
   "slotScene": "Hintergrund",
   "dressTitle": "Schmücke deinen Baum",
-  "dressDesc": "Mischung und Match-Parteien frei – alles ist unlocked",
   "dressUp": "Schmücken",
   "writeWishCta": "Meinen Weihnachtsgruß schreiben",
   "inviteCta2": "Freunde einladen",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["de"] = {
   "peekThis": "Heutige Chance für diesen Brief nutzen",
   "confirmShare": "Ich habe meinen Baum geteilt",
   "peekReset": "Zurückgesetzt am {when}",
-  "someone": "Jemand"
+  "someone": "Jemand",
+  "tryTree": "Vorschau",
+  "starsLeft": "Noch {pts} ★ zum Freischalten",
+  "endTrial": "Vorschau beenden",
+  "starRule": "Der erste Gruß jedes Freundes bringt 1 ★, auch anonym. Eigene oder weitere Grüße derselben Person zählen nicht."
 };

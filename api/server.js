@@ -37,7 +37,7 @@ const REVEAL_AT = Date.parse('2026-12-25T00:00:00Z');
 /* —— 业务常量（服务端权威）—— */
 const TIER_COST = {
   '2d-cozy': 0, '2d-snowy': 0, '3d-crystal': 3, '3d-aurora': 3, '3d-ruby': 8, '3d-golden': 8,
-  '3d-cosmos': 15, '3d-inverted': 15, '3d-puppy': 25, '3d-prism': 25,
+  '3d-cosmos': 15, '3d-inverted': 15, '3d-puppy': 20, '3d-prism': 20,
 };
 const ORNS = new Set([
   'orn-bauble', 'orn-bell', 'orn-candy', 'orn-gingerbread', 'orn-sock', 'orn-gift',

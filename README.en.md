@@ -32,8 +32,8 @@
 | Who | What they do |
 | --- | --- |
 | Tree owner | Pick a name and tree style. Send friends a link or a poster with a QR code. Return in the same browser, or recover the tree on a new device using the public tree code and the private recovery key from Settings. |
-| Friends | Visit the tree, choose an ornament and leave a signed or anonymous letter. A friend can write several letters. Their first letter adds one star to the tree. |
-| Tree owner | Unlock new tree styles at 0, 3, 8, 15 and 25 stars. Preview a style above the controls on a phone or beside them on a desktop. Browsers without WebGL use a still image. |
+| Friends | Visit the tree, choose an ornament and leave a signed or anonymous letter. Each friend’s first wish adds one star, even anonymously. Extra wishes, self-addressed letters and shares do not add stars. |
+| Tree owner | Unlock new tree styles at 0, 3, 8, 15 and 20 stars without spending them. Try any locked tree and its decorations for free. Leaving the preview or sharing restores your own tree. Browsers without WebGL use a still image. |
 | A wish arrives | A new ornament appears. The sender and message stay hidden. |
 | One daily peek | Share your tree once per UTC day, then choose one letter and tap **Peek**. Reread opened letters anytime. More shares earn no extra peeks. Unused peeks expire at 00:00 UTC. |
 | Christmas morning | On December 25, 2026 at 00:00 UTC, every remaining letter opens for its owner. Visitors never see private messages. Anonymous wishes stay anonymous. |

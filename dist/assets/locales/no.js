@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["no"] = {
   "slotRibbon": "Bånd",
   "slotScene": "Bakgrunn",
   "dressTitle": "Pynt treet ditt",
-  "dressDesc": "Mix og match deler fritt – alt er avsluttet",
   "dressUp": "Pynt",
   "writeWishCta": "Skriv min julehilsen",
   "inviteCta2": "Inviter venner",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["no"] = {
   "peekThis": "Bruk dagens sjanse på dette brevet",
   "confirmShare": "Jeg har delt treet mitt",
   "peekReset": "Nullstilles {when}",
-  "someone": "Noen"
+  "someone": "Noen",
+  "tryTree": "Forhåndsvisning",
+  "starsLeft": "Du mangler {pts} ★",
+  "endTrial": "Lukk forhåndsvisning",
+  "starRule": "Den første hilsenen fra hver venn gir 1 ★, også anonymt. Egne og gjentatte hilsener teller ikke."
 };

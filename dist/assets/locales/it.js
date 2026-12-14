@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["it"] = {
   "slotRibbon": "Nastri",
   "slotScene": "Sfondo",
   "dressTitle": "Decora il tuo albero",
-  "dressDesc": "Mescolare e corrispondere parti liberi – tutto è disattivato",
   "dressUp": "Decora",
   "writeWishCta": "Scrivi il mio augurio di Natale",
   "inviteCta2": "Invita gli amici",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["it"] = {
   "peekThis": "Usa la possibilità di oggi per questa lettera",
   "confirmShare": "Ho condiviso il mio albero",
   "peekReset": "Si rinnova il {when}",
-  "someone": "Qualcuno"
+  "someone": "Qualcuno",
+  "tryTree": "Anteprima",
+  "starsLeft": "Mancano {pts} ★",
+  "endTrial": "Chiudi anteprima",
+  "starRule": "Il primo augurio di ogni amico vale 1 ★, anche se anonimo. I tuoi auguri e quelli ripetuti non contano."
 };

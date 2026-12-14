@@ -225,4 +225,25 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     assert.equal((await owner('me')).state.uid,a.uid);
   });
 
+  await t.test('the first wish per friend unlocks each pair of trees at 3, 8, 15 and 20 stars',async()=>{
+    const levels=new Map([[3,['3d-crystal','3d-aurora']],[8,['3d-ruby','3d-golden']],
+      [15,['3d-cosmos','3d-inverted']],[20,['3d-puppy','3d-prism']]]);
+    for (const product of ['novelflow/','earnnovel/']){
+      setTime(revealAt + (product==='novelflow/'?2:3)*86400000);
+      const tree=guest();
+      const {state:{code}}=await tree(product+'session',{});
+      for(let n=1;n<=20;n++){
+        const pair=levels.get(n);
+        if(pair) for(const tier of pair) await tree(product+'profile',{tier},409);
+        const sender=guest();
+        const result=await sender(product+'wishes',{code,text:'Wish '+n,anon:n%2===0,from:'Friend'});
+        assert.equal(result.ownerStars,n);
+        if(pair) for(const tier of pair){
+          const {state}=await tree(product+'profile',{tier});
+          assert.equal(state.stars,n);
+          assert.equal(state.tier,tier);
+        }
+      }
+    }
+  });
 });

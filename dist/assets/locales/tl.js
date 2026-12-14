@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["tl"] = {
   "slotRibbon": "Mga laso",
   "slotScene": "Tanawin",
   "dressTitle": "Palamutian ang iyong puno",
-  "dressDesc": "Mix and match parts freely — ang lahat ay unlocked",
   "dressUp": "Palamutian",
   "writeWishCta": "Isulat ang pagbati ko sa Pasko",
   "inviteCta2": "Mag-imbita ng mga kaibigan",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["tl"] = {
   "peekThis": "Gamitin ang pagkakataon ko ngayon sa sulat na ito",
   "confirmShare": "Na-share ko na",
   "peekReset": "Mare-reset sa {when}",
-  "someone": "May isang tao"
+  "someone": "May isang tao",
+  "tryTree": "Silipin",
+  "starsLeft": "Kulang pa ng {pts} ★",
+  "endTrial": "Isara ang preview",
+  "starRule": "May 1 ★ sa unang bati ng bawat kaibigan, kahit walang pangalan. Hindi kasama ang sarili mong bati o mga ulit."
 };

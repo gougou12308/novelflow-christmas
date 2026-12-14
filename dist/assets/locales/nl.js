@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["nl"] = {
   "slotRibbon": "Linten",
   "slotScene": "Achtergrond",
   "dressTitle": "Versier je boom",
-  "dressDesc": "Mix en match delen vrij – alles is ontgrendeld",
   "dressUp": "Versieren",
   "writeWishCta": "Mijn kerstwens schrijven",
   "inviteCta2": "Vrienden uitnodigen",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["nl"] = {
   "peekThis": "Gebruik mijn kans van vandaag voor deze brief",
   "confirmShare": "Ik heb mijn boom gedeeld",
   "peekReset": "Nieuwe kans op {when}",
-  "someone": "Iemand"
+  "someone": "Iemand",
+  "tryTree": "Voorbeeld",
+  "starsLeft": "Nog {pts} ★ nodig",
+  "endTrial": "Voorbeeld sluiten",
+  "starRule": "De eerste wens van elke vriend levert 1 ★ op, ook anoniem. Eigen en herhaalde wensen tellen niet mee."
 };

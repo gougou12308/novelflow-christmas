@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["ko"] = {
   "slotRibbon": "리본",
   "slotScene": "배경",
   "dressTitle": "트리 꾸미기",
-  "dressDesc": "혼합 및 조합 부품 무료 - 모든 것이 열려 있습니다",
   "dressUp": "꾸미기",
   "writeWishCta": "내 크리스마스 메시지 쓰기",
   "inviteCta2": "친구 초대",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["ko"] = {
   "peekThis": "오늘의 기회로 이 편지 열기",
   "confirmShare": "공유했어요",
   "peekReset": "초기화 {when}",
-  "someone": "누군가"
+  "someone": "누군가",
+  "tryTree": "미리 보기",
+  "starsLeft": "해제까지 {pts} ★",
+  "endTrial": "미리 보기 종료",
+  "starRule": "친구마다 첫 축하 메시지에 1 ★을 받아요. 익명도 포함되며 내가 쓴 글과 같은 친구의 추가 메시지는 제외돼요."
 };

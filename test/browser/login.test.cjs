@@ -124,6 +124,20 @@ test('welfare trees and guest account sign-in through both product pages', async
         assert.equal(await device.locator('html').getAttribute('lang'),'pt-BR');
         assert.notEqual(guest.code,owner.code);
         assert.equal(owner.profileSet,true);
+        const changes=[];
+        const watch=req=>{if(req.url().endsWith('/profile'))changes.push(req.method());};
+        device.on('request',watch);
+        await act(device,'dress').first().click();
+        for(const [style,need] of [['crystal',3],['ruby',8],['cosmos',15],['puppy',20]]){
+          await device.locator('[data-look="tree:3d-'+style+'"]').click();
+          assert.ok((await device.locator('.ward-progress').innerText()).includes(String(need)));
+        }
+        await device.locator('.ward-done[data-act="share"]').click();
+        await act(device,'copyLink').waitFor();
+        assert.match(await device.locator('#tree > img').getAttribute('src'),/preview-snowy/);
+        await device.locator('.x-sheet .x-x').click();
+        device.off('request',watch);
+        assert.deepEqual(changes,[]);
         await act(device,'writeWish').waitFor();
         assert.equal(new URL(device.url()).searchParams.has('cid'),false);
         assert.equal((await open(tab,pageUrl)).code,guest.code);

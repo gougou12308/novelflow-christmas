@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["th"] = {
   "slotRibbon": "ริบบิ้น",
   "slotScene": "ฉาก",
   "dressTitle": "ตกแต่งต้นไม้ของคุณ",
-  "dressDesc": "ผสมและผสมชิ้นส่วนฟรี - ทุกอย่างเปิดเผย",
   "dressUp": "ตกแต่ง",
   "writeWishCta": "เขียนคำอวยพรคริสต์มาส",
   "inviteCta2": "ชวนเพื่อน",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["th"] = {
   "peekThis": "ใช้สิทธิ์วันนี้เปิดฉบับนี้",
   "confirmShare": "แชร์แล้ว",
   "peekReset": "รีเซ็ต {when}",
-  "someone": "ใครบางคน"
+  "someone": "ใครบางคน",
+  "tryTree": "ลองดู",
+  "starsLeft": "อีก {pts} ★ เพื่อปลดล็อก",
+  "endTrial": "ปิดตัวอย่าง",
+  "starRule": "คำอวยพรแรกจากเพื่อนแต่ละคนให้ 1 ★ แม้ไม่ระบุชื่อ ไม่นับข้อความซ้ำหรือที่เขียนให้ตัวเอง"
 };

@@ -214,3 +214,28 @@
   }
   .home-actions { align-self: center; padding-bottom: 6px; }
 }
+
+/* Keep the topper aligned with the contained tree image on non-WebGL screens. */
+.x-preview, .tier-tree { position:relative; }
+.tier-tree { display:block; aspect-ratio:2/3; margin-bottom:4px; }
+.x-tier .tier-tree img { height:100%; margin:0; }
+.tree-cap { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.tree-still[hidden] + .tree-cap { display:none; }
+.ward-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 10px; }
+.ward-balance {
+  display:inline-block; padding:5px 12px; margin:0; color:var(--pine); border-radius:20px;
+  background:color-mix(in srgb,var(--pine) 10%,transparent); font-size:14px; font-weight:700;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.ward-rule { grid-column:1/-1; color:var(--muted); font-size:13px; line-height:1.45; margin:0; }
+.ward-option[data-locked="true"] small { color:var(--pine); font-weight:600; }
+.ward-caption .ward-progress { color:#f7db99; font-weight:600; font-size:14px; }
+.ward-foot { display:flex; gap:10px; }
+.ward-back { flex:0 1 45%; border:1px solid var(--pine); color:var(--pine); border-radius:12px; font-size:14px; font-weight:600; }
+.ward-back + .ward-done { flex:1 1 55%; }
+.ward-done,.ward-back { padding:5px 9px; line-height:1.25; overflow-wrap:anywhere; }
+@media (max-height:650px), (max-width:400px) {
+  .ward-rule { font-size:12px; line-height:1.3; }
+  .ward-head { gap:3px 8px; }
+  .ward-caption .ward-progress { font-size:12px; }
+}

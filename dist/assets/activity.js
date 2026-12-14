@@ -26,15 +26,15 @@ const TIERS = [
   { id:'3d-golden', lv:6, level:3, style:'golden', dim:'3D', cost:8, img:'assets/gen/any-tree-gold.webp', bg:'#0D0604', top:['#0D0604',.9,.45], nav:'#1A0D07', navBorder:'rgba(255,196,93,.35)', accent:'#FFE2A0', accentBorder:'rgba(255,196,93,.45)', diamond:'#FFC45D', sp1:'rgba(255,226,160,.38)', sp2:'rgba(203,116,37,.22)', card:'rgba(36,19,10,.9)' },
   { id:'3d-cosmos', lv:7, level:4, style:'cosmos', dim:'3D', cost:15, img:'assets/gen/dmt-tree-ice.webp', bg:'#0B0817', top:['#0B0817',.9,.45], nav:'#161029', navBorder:'rgba(245,127,255,.30)', accent:'#F8DBFF', accentBorder:'rgba(216,180,254,.40)', diamond:'#F8DBFF', sp1:'rgba(248,219,255,.35)', sp2:'rgba(155,96,197,.22)', card:'rgba(31,21,56,.9)' },
   { id:'3d-inverted', lv:8, level:4, style:'inverted', dim:'3D', cost:15, img:'assets/gen/dmt-tree-forest.webp', bg:'#071426', top:['#071426',.9,.45], nav:'#0D1E36', navBorder:'rgba(240,188,134,.30)', accent:'#FFE6B9', accentBorder:'rgba(240,188,134,.40)', diamond:'#FFE6B9', sp1:'rgba(255,230,185,.34)', sp2:'rgba(87,118,174,.22)', card:'rgba(19,41,71,.9)' },
-  { id:'3d-puppy', lv:9, level:5, style:'puppy', dim:'3D', cost:25, img:'assets/gen/tree-gold-trim.webp', bg:'#180F1E', top:['#180F1E',.9,.45], nav:'#25172D', navBorder:'rgba(245,190,215,.30)', accent:'#FFDFD6', accentBorder:'rgba(245,190,215,.40)', diamond:'#FFBBC4', sp1:'rgba(255,223,214,.35)', sp2:'rgba(182,93,148,.22)', card:'rgba(49,30,59,.9)' },
-  { id:'3d-prism', lv:10, level:5, style:'prism', dim:'3D', cost:25, img:'assets/gen/any-tree-natural.webp', bg:'#040B14', top:['#040B14',.9,.45], nav:'#071622', navBorder:'rgba(131,197,200,.35)', accent:'#C2FCF0', accentBorder:'rgba(118,219,251,.45)', diamond:'#C2FCF0', sp1:'rgba(194,252,240,.36)', sp2:'rgba(197,162,255,.22)', card:'rgba(11,34,48,.9)' },
+  { id:'3d-puppy', lv:9, level:5, style:'puppy', dim:'3D', cost:20, img:'assets/gen/tree-gold-trim.webp', bg:'#180F1E', top:['#180F1E',.9,.45], nav:'#25172D', navBorder:'rgba(245,190,215,.30)', accent:'#FFDFD6', accentBorder:'rgba(245,190,215,.40)', diamond:'#FFBBC4', sp1:'rgba(255,223,214,.35)', sp2:'rgba(182,93,148,.22)', card:'rgba(49,30,59,.9)' },
+  { id:'3d-prism', lv:10, level:5, style:'prism', dim:'3D', cost:20, img:'assets/gen/any-tree-natural.webp', bg:'#040B14', top:['#040B14',.9,.45], nav:'#071622', navBorder:'rgba(131,197,200,.35)', accent:'#C2FCF0', accentBorder:'rgba(118,219,251,.45)', diamond:'#C2FCF0', sp1:'rgba(194,252,240,.36)', sp2:'rgba(197,162,255,.22)', card:'rgba(11,34,48,.9)' },
 ];
 const LEVELS = [
   { lv:1, need:0 },
   { lv:2, need:3 },
   { lv:3, need:8 },
   { lv:4, need:15 },
-  { lv:5, need:25 },
+  { lv:5, need:20 },
 ];
 const levelOf = id => LEVELS.find(l => l.lv === ((TIERS.find(x => x.id === id) || {}).level || 1)) || LEVELS[0];
 const SOCIAL = [
@@ -129,7 +129,7 @@ const localKey = () => welfareTree ? KEY + '.' + welfareTree : KEY;
 function load(){ try { const o = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(localKey())||'{}')); delete o.viewing; return o; } catch(e){ return Object.assign({}, DEFAULTS); } }
 function save(){
   try {
-    const snapshot = DEMO ? S : {
+    const snapshot = DEMO ? {...S, modal:null} : {
       lang:S.lang, danmaku:S.danmaku, meta:S.meta, lookTab:S.lookTab, wishTab:S.wishTab, rankTab:S.rankTab,
       code:S.code, wishes:S.wishes.map(({id,x,y,read,isNew})=>({id,x,y,read,isNew}))
     };
@@ -139,6 +139,8 @@ function save(){
 let S = load();
 S.lang = localization.resolve(Q, navigator.languages);
 S.modal = null; S.music = false;
+// Local HTML cannot load cross-origin file textures into WebGL.
+if (location.protocol === 'file:') S.force2d = true;
 if (DEMO) {
 if (Q.get('view') === 'visitor') S.visitor = true;
 if (Q.get('tab')) S.tab = Q.get('tab');
@@ -206,7 +208,10 @@ const ICON = {
 
 const level = () => { let l = 1; LEVELS.forEach(x => { if (S.points >= x.need) l = x.lv; }); return l; };
 const lookOpt = (slot, id) => (LOOKS[slot] && LOOKS[slot].opts.find(o => o.id === id)) || null;
-const viewLook = () => (S.viewing && S.viewing.look) ? Object.assign({ topper:'star', lights:null, gifts:null, ribbon:'none', scene:null }, S.viewing.look) : S.look;
+// A try-on belongs to this open wardrobe only, never to a saved profile.
+const trying = () => dressing() ? S.modal.trial : null;
+const viewLook = () => trying()?.look || savedLook();
+const savedLook = () => S.viewing ? {...LOOK0,...S.viewing.look} : S.look;
 const lookEngine = () => {
   const L = viewLook();
   const tp = lookOpt('topper', L.topper) || LOOKS.topper.opts[0];
@@ -217,7 +222,7 @@ const lookEngine = () => {
   return { topper: tp.asset, lights, gifts, ribbon };
 };
 const sceneTh = () => { const th = TIERS.find(x => x.id === viewTree().tier) || tier(), sc = viewLook().scene && lookOpt('scene', viewLook().scene); return sc ? Object.assign({}, th, { bg: sc.bg, top: sc.top, nav: sc.nav, navBorder: sc.navBorder, accent: sc.accent, sp1: sc.sp1, sp2: sc.sp2, card: sc.card, diamond: sc.diamond }) : th; };
-const viewTree = () => S.viewing ? S.viewing : { name: S.name, tier: S.tier, wishes: S.wishes, points: S.points };
+const viewTree = () => S.viewing ? S.viewing : { name: S.name, tier: trying()?.tier || S.tier, wishes: S.wishes, points: S.points };
 const canRotate = () => levelOf(viewTree().tier).lv >= ROTATE_MIN_LEVEL;
 
 /* ================= 服务端同步（可选）：线上走 /api；无后端时回退 localStorage ================= */
@@ -264,7 +269,18 @@ async function saveLook(slot, id) {
   const selected = slot === 'tree' ? TIERS.find(x => x.id === id) : lookOpt(slot, id);
   if (!selected) return;
   const cost = slot === 'tree' ? selected.cost : LEVELS[(selected.lv || 1) - 1].need;
-  if (cost > S.points) return toast(t('lockedNeed', {pts: cost}));
+  if (!dressing()) return;
+  if (slot === 'tree') {
+    if (cost > S.points) {
+      S.modal.trial = {tier:id, look:{...viewLook()}};
+      render(); return;
+    }
+    delete S.modal.trial;
+    if (S.tier === id) { render(); return; }
+  } else if (trying()) {
+    trying().look[slot] = id === 'auto' ? null : id;
+    render(); return;
+  }
   const profile = {tier: S.tier, look: {...S.look}};
   if (slot === 'tree') profile.tier = id;
   else profile.look[slot] = id === 'auto' ? null : id;
@@ -683,7 +699,12 @@ async function nativeShare(withPoster){
 }
 
 // Pre-rendered from each 3D style. Cards and posters can be displayed before WebGL loads.
-const treePreview = th => 'assets/gen/preview-' + th.style + '.webp';
+const treePreview = th => 'assets/gen/preview-' + th.style + '.webp?v=bare1';
+const topperUrl = () => 'assets/gen/' + lookEngine().topper + '.webp';
+// Same projection as the 360 × 400 tree bases (zoom 1.1).
+function treeImage(th, still=false, alt=''){
+  return `<img class="${still?'tree-still':'tree-base'}" src="${treePreview(th)}" alt="${esc(alt)}"><svg class="tree-cap" aria-hidden="true" viewBox="0 0 360 400"><image href="${topperUrl()}" x="154" y="26" width="52" height="52"/></svg>`;
+}
 const dressing = () => S.modal?.type === 'dress' || S.modal?.type === 'customize';
 
 /* ================= 真 3D 树（three.js，懒加载；WebGL 不可用自动回退 2D 图） ================= */
@@ -693,7 +714,7 @@ function load3D(){
   if (t3Loading) return t3Loading;
   t3Loading = new Promise((res, rej) => {
     const add = (src, cb) => { const el = document.createElement('script'); el.src = src; el.onload = cb; el.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(el); };
-    add('assets/vendor/three.min.js', () => add('assets/tree3d.js?v=4195c27575', res));
+    add('assets/vendor/three.min.js', () => add('assets/tree3d.js?v=2a00b7c05c', res));
   });
   return t3Loading;
 }
@@ -741,7 +762,7 @@ function render(){
   const mailScroll = mailbox?.dataset.mailbox === S.wishTab ? mailbox.scrollTop : 0;
   const previousStudio = root.querySelector('.wardrobe');
   if (dressing()) {
-    const sameTab = previousStudio?.dataset.wardSlot === S.lookTab;
+    const sameTab = previousStudio?.dataset.wardSlot === (S.lookTab || 'tree');
     const scrollTop = sameTab ? previousStudio.querySelector('.ward-list').scrollTop : 0;
     const scrollLeft = previousStudio?.querySelector('.ward-tabs').scrollLeft || 0;
     const previousFocus = document.activeElement?.dataset;
@@ -808,7 +829,7 @@ function myTab(th, owner){
       <div class="home-scene relative z-20 h-full w-full">
         <div class="x-stage">
           <div class="x-tree ${is3D?'x-tree--3d':''}" id="tree">
-            ${is3D ? `<img class="tree-still" src="${treePreview(th)}" alt=""><div id="tree3dSlot" class="absolute inset-0"></div>` : `<img src="${treePreview(th)}" alt="">`}
+            ${is3D ? `${treeImage(th,true)}<div id="tree3dSlot" class="absolute inset-0"></div>` : treeImage(th)}
             ${v.wishes.map(w=> is3D
               ? `<button type="button" class="x-orn x-orn--3d" data-wish="${w.id}" style="left:0;top:0;opacity:0"><img src="assets/gen/${w.orn}.webp" alt="">${showTags?`<span class="tag">${esc(senderName(w.from))}</span>`:''}</button>`
               : `<button type="button" class="x-orn ${w.isNew?'is-new':''}" data-wish="${w.id}" style="left:${w.x}%;top:${w.y}%"><img src="assets/gen/${w.orn}.webp" alt="">${showTags?`<span class="tag">${esc(senderName(w.from))}</span>`:''}</button>`).join('')}
@@ -927,31 +948,38 @@ function languageSelect(){
 function senderName(name){ if (!name) return t('someone'); return name === 'Secret Santa' ? t('secretSanta') : treeName(name); }
 function treeName(name){ return name === 'My Tree' ? t('defaultTree') : name; }
 function wardrobeOption(slot, id, label, art, selected, locked, stars) {
-  const status = selected ? t('inUseTag') : locked ? t('lockedNeed',{pts:stars}) : t('unlockedTag');
-  return `<button type="button" class="ward-option ${selected?'is-on':''}" data-look="${slot}:${id}" aria-pressed="${selected}">
+  const preview = selected && !!trying();
+  const status = locked ? t('tryTree')+' · '+stars+' ★' : preview ? t('tryTree') : selected ? t('inUseTag') : t('unlockedTag');
+  return `<button type="button" class="ward-option ${selected?'is-on':''}" data-look="${slot}:${id}" data-locked="${locked}" aria-pressed="${selected}">
     <span class="ward-art">${art}</span>
-    ${selected?'<span class="ward-check" aria-hidden="true">✓</span>':''}
+    ${selected && !preview?'<span class="ward-check" aria-hidden="true">✓</span>':''}
     <span class="ward-label"><strong>${esc(label)}</strong><small>${status}</small></span>
   </button>`;
 }
 
 function wardrobeScreen(th, tabs, tab, grid) {
-  const tree = tier(), name = t('tree.'+tree.id);
+  const tree = TIERS.find(x=>x.id===viewTree().tier) || tier(), name = t('tree.'+tree.id);
+  const preview = trying();
   return `<main class="wardrobe" data-ward-slot="${tab}" style="--night:${th.bg};--glimmer:${th.sp2}">
     <section class="ward-preview" aria-label="${esc(name)}">
       <div class="ward-brand">${ICON.brand}<span>${BRAND.name}</span></div>
       <div class="ward-tree">
-        <img class="tree-still" src="${treePreview(tree)}" alt="${esc(name)}">
+        ${treeImage(tree,true,name)}
         ${S.force2d ? '' : '<div id="tree3dSlot"></div>'}
       </div>
-      <div class="ward-caption"><strong>${esc(name)}</strong>${S.force2d ? `<small>${t('preview2d')}</small>` : ''}</div>
+      <div class="ward-caption" aria-live="polite"><strong>${esc(name)}</strong>${preview?`<small class="ward-progress">${t('tryTree')} · ${t('starsLeft',{pts:tree.cost-S.points})}</small>`:''}${S.force2d && !preview ? `<small>${t('preview2d')}</small>` : ''}</div>
     </section>
     <section class="ward-panel" aria-labelledby="ward-title">
-      <header class="ward-head"><div><h1 id="ward-title">${t('dressTitle')}</h1><p class="ward-balance">${t('currentStars',{pts:S.points})}</p></div>
+      <header class="ward-head">
+        <h1 id="ward-title">${t('dressTitle')}</h1>
+        <span class="ward-balance" aria-label="${esc(t('currentStars',{pts:S.points}))}">★ ${S.points}</span>
+        <p class="ward-rule">${t('starRule')}</p>
       </header>
       <nav class="ward-tabs" aria-label="${t('dressUp')}">${tabs.map(([id,label])=>`<button type="button" class="ward-tab" data-looktab="${id}" aria-pressed="${tab===id}">${label}</button>`).join('')}</nav>
       <div class="ward-list" role="region" aria-label="${tabs.find(([id])=>id===tab)[1]}" tabindex="0">${grid}</div>
-      <footer class="ward-foot"><button type="button" class="ward-done" data-act="close">${t('finishDecorating')}</button></footer>
+      <footer class="ward-foot">${preview ? `<button type="button" class="ward-back" data-act="endTrial">${t('endTrial')}</button>
+        <button type="button" class="ward-done" data-act="share">${t('shareFriends')}</button>`
+        : `<button type="button" class="ward-done" data-act="close">${t('finishDecorating')}</button>`}</footer>
     </section>
   </main>`;
 }
@@ -966,7 +994,7 @@ function modal(){
       <div class="x-sticky"><button class="x-btn" data-act="savePoster" disabled>⬇ ${t('savePosterBtn')}</button>${navigator.share && navigator.canShare ? `<button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="sharePoster" disabled>${t('shareActionBtn')}</button>` : ''}<button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="backShare">← ${t('backToShareBtn')}</button></div>`);
     return sheet('', '', `
       <div class="flex flex-col items-center pt-1">
-        <div class="x-preview"><img src="${treePreview(th)}" alt=""></div>
+        <div class="x-preview">${treeImage(th)}</div>
         <h2 class="mt-2.5 max-w-full truncate px-2 text-center text-xl font-bold tracking-tight text-white">${esc(shareTitle())}</h2>
         <p class="mt-1.5 text-center text-xs leading-snug text-white/65">${t('treeReadyGuide')}</p>
         <div class="mt-4 flex h-11 w-full items-center gap-2.5 rounded-xl border border-white/15 bg-black/35 px-3.5"><span class="text-white/60">🔗</span><span class="min-w-0 flex-1 truncate text-[13px] text-white/90">${esc(bare)}</span></div>
@@ -1035,11 +1063,11 @@ function modal(){
     if (tab === 'tree') {
       grid = LEVELS.map(l => {
         const cards = TIERS.filter(x=>x.level===l.lv).map(x => wardrobeOption('tree', x.id, t('tree.'+x.id),
-          `<img src="${treePreview(x)}" alt="" decoding="async">`, x.id===S.tier, x.cost>S.points, x.cost)).join('');
+          treeImage(x), x.id===viewTree().tier, x.cost>S.points, x.cost)).join('');
         return `<section><div class="ward-group"><h2>${t('level.'+l.lv)}</h2><span>${l.need} ★</span></div><div class="ward-trees">${cards}</div></section>`;
       }).join('');
     } else {
-      const slot = LOOKS[tab], cur = S.look[tab], t0 = tier(), st = (window.Tree3D && window.Tree3D.STYLES && window.Tree3D.STYLES[t0.style]) || {};
+      const slot = LOOKS[tab], cur = viewLook()[tab], t0 = th, st = (window.Tree3D && window.Tree3D.STYLES && window.Tree3D.STYLES[t0.style]) || {};
       const prev = o => o.id === 'auto'
         ? (tab === 'lights' ? `<span class="x-sw" style="background:${st.light || '#ffd98a'}"></span>`
           : tab === 'gifts' ? `<span class="x-sw x-sw--4">${(st.paper || ['#ffffff','#cccccc','#999999','#eeeeee']).map(c=>`<i style="background:${c}"></i>`).join('')}</span>`
@@ -1081,7 +1109,7 @@ function modal(){
     return sheet(t('howToPlayTitle'), '', `<div class="grid gap-2">${[1,2,3].map(n=>`<div class="x-card flex items-center gap-3"><span class="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-[#1F1507]" style="background:linear-gradient(135deg,#FFF6D6,#F2C66D,#C78A28)">${n}</span><span class="text-sm">${t('step'+n)}</span></div>`).join('')}</div><div class="x-sticky"><button class="x-btn" data-act="create">${t('createTreeBtn')}</button></div>`);
   }
   if (m.type === 'create'){
-    return sheet(t(S.profileSet?'editTree':'createTreeBtn'), S.profileSet?'':t('guestIntro'), `<label class="x-lab" for="newName">${t('nickname')}</label><input class="x-in" id="newName" maxlength="24" placeholder="${esc(t('nickname'))}" value="${S.name === 'My Tree' ? '' : esc(S.name)}"><span class="x-lab">${t('customizeTitle')}</span><div class="x-tiers">${TIERS.filter(x=>x.cost<=S.points).map(x=>`<button type="button" class="x-tier ${x.id===pick.tier?'is-on':''}" aria-pressed="${x.id===pick.tier}" data-tier="${x.id}"><span class="lv">★ ${x.lv}</span><img src="${treePreview(x)}" alt=""><span class="block truncate">${t('tree.'+x.id)}</span></button>`).join('')}</div>${Net.on && !S.profileSet ? `<button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="recover">${t('haveTree')}</button>` : ''}<div class="x-sticky"><button class="x-btn" data-act="saveCreate">${t(S.profileSet?'saveTreeChanges':'createTreeBtn')}</button></div>`);
+    return sheet(t(S.profileSet?'editTree':'createTreeBtn'), S.profileSet?'':t('guestIntro'), `<label class="x-lab" for="newName">${t('nickname')}</label><input class="x-in" id="newName" maxlength="24" placeholder="${esc(t('nickname'))}" value="${S.name === 'My Tree' ? '' : esc(S.name)}"><span class="x-lab">${t('customizeTitle')}</span><div class="x-tiers">${TIERS.filter(x=>x.cost<=S.points).map(x=>`<button type="button" class="x-tier ${x.id===pick.tier?'is-on':''}" aria-pressed="${x.id===pick.tier}" data-tier="${x.id}"><span class="lv">★ ${x.cost}</span><span class="tier-tree">${treeImage(x)}</span><span class="block truncate">${t('tree.'+x.id)}</span></button>`).join('')}</div>${Net.on && !S.profileSet ? `<button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="recover">${t('haveTree')}</button>` : ''}<div class="x-sticky"><button class="x-btn" data-act="saveCreate">${t(S.profileSet?'saveTreeChanges':'createTreeBtn')}</button></div>`);
   }
   return '';
 }
@@ -1185,6 +1213,7 @@ function act(a, el){
   else if (a === 'peekTree') { S.viewing = null; S.tab = 'my'; render(); }
   else if (a === 'create') { pick.tier = S.tier; S.modal = { type:'create' }; render(); }
   else if (a === 'saveCreate') saveCreatedTree(el);
+  else if (a === 'endTrial') { delete S.modal.trial; render(); }
   else if (a === 'close') {
     S.modal = null; S.posterView = false; render();
     if (Net.on && !S.revealed && (untilChristmas() <= 0 || S.peek?.day!==utcDay())) netPoll();
@@ -1212,7 +1241,12 @@ function drawPoster(){
   const c = $('#poster'); if(!c) return; const x = c.getContext('2d'); const th = tier();
   const g = x.createLinearGradient(0,0,0,960); g.addColorStop(0, th.bg); g.addColorStop(1,'#020604'); x.fillStyle=g; x.fillRect(0,0,720,960);
   const beam = x.createRadialGradient(360,-40,10,360,300,520); beam.addColorStop(0, th.sp1); beam.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=beam; x.fillRect(0,0,720,960);
-  const img = new Image(); img.onload = () => { const h=600, w=h*img.width/img.height; x.drawImage(img, 360-w/2, 150, w, h);
+  const img = new Image(), cap = new Image();
+  img.src = treePreview(th); cap.src = topperUrl();
+  Promise.all([img.decode(),cap.decode()]).then(() => {
+    const h=600, w=h*img.width/img.height;
+    x.drawImage(img, 360-w/2, 150, w, h);
+    x.drawImage(cap, 321, 189, 78, 78);
     x.textAlign='center'; x.fillStyle=th.accent; x.font='700 46px "Cormorant Garamond", Georgia, serif'; x.fillText(treeTitle(S.name, true), 360, 820, 670);
     x.fillStyle='rgba(255,255,255,.85)'; x.font='500 22px system-ui, sans-serif'; x.fillText(t('scanWish'), 360, 862, 660);
     x.fillStyle='rgba(255,255,255,.6)'; x.font='500 18px system-ui, sans-serif'; x.fillText(t('treeCode')+' '+fmtCode(S.code), 360, 900, 660);
@@ -1228,9 +1262,7 @@ function drawPoster(){
       }
       if (c.isConnected) $$('[data-act="savePoster"], [data-act="sharePoster"]').forEach(b => b.disabled=false);
     } catch (_) { if (c.isConnected) toast(t('posterFailed')); }
-  };
-  img.onerror = () => { if (c.isConnected) toast(t('posterFailed')); };
-  img.src = treePreview(th);
+  }).catch(() => { if (c.isConnected) toast(t('posterFailed')); });
 }
 let bells, bellLoop;
 async function toggleMusic() {

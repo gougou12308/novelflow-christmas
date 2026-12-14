@@ -216,16 +216,21 @@
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.frustumCulled = false;
       t.add(mesh);
 
-      /* 树顶（可换）：发光球 + 挂件贴图 + 光晕 */
-      var orb = new THREE.Mesh(new THREE.SphereGeometry(.13, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-      orb.position.set(0, 4.86, 0); t.add(orb);
-      var star = new THREE.Sprite(new THREE.SpriteMaterial({ map: loader.load('assets/gen/' + (curLook.topper || 'orn-star') + '.webp'), transparent: true, depthWrite: false }));
-      star.position.set(0, 4.92, 0); star.scale.set(.72, .72, 1); star.userData.ownTex = true; t.add(star);
+      // One topper layer, in front of the twinkles. Static previews add it separately.
+      if (curLook.topper !== null) {
+        var star = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: loader.load('assets/gen/' + (curLook.topper || 'orn-star') + '.webp'),
+          transparent: true, depthTest: false, depthWrite: false
+        }));
+        star.renderOrder = 10;
+        star.position.set(0, 4.86, 0); star.scale.set(.74, .74, 1);
+        star.userData.ownTex = true; t.add(star);
+      }
 
       /* 星芒粒子：贴着树表 + 少量飘在外圈 */
       var NS = Math.round((style.particles || 280) * eco), sPos = new Float32Array(NS * 3), sPh = new Float32Array(NS), sSz = new Float32Array(NS);
       for (k = 0; k < NS; k++) {
-        var far = rand() < .22, yy = Y0 - .2 + rand() * (SPAN + .7), rr = radius(Math.min(yy, Y0 + SPAN)) * (far ? 1.25 + rand() * .75 : .72 + rand() * .5), aa = rand() * TAU;
+        var far = rand() < .22, yy = Y0 - .2 + rand() * (SPAN + .18), rr = radius(Math.min(yy, Y0 + SPAN)) * (far ? 1.25 + rand() * .75 : .72 + rand() * .5), aa = rand() * TAU;
         sPos[k * 3] = Math.cos(aa) * rr; sPos[k * 3 + 1] = yy; sPos[k * 3 + 2] = Math.sin(aa) * rr;
         sPh[k] = rand(); sSz[k] = (far ? .16 : .1) + rand() * rand() * .42;
       }

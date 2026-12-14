@@ -116,7 +116,6 @@ window.christmasLocale.catalogs["en"] = {
   "slotRibbon": "Ribbon",
   "slotScene": "Scene",
   "dressTitle": "Dress Up Your Tree",
-  "dressDesc": "Mix and match parts freely — everything is unlocked",
   "dressUp": "Dress Up",
   "writeWishCta": "Write My Christmas Wish",
   "inviteCta2": "Invite Friends to Leave a Wish",
@@ -255,5 +254,9 @@ window.christmasLocale.catalogs["en"] = {
   "peekThis": "Use today’s peek on this letter",
   "confirmShare": "I’ve shared my tree",
   "peekReset": "Resets {when}",
-  "someone": "Someone"
+  "someone": "Someone",
+  "tryTree": "Preview",
+  "starsLeft": "{pts} ★ to unlock",
+  "endTrial": "Exit preview",
+  "starRule": "Each friend’s first wish adds 1 ★, even anonymously. Your own wishes and repeats don’t count."
 };
