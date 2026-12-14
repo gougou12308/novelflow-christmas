@@ -72,8 +72,8 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     const {state:c} = await outsider('session',{});
     const initial = (await owner('ranking')).rows;
     assert.deepEqual(initial, [
-      {name:'Holly', wishes:2, me:true},
-      {name:'Robin', wishes:0, me:false}
+      {name:'Holly', tier:'2d-cozy', wishes:2, me:true},
+      {name:'Robin', tier:'2d-snowy', wishes:0, me:false}
     ]);
     assert.ok((await guest()('ranking')).rows.every(row=>row.me===false));
     await outsider('profile',{name:'Outside'});
@@ -82,9 +82,9 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
       assert.equal(own.first,false);
       assert.equal(own.ownerStars,0);
     }
-    assert.deepEqual((await owner('ranking?limit=1.7')).rows,[{name:'Outside',wishes:3,me:false}]);
+    assert.deepEqual((await owner('ranking?limit=1.7')).rows,[{name:'Outside',tier:'2d-snowy',wishes:3,me:false}]);
     assert.deepEqual((await owner('ranking?scope=circle')).rows,initial);
-    assert.deepEqual((await outsider('ranking?scope=circle')).rows,[{name:'Outside',wishes:3,me:true}]);
+    assert.deepEqual((await outsider('ranking?scope=circle')).rows,[{name:'Outside',tier:'2d-snowy',wishes:3,me:true}]);
     const anonymous = guest();
     await anonymous('session',{});
     await anonymous('profile',{name:'Anonymous guest'});
@@ -108,7 +108,7 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     await en('earnnovel/recover',{code:a.code,recoveryKey},403);
     await en('earnnovel/friend-code',{friendCode:'00xY2'},404);
     await en('earnnovel/claim',{level:1},410);
-    assert.deepEqual((await en('earnnovel/ranking')).rows,[{name:'Earn tree',wishes:0,me:true}]);
+    assert.deepEqual((await en('earnnovel/ranking')).rows,[{name:'Earn tree',tier:'2d-snowy',wishes:0,me:true}]);
     assert.ok(!(await owner('ranking')).rows.some(r=>r.name==='Earn tree'));
     await owner('novelflow/friend-code',{friendCode:''});
     assert.equal((await friend('tree/'+a.code)).tree.friendCode,'');
@@ -188,7 +188,7 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     assert.deepEqual(final.wishes.map(w=>w.text),['New arrival','One more wish',wish.text]);
     assert.equal(final.wishes[0].from,'Snow');
     await ornamentsOnly();
-    assert.ok((await friend('ranking')).rows.every(r=>Object.keys(r).sort().join(',')==='me,name,wishes'));
+    assert.ok((await friend('ranking')).rows.every(r=>Object.keys(r).sort().join(',')==='me,name,tier,wishes'));
     setTime(revealAt-1);
   });
   assert.ok((await visitor()).wishes.every(w=>!w.text));

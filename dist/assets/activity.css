@@ -70,7 +70,7 @@ textarea.x-in{height:auto;min-height:84px;padding:10px 12px;line-height:1.5;resi
 .x-wish img{width:36px;height:36px;object-fit:contain;flex:none}
 .x-wish small{display:block;font-size:11px;color:rgba(255,255,255,.62)}
 [data-mailbox] .x-sticky { bottom: 0; margin: 0; padding-inline: 0; background: transparent; }
-.x-rank{display:flex;align-items:center;gap:10px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);padding:10px 12px;width:100%;text-align:start;color:#fff}
+.x-rank{display:flex;align-items:center;gap:8px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);padding:6px 12px;width:100%;text-align:start;color:#fff}
 .x-rank .n{width:26px;text-align:center;font-weight:700;color:#F3D79B}
 .x-fab{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:35;height:34px;border-radius:99px;border:1px solid rgba(240,206,139,.45);background:rgba(0,0,0,.55);color:#F3D79B;font-size:11px;font-weight:600;padding:0 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;backdrop-filter:blur(6px)}
 
@@ -207,11 +207,12 @@ html[dir=rtl] .home-wishes span { transform:scaleX(-1); }
 #examples-title svg { width:16px; height:16px; }
 .rank-list { list-style:none; display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:0; padding:0; }
 .x-rank .n,.rank-mark { flex:0 0 26px; justify-content:center; }
+.rank-tree { width:50px; height:54px; flex:none; object-fit:contain; }
 .rank-body { display:grid; grid-template-columns:minmax(0,1fr); gap:3px; flex:1; min-width:0; }
 .rank-body bdi { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .rank-body bdi { font-size:15px; font-weight:650; text-align:left; }
 html[dir=rtl] .rank-body bdi { text-align:right; }
-.rank-meta { color:#ffffffca; font-size:13px; max-width:38%; text-align:end; overflow-wrap:anywhere; }
+.rank-meta { color:#ffffffbd; font-size:12px; overflow-wrap:anywhere; }
 .rank-mine { max-width:32%; text-align:center; border-radius:12px; padding:4px 9px; font-size:11px; color:#f7dc9e; background:#e8c9871c; }
 
 .x-networks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 3px}

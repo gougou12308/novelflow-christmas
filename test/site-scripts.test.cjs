@@ -23,13 +23,13 @@ test('shipped browser scripts parse and local asset references resolve', () => {
   }
 });
 
-test('featured ranking entries ship counts without previews, letters or tree links', () => {
+test('featured ranking entries ship tree styles and counts without letters or tree links', () => {
   const source = fs.readFileSync(path.join(root,'assets/activity.js'),'utf8');
   const data = source.match(/const FEATURED_TREES = (\[[\s\S]*?\n\]);/);
   assert.ok(data);
   const featured = vm.runInNewContext(data[1]);
   assert.equal(featured.length,15);
-  for (const row of featured) assert.deepEqual(Object.keys(row).sort(),['featured','name','wishes']);
+  for (const row of featured) assert.deepEqual(Object.keys(row).sort(),['featured','name','tier','wishes']);
   assert.doesNotMatch(source,/WISH_EXAMPLES|rank-snippet|example-letters|data-code|I still have the little paper star/);
 });
 

@@ -362,7 +362,7 @@ test('three welfare brands and sign-in via two configured upstream providers', a
       }
     } finally {await page.close();}
   });
-  await t.test('global and circle rankings are read-only on all brands and reveal no tree codes or letters',async()=>{
+  await t.test('global and circle rankings show tree thumbnails and counts without links or letters',async()=>{
     for (const product of ['novelflow','earnnovel','novelvio']) {
       const page=await pageForDevice();
       try {
@@ -399,14 +399,20 @@ test('three welfare brands and sign-in via two configured upstream providers', a
         const requests=[];
         page.on('request',r=>{if(r.url().includes('/tree/')) requests.push(r.url());});
         const readOnly=async rows=>{
-          assert.ok(rows.every(r=>Object.keys(r).sort().join(',')==='me,name,wishes'));
-          assert.equal(await list.locator('details,summary,a,button,blockquote,img,[tabindex],[data-code],[data-act],.rank-snippet').count(),0);
-          if(rows.length) await list.locator('.x-rank:not(.sample-tree)').first().click();
+          assert.ok(rows.every(r=>Object.keys(r).sort().join(',')==='me,name,tier,wishes'));
+          assert.equal(await list.locator('details,summary,a,button,blockquote,[tabindex],[data-code],[data-act],.rank-snippet').count(),0);
+          const images=list.locator('.rank-tree');
+          assert.equal(await images.count(),await list.locator('.x-rank').count());
+          await images.evaluateAll(nodes=>Promise.all(nodes.map(img=>img.decode())));
+          const actualImages=await list.locator('.x-rank:not(.sample-tree) .rank-tree').evaluateAll(nodes=>nodes.map(img=>img.getAttribute('src')));
+          assert.deepEqual(actualImages,rows.map(r=>'assets/gen/preview-'+r.tier.slice(3)+'.webp?v=bare1'));
+          if(rows.length) await list.locator('.x-rank:not(.sample-tree) .rank-tree').first().click();
           assert.equal(await page.locator('.x-sheet,#letterCard,.rank-list [open]').count(),0);
           assert.deepEqual(requests,[]);
         };
         const initial=await list.innerText();
-        await examples.first().click();
+        assert.match(await examples.first().locator('.rank-tree').getAttribute('src'),/preview-aurora\.webp/);
+        await examples.first().locator('.rank-tree').click();
         await readOnly(actual);
         assert.equal(await list.innerText(),initial);
         const circle=page.waitForResponse(r=>r.url().includes('/ranking?') && r.url().includes('scope=circle'));

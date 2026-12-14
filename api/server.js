@@ -176,7 +176,7 @@ const S = {
 };
 
 function rankingQuery(scope) {
-  return db.prepare(`SELECT u.id = :me AS mine, u.name, COUNT(w.id) AS wishes,
+  return db.prepare(`SELECT u.id = :me AS mine, u.name, u.tier, COUNT(w.id) AS wishes,
       COUNT(DISTINCT CASE WHEN w.sender_id <> u.id THEN w.sender_id END) AS stars
     FROM users u LEFT JOIN wishes w ON w.owner_id = u.id
     WHERE u.hidden = 0 AND u.activity = :product ${scope}
@@ -369,7 +369,7 @@ async function route(req, res) {
     const me = circle ? ensureUser(req, res) : sessionUser(req, res);
     // A rank is not an invitation. Only the owner marker is session-specific.
     const rows = (circle ? S.circle : S.rank).all({me: me?.id ?? 0, cap: limit, product})
-      .map(({name, wishes, mine}) => ({name, wishes, me: Boolean(mine)}));
+      .map(({name, tier, wishes, mine}) => ({name, tier, wishes, me: Boolean(mine)}));
     return { status: 200, body: { rows } };
   }
   if (req.method === 'GET' && p.startsWith('/api/tree/')) {

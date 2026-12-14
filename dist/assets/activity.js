@@ -103,21 +103,21 @@ const LOOKS = {
 };
 // Editorial entries are shown in the global list only. Numeric ranks and accounts come from the API.
 const FEATURED_TREES = [
-  {name:'Maddie', wishes:3, featured:true},
-  {name:'bookish.bri', wishes:3, featured:true},
-  {name:'Ethan', wishes:3, featured:true},
-  {name:'Grace L.', wishes:2, featured:true},
-  {name:'noahsketches', wishes:2, featured:true},
-  {name:'Chloe', wishes:2, featured:true},
-  {name:'LilyReads', wishes:2, featured:true},
-  {name:'Ryan B.', wishes:2, featured:true},
-  {name:'Sophie', wishes:1, featured:true},
-  {name:'jake.outside', wishes:1, featured:true},
-  {name:'Ava Rose', wishes:1, featured:true},
-  {name:'midnightpages', wishes:1, featured:true},
-  {name:'Owen', wishes:1, featured:true},
-  {name:'Nina K.', wishes:1, featured:true},
-  {name:'coffee.with.cam', wishes:1, featured:true},
+  {name:'Maddie', tier:'3d-aurora', wishes:3, featured:true},
+  {name:'bookish.bri', tier:'3d-crystal', wishes:3, featured:true},
+  {name:'Ethan', tier:'2d-snowy', wishes:3, featured:true},
+  {name:'Grace L.', tier:'2d-cozy', wishes:2, featured:true},
+  {name:'noahsketches', tier:'2d-snowy', wishes:2, featured:true},
+  {name:'Chloe', tier:'2d-cozy', wishes:2, featured:true},
+  {name:'LilyReads', tier:'2d-snowy', wishes:2, featured:true},
+  {name:'Ryan B.', tier:'2d-cozy', wishes:2, featured:true},
+  {name:'Sophie', tier:'2d-snowy', wishes:1, featured:true},
+  {name:'jake.outside', tier:'2d-cozy', wishes:1, featured:true},
+  {name:'Ava Rose', tier:'2d-snowy', wishes:1, featured:true},
+  {name:'midnightpages', tier:'2d-cozy', wishes:1, featured:true},
+  {name:'Owen', tier:'2d-snowy', wishes:1, featured:true},
+  {name:'Nina K.', tier:'2d-cozy', wishes:1, featured:true},
+  {name:'coffee.with.cam', tier:'2d-snowy', wishes:1, featured:true},
 ];
 const ORN = [
   { id:'orn-bauble' }, { id:'orn-bell' },
@@ -955,22 +955,26 @@ const featuredMark = `<svg aria-hidden="true" width="20" height="20" viewBox="0 
   <path fill="currentColor" stroke="none" d="M12 17 8.8 14a2 2 0 1 1 3.2-2.4 2 2 0 1 1 3.2 2.4Z"/>
 </svg>`;
 function rankItem(row){
+  const tree=TIERS.find(x=>x.id===row.tier) || TIERS[1];
   const lead=row.featured
     ? `<span class="rank-mark" role="img" aria-label="${esc(t('wishExamples'))}">${featuredMark}</span>`
     : `<span class="n" aria-label="${esc(t('rankNumber',{rank:row.n}))}">${row.n}</span>`;
   return `<div class="x-rank${row.featured?' sample-tree':''}">
     ${lead}
-    <span class="rank-body"><bdi${row.featured?' lang="en"':''}>${esc(treeName(row.name))}</bdi></span>
+    <img class="rank-tree" src="${treePreview(tree)}" alt="${esc(t('tree.'+tree.id))}" width="50" height="54" draggable="false">
+    <span class="rank-body">
+      <bdi${row.featured?' lang="en"':''}>${esc(treeName(row.name))}</bdi>
+      <small class="rank-meta">${wishCount(row.wishes)}</small>
+    </span>
     ${row.me?`<span class="rank-mine">${t('myRank')}</span>`:''}
-    <small class="rank-meta">${wishCount(row.wishes)}</small>
   </div>`;
 }
 function rankingTab(th){
   const srv = DEMO ? null : Net.ranks[S.rankTab];
   const loading = Net.on && !srv && !Net.rankError;
   const rows = DEMO
-    ? [{ n:1, name:S.name, wishes:S.wishes.length, me:true }]
-    : (srv||[]).map((r,i)=>({n:i+1, name:r.name, wishes:r.wishes, me:r.me===true}));
+    ? [{ n:1, name:S.name, tier:S.tier, wishes:S.wishes.length, me:true }]
+    : (srv||[]).map((r,i)=>({n:i+1, name:r.name, tier:r.tier, wishes:r.wishes, me:r.me===true}));
   const listed=rows.some(row=>row.me);
   // Stable sort keeps server tie-breaks and puts real trees first on equal counts.
   const featured=S.rankTab==='global' && !loading;
