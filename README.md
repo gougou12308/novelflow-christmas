@@ -12,7 +12,7 @@
   <a href="api/server.js"><img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
 </p>
 <p align="center">
-  <a href="https://christmas.novelflow.top/novelflow.html?lang=zh"><strong>打开 NovelFlow 圣诞树</strong></a> ·
+  <a href="https://christmas.novelflow.top/?lang=zh"><strong>打开 NovelFlow 圣诞树</strong></a> ·
   <a href="https://christmas.novelflow.top/earnnovel.html?lang=zh"><strong>打开 EarnNovel 圣诞树</strong></a>
 </p>
 <p align="center"><a href="#start">快速开始</a> · <a href="#play">活动玩法</a> · <a href="#integration">客户端接入</a> · <a href="#project-links">项目动态</a></p>
@@ -45,7 +45,9 @@
 
 ### 如何分享
 
-在社媒发活动介绍时，使用 [NovelFlow 公开入口](https://christmas.novelflow.top/novelflow.html) 或 [EarnNovel 公开入口](https://christmas.novelflow.top/earnnovel.html)。两版各有一张链接预览图。公开发帖无需添加 CID、国家码或个人树码。
+NovelFlow 的 [Facebook 帖子](https://christmas.novelflow.top/fb) 和 [Instagram 帖子](https://christmas.novelflow.top/ig) 可以分别统计。加 `?lang=en` 可直接打开英文页。EarnNovel 使用自己的入口和 `?src=fb` 或 `?src=ig`。[链接示例和统计口径](docs/channels.md)
+
+在社媒发活动介绍时，使用 [NovelFlow 公开入口](https://christmas.novelflow.top/) 或 [EarnNovel 公开入口](https://christmas.novelflow.top/earnnovel.html)。两版各有一张链接预览图。公开发帖无需添加 CID、国家码或个人树码。
 
 邀请朋友给自己的树写信时，在树页点「分享」并复制链接或保存二维码海报。邀请链接只包含产品页面、访客标识和公开树码。从福利社进入后，也可以在设置里输入朋友的树码，拜访完点「回到我的树」。
 
@@ -57,7 +59,7 @@
 python3 -m http.server 8011 --directory dist
 ```
 
-[本地 NovelFlow 演示](http://127.0.0.1:8011/novelflow.html?offline=1&lang=zh) · [本地 EarnNovel 演示](http://127.0.0.1:8011/earnnovel.html?offline=1&lang=zh)
+[本地 NovelFlow 演示](http://127.0.0.1:8011/?offline=1&lang=zh) · [本地 EarnNovel 演示](http://127.0.0.1:8011/earnnovel.html?offline=1&lang=zh)
 
 **运行 API 并测试。** 需要 Node.js 22.13+。在一个终端运行 `npm --prefix api start`，默认监听 `127.0.0.1:4190`。在另一个终端运行以下测试。
 
@@ -81,7 +83,7 @@ npm --prefix test/browser test
 
 | 位置 | 用途 |
 | --- | --- |
-| [NovelFlow 入口](dist/novelflow.html) · [EarnNovel 入口](dist/earnnovel.html) | 每个入口加载本产品的邀请脚本。树、祝福与装扮共用 [activity.js](dist/assets/activity.js)、[activity.css](dist/assets/activity.css) 和 [wardrobe.css](dist/assets/wardrobe.css)。 |
+| [NovelFlow 入口](dist/index.html) · [EarnNovel 入口](dist/earnnovel.html) | 每个入口加载本产品的邀请脚本。树、祝福与装扮共用 [activity.js](dist/assets/activity.js)、[activity.css](dist/assets/activity.css) 和 [wardrobe.css](dist/assets/wardrobe.css)。 |
 | [API 服务](api/server.js) · [登录处理](api/login.js) | Node.js + SQLite，接口前缀分别为 `/api/novelflow/`、`/api/earnnovel/`。历史无前缀接口保留给 NovelFlow。 |
 | [API 测试](test) · [浏览器回归](test/browser) | 测试账号绑定、匿名寄信、重复留言、私密恢复、开封时间，以及操作在不同屏幕尺寸下的表现。 |
 

@@ -5,7 +5,16 @@ const Q = new URLSearchParams(location.search);
 const DEMO = location.protocol === 'file:' || Q.get('offline') === '1';
 const BRAND = window.christmasBrand;
 const PRODUCT = BRAND.id;
-const PAGE = PRODUCT + '.html';
+// The domain opens NovelFlow. Preserve the original root Join link for EarnNovel.
+const entry = location.pathname;
+if (PRODUCT === 'novelflow' && Q.get('join') === 'earnnovel' && !entry.endsWith('/novelflow.html')) {
+  location.replace(new URL('earnnovel.html' + location.search + location.hash, location.href));
+  return;
+}
+const PAGE = PRODUCT === 'novelflow' && location.protocol !== 'file:' ? '/' : PRODUCT + '.html';
+if (PAGE === '/' && entry === '/novelflow.html') {
+  history.replaceState(history.state, '', PAGE + location.search + location.hash);
+}
 const localization = window.christmasLocale;
 const KEY = (DEMO ? 'xmasAny.demo.v3' : 'xmasAny.v3') + (PRODUCT === 'novelflow' ? '' : '.' + PRODUCT);
 const TIERS = [
@@ -285,7 +294,7 @@ async function submitWish(button) {
       if (first) { tree.demoGifted = true; tree.points++; }
       S.sent.unshift({...wish, to: tree ? tree.name : S.name});
     } else {
-      const result = await apiReq('/wishes', {...body, idem: modal.idem});
+      const result = await apiReq('/wishes', {...body, idem: modal.idem, visitId:Net.visitId});
       ({wish, first} = result);
       applyServer(result.state);
       if (tree) {
@@ -358,7 +367,7 @@ async function saveCreatedTree(button){
   button.disabled = true;
   try {
     if (Net.on) {
-      const result = await apiReq('/profile', { name, tier:pick.tier, look:S.look });
+      const result = await apiReq('/profile', { name, tier:pick.tier, look:S.look, visitId:Net.visitId });
       applyServer(result.state);
     } else if (Q.get('offline') === '1' || location.protocol === 'file:') {
       S.name = name; S.tier = pick.tier; S.profileSet = true;
@@ -474,6 +483,11 @@ async function apiBoot(){
     rememberEntry(url);
     let j;
     const session = publicVisit && inv ? {inv} : {};
+    session.lang = S.lang;
+    if (!publicVisit && !inv && !welfareTree) {
+      const channel = /^\/([a-z]{1,12})$/i.exec(entry)?.[1];
+      session.src = channel || Q.get('src') || Q.get('utm_source') || '';
+    }
     if (!publicVisit && !inv && (welfareTree || Q.get('join') === PRODUCT)) session.country = Q.get('country');
     try { j = await apiReq('/session', session); }
     catch (error) {
@@ -487,6 +501,7 @@ async function apiBoot(){
       const saved = load();
       S.code = saved.code; S.wishes = saved.wishes;
     }
+    Net.visitId = j.visitId;
     Net.on = true; applyServer(j.state);
     S.modal = null; S.tab = ['wishes','ranking'].includes(Q.get('tab')) ? Q.get('tab') : 'my';
     S.visitor = Q.get('view') === 'visitor' && !Q.get('code');
@@ -1104,7 +1119,7 @@ function act(a, el){
     if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) return toast(t('missingTree'));
     // Keep the welfare owner's tab and scoped cookie when visiting by tree code.
     if (welfareTree) return visitTree(code);
-    location.assign(location.pathname + '?view=visitor&code=' + code + '&lang=' + S.lang);
+    location.assign(PAGE + '?view=visitor&code=' + code + '&lang=' + S.lang);
   }
   else if (a === 'recover') { S.modal = {type:'recover'}; render(); }
   else if (a === 'findTree') recoverTree();

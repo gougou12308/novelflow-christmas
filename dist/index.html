@@ -1,6 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NovelFlow · Christmas Wishes</title>
 <meta name="description" content="Decorate your Christmas tree with letters from friends. Share your tree and open their notes on December 25.">
 <meta property="og:type" content="website">
@@ -18,6 +21,23 @@
 <meta name="twitter:image" content="https://christmas.novelflow.top/assets/gen/novelflow-christmas.jpg">
 <meta name="twitter:image:alt" content="A Christmas tree covered in letters grows from an open book beside a white cat.">
 <script>
-const product = new URLSearchParams(location.search).get('join') === 'earnnovel' ? 'earnnovel' : 'novelflow';
-location.replace(new URL(product + '.html' + location.search + location.hash, location.href));
-</script></head><body><a href="novelflow.html">NovelFlow · Christmas Tree</a></body></html>
+// Keep a short channel suffix. Remove trailing slashes before resolving relative assets.
+if (location.protocol !== 'file:') {
+  const tag = /^\/([a-z]{1,12})\/?$/i.exec(location.pathname);
+  const route = tag && tag[1].toLowerCase() !== 'nf' ? '/' + tag[1].toLowerCase() : '/';
+  if (location.pathname !== route) history.replaceState(history.state, '', route + location.search + location.hash);
+}
+</script>
+<link rel="stylesheet" href="assets/vendor/any.css">
+<link rel="stylesheet" href="assets/activity.css?v=8b0b9e95b5">
+<link rel="stylesheet" href="assets/wardrobe.css?v=240de8c776">
+</head>
+<body class="antialiased bg-pine-950 text-white">
+<div id="root"></div>
+<div class="x-toast" id="toast"></div>
+<script src="assets/i18n.js?v=a70368c681"></script>
+<script src="assets/vendor/qrcode.js"></script>
+<script src="assets/novelflow.js?v=0ac95c5b5e"></script>
+<script src="assets/activity.js?v=281a17c5c2"></script>
+</body>
+</html>

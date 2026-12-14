@@ -122,6 +122,43 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
   setTime(revealAt-1);
   assert.equal((await owner('share',{})).state.wishes[1].text,wish.text);
   assert.ok((await visitor()).wishes.every(w=>!w.text));
+  await t.test('channel attribution stays with each tab and counts only successful non-self wishes',async () => {
+    const {DatabaseSync}=require('node:sqlite');
+    const {totals}=require('../api/channels');
+    const db=new DatabaseSync(path.join(temp,'test.sqlite'),{readOnly:true});
+    try {
+      const arrivals=guest(), sender=guest();
+      const fb=await arrivals('novelflow/session',{src:'Facebook',lang:'en'});
+      const ig=await arrivals('novelflow/session',{src:'INS',lang:'id'});
+      assert.equal(fb.state.code,ig.state.code);
+      assert.notEqual(fb.visitId,ig.visitId);
+      await arrivals('novelflow/session',{src:'fb',lang:'en'});
+      const styled=await arrivals('novelflow/profile',{tier:'2d-cozy'});
+      assert.equal(styled.state.profileSet,false);
+      await arrivals('novelflow/profile',{name:'Cedar',visitId:fb.visitId});
+      await arrivals('novelflow/profile',{name:'Fern',visitId:ig.visitId});
+      await arrivals('novelflow/wishes',{code:fb.state.code,text:'Self',visitId:fb.visitId});
+      const post={code:a.code,text:'For Holly',visitId:ig.visitId,idem:'channel-dedup-test'};
+      await arrivals('novelflow/wishes',post);await arrivals('novelflow/wishes',post);
+      const inbound=await sender('novelflow/session',{inv:fb.state.code,src:'fb',lang:'zh-TW'});
+      await sender('novelflow/wishes',{code:fb.state.code,text:'Friend',visitId:inbound.visitId});
+      await sender('novelflow/wishes',{code:fb.state.code,text:'Mismatched',visitId:fb.visitId});
+      await sender('earnnovel/session',{src:'ig',lang:'en'});
+      await sender('novelflow/session',{src:'personal-string',lang:'unknown-value'});
+      const rows=totals(db,'',true);
+      const row=(product,source,lang)=>rows.find(v=>v.product===product&&v.source===source&&v.lang===lang);
+      const counts=r=>[r.opens,r.visitors,r.trees,r.writers,r.wishes];
+      assert.deepEqual(counts(row('novelflow','fb','en')),[2,1,1,0,0]);
+      assert.deepEqual(counts(row('novelflow','ig','id')),[1,1,0,1,1]);
+      assert.deepEqual(counts(row('novelflow','friend','zh-TW')),[1,1,0,1,1]);
+      assert.deepEqual(counts(row('earnnovel','ig','en')),[1,1,0,0,0]);
+      assert.ok(row('novelflow','direct','unknown'));
+      assert.doesNotMatch(JSON.stringify(rows),/personal-string|unknown-value/);
+      assert.equal(totals(db,'2026-12-25').find(r=>r.source==='fb').visitors,1);
+      assert.equal(totals(db,'2026-12-23').length,0);
+      assert.throws(()=>totals(db,'2026-13-40'));
+    } finally { db.close(); }
+  });
   await t.test('switching this device to a recovered tree preserves the previous tree', async () => {
     const friendKey = (await friend('recovery-key',{})).recoveryKey;
     assert.equal((await friend('recover',{code:a.code,recoveryKey})).state.uid,a.uid);

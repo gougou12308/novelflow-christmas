@@ -78,5 +78,5 @@ window.christmasLocale = (() => {
   "tl": "79e29a8c6352",
   "tr": "652a771f04f5"
 }; // Content hashes for individual language files.
-  return {names, catalogs, resolve, activate, text, remember, shortName:lang=>({zh:'简','zh-TW':'繁'})[lang] || lang.toUpperCase()};
+  return {names, catalogs, resolve, activate, text, remember, shortName:lang=>({zh:'简中','zh-TW':'繁中'})[lang] || lang.toUpperCase()};
 })();

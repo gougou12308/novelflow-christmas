@@ -121,6 +121,7 @@ tx(() => {
   if (!columns.includes('friend_code')) db.exec("ALTER TABLE users ADD COLUMN friend_code TEXT NOT NULL DEFAULT ''");
 });
 
+const visits = require('./channels').prepareVisits(db);
 const S = {
   welfareTree: db.prepare('SELECT u.*, w.creator_hash FROM welfare_trees w JOIN users u ON u.id=w.tree_id WHERE w.product=? AND w.cid_hash=?'),
   welfareById: db.prepare('SELECT 1 FROM welfare_trees WHERE tree_id=?'),
@@ -134,7 +135,7 @@ const S = {
   setFriendCode: db.prepare('UPDATE users SET friend_code = ? WHERE id = ?'),
   setInviter: db.prepare('UPDATE users SET inviter_id = ? WHERE id = ? AND inviter_id IS NULL'),
   setHidden: db.prepare('UPDATE users SET hidden = ? WHERE id = ?'),
-  setProfile: db.prepare('UPDATE users SET name = ?, tier = ?, look = ?, profile_set = 1 WHERE id = ?'),
+  setProfile: db.prepare('UPDATE users SET name = ?, tier = ?, look = ?, profile_set = MAX(profile_set, ?) WHERE id = ?'),
   setShared: db.prepare('UPDATE users SET shared = 1 WHERE id = ?'),
   stars: db.prepare('SELECT COUNT(DISTINCT sender_id) AS n FROM wishes WHERE owner_id = ? AND sender_id <> owner_id'),
   wishesByOwner: db.prepare('SELECT id, sender_id, from_name, orn, text, created_at FROM wishes WHERE owner_id = ? ORDER BY id DESC LIMIT 200'),
@@ -375,11 +376,11 @@ async function route(req, res) {
       if (country !== me.entry_country) S.setCountry.run(country, me.id);
     }
     let bound = false;
-    if (inv && !me.inviter_id) {
-      const t = S.treeInActivity.get(inv, product);
-      if (t && t.id !== me.id) bound = S.setInviter.run(t.id, me.id).changes > 0;   // 禁止自邀；只绑定一次
-    }
-    return { status: 200, body: { state: stateOf(S.userById.get(me.id)), invited: bound } };
+    const target = inv && S.treeInActivity.get(inv, product);
+    const friend = target && target.id !== me.id;
+    if (friend && !me.inviter_id) bound = S.setInviter.run(target.id, me.id).changes > 0;
+    const visitId = visits.open(me.id,body,!!res.welfareTree,friend);
+    return { status: 200, body: { state: stateOf(S.userById.get(me.id)), invited: bound, visitId } };
   }
 
   if (p === '/api/friend-code' && product === 'novelflow') {
@@ -412,7 +413,11 @@ async function route(req, res) {
       }
       look = o;
     }
-    S.setProfile.run(name, tier, JSON.stringify(look), me.id);
+    const submitted = typeof body.name==='string' && body.name.trim().length>0;
+    tx(() => {
+      S.setProfile.run(name, tier, JSON.stringify(look), submitted ? 1 : 0, me.id);
+      if (submitted && !me.profile_set && !res.welfareTree) visits.plant(me.id,body.visitId);
+    });
     return { status: 200, body: { state: stateOf(S.userById.get(me.id)) } };
   }
 
@@ -437,6 +442,7 @@ async function route(req, res) {
       }
       const first = !self && !S.wishPair.get(target.id, me.id);
       const ins = S.insWish.run(target.id, me.id, from, orn, text, now);
+      if (!self) visits.note(me.id,body.visitId);
       const result = {wish: {id: 'w' + ins.lastInsertRowid, from, orn, text, t: now}, first};
       if (full) S.idemPut.run(full, me.id, 'wishes', JSON.stringify(result), now);
       return result;

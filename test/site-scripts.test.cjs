@@ -23,6 +23,11 @@ test('shipped browser scripts parse and local asset references resolve', () => {
   }
 });
 
+test('the root page and the original NovelFlow URL ship the same scripts, styles and link previews', () => {
+  const read = name => fs.readFileSync(path.join(root,name),'utf8').replace(/<script>[\s\S]*?<\/script>\s*/g,'');
+  assert.equal(read('index.html'),read('novelflow.html'));
+});
+
 test('social crawlers get the right brand and an absolute JPEG on every entry page', () => {
   for (const [page,brand] of [['index','NovelFlow'],['novelflow','NovelFlow'],['earnnovel','EarnNovel']]) {
     const head = fs.readFileSync(path.join(root,page+'.html'),'utf8').split('</head>')[0];

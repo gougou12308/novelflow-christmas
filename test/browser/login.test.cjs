@@ -45,7 +45,7 @@ test('welfare trees and guest account sign-in through both product pages', async
       const upstream=http.request({hostname:'127.0.0.1',port,path:req.url,method:req.method,headers:req.headers},r=>{res.writeHead(r.statusCode,r.headers);r.pipe(res);});
       upstream.on('error',()=>res.writeHead(502).end());req.pipe(upstream);return;
     }
-    const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
+    const file=path.resolve(root,'.'+(/^\/(?:[a-z]+\/?)?$/i.test(pathname)?'/index.html':pathname));
     if(!file.startsWith(root+path.sep)){res.writeHead(404).end();return;}
     try { const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':mime[path.extname(file)] || 'application/octet-stream'}).end(data); }
     catch (_) {res.writeHead(404).end();}
@@ -104,7 +104,17 @@ test('welfare trees and guest account sign-in through both product pages', async
           return state;
         };
         const guest = await open(device,pageUrl+'&join='+product);
+        const entryPath = product==='novelflow' ? '/' : '/earnnovel.html';
+        assert.equal(new URL(device.url()).pathname,entryPath);
+        const rootJoin = origin+'/?join='+product+'&country=MX&cid='+cid+'&src=welfare';
+        const fromRoot = await open(device,rootJoin);
+        const clean = new URL(device.url());
+        assert.equal(clean.pathname,entryPath);
+        assert.equal(clean.searchParams.get('src'),'welfare');
+        assert.equal(clean.searchParams.get('lang'),'es');
+        assert.equal(clean.searchParams.has('cid'),false);
         const owner = await open(device,join+'&country=mx');
+        assert.equal(owner.code,fromRoot.code);
         assert.equal(await device.locator('html').getAttribute('lang'),'es');
         const brazil = await open(device,join+'&country=BR');
         assert.equal(brazil.code,owner.code);
@@ -196,7 +206,7 @@ test('welfare trees and guest account sign-in through both product pages', async
         await page.goto(base+'?join='+product+'&cid='+cid+'&country=US');
         await act(page,'share').click();
         const code = await page.evaluate(()=>history.state.welfareTree);
-        const link = base+'?view=visitor&code='+code;
+        const link = (product==='novelflow' ? origin+'/' : base)+'?view=visitor&code='+code;
         assert.ok(code);
         await act(page,'visitor').click();
         await act(page,'backMine').waitFor();
@@ -242,6 +252,56 @@ test('welfare trees and guest account sign-in through both product pages', async
         assert.equal(await page.evaluate(()=>window.lastShare.url),link);
       } finally { await page.close(); }
     }
+  });
+  await t.test('NovelFlow opens directly at the root and preserves old invitations and browser trees',async () => {
+    const owner = await pageForDevice(), visitor = await pageForDevice();
+    try {
+      const docs = [];
+      owner.on('request',r=>{ if (r.isNavigationRequest()) docs.push(r.url()); });
+      await owner.goto(origin+'/');
+      await act(owner,'settings').waitFor();
+      assert.deepEqual(docs,[origin+'/']);
+      assert.equal(owner.url(),origin+'/');
+      const code=(await me(owner)).code;
+      await owner.goto(origin+'/novelflow.html?lang=zh&src=old#top');
+      await act(owner,'settings').waitFor();
+      assert.equal(owner.url(),origin+'/?lang=zh&src=old#top');
+      assert.equal((await me(owner)).code,code);
+      await owner.reload();await act(owner,'settings').waitFor();
+      assert.equal((await me(owner)).code,code);
+      for (const path of ['/novelflow.html','/']) {
+        const query='?view=visitor&code='+code+'&lang=en';
+        await visitor.goto(origin+path+query);
+        await act(visitor,'sendWish').waitFor();
+        assert.equal(visitor.url(),origin+'/'+query);
+        assert.equal((await me(visitor)).inviter,code);
+        await visitor.reload();await act(visitor,'sendWish').waitFor();
+        assert.notEqual((await me(visitor)).code,code);
+      }
+    } finally { await owner.close();await visitor.close(); }
+  });
+  await t.test('fixed campaign languages override Chinese preferences without leaking campaign data into invites', async () => {
+    const page=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:844}});
+    page.setDefaultTimeout(8000);
+    try {
+      await page.addInitScript(()=>localStorage.setItem('christmas.language','zh'));
+      for (const [path,source,lang,product] of [
+        ['/fb?lang=en&fbclid=sample','fb','en','novelflow'],
+        ['/ig/?lang=id','ig','id','novelflow'],
+        ['/fb?lang=ar','fb','ar','novelflow'],
+        ['/earnnovel.html?src=ig&lang=vi','ig','vi','earnnovel']
+      ]) {
+        const ready=page.waitForResponse(r=>r.url()===origin+'/api/'+product+'/session');
+        await page.goto(origin+path);
+        const response=await ready, state=await response.json();
+        assert.ok(state.visitId);
+        assert.deepEqual(response.request().postDataJSON(),{src:source,lang});
+        await act(page,'share').click();
+        assert.equal(await page.locator('html').getAttribute('lang'),lang);
+        const link=new URL(await page.locator('a[data-app="x"]').getAttribute('href')).searchParams.get('url');
+        assert.equal(link,origin+(product==='earnnovel'?'/earnnovel.html':'/')+'?view=visitor&code='+state.state.code);
+      }
+    } finally {await page.close();}
   });
   await t.test('countdown advances and an open sealed card refreshes at midnight UTC', async () => {
     const page = await pageForDevice();

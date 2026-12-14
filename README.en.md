@@ -12,7 +12,7 @@
   <a href="api/server.js"><img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
 </p>
 <p align="center">
-  <a href="https://christmas.novelflow.top/novelflow.html?lang=en"><strong>Open NovelFlow</strong></a> ·
+  <a href="https://christmas.novelflow.top/?lang=en"><strong>Open NovelFlow</strong></a> ·
   <a href="https://christmas.novelflow.top/earnnovel.html?lang=en"><strong>Open EarnNovel</strong></a>
 </p>
 <p align="center"><a href="#start">Quick start</a> · <a href="#play">How to play</a> · <a href="#integration">App integration</a> · <a href="#project-links">Project links</a></p>
@@ -45,7 +45,9 @@
 
 ### Sharing the activity
 
-For a public post, use the [NovelFlow landing page](https://christmas.novelflow.top/novelflow.html) or [EarnNovel landing page](https://christmas.novelflow.top/earnnovel.html). Each has a separate link preview. Leave the CID, country and personal tree code out of public posts.
+Use separate [Facebook](https://christmas.novelflow.top/fb) and [Instagram](https://christmas.novelflow.top/ig) links for NovelFlow. Append `?lang=en` to open in English. For EarnNovel, add `?src=fb` or `?src=ig` to its own page. [Link examples and reporting definitions (Chinese)](docs/channels.md)
+
+For a public post, use the [NovelFlow landing page](https://christmas.novelflow.top/) or [EarnNovel landing page](https://christmas.novelflow.top/earnnovel.html). Each has a separate link preview. Leave the CID, country and personal tree code out of public posts.
 
 To collect letters on your own tree, tap Share and copy the invitation link or save the QR poster. The link includes only the product page, visitor mode and a public tree code. If you arrived from the app, you can also visit a friend by entering their tree code in Settings and then return to your original tree.
 
@@ -57,7 +59,7 @@ To collect letters on your own tree, tap Share and copy the invitation link or s
 python3 -m http.server 8011 --directory dist
 ```
 
-[Local NovelFlow demo](http://127.0.0.1:8011/novelflow.html?offline=1&lang=en) · [Local EarnNovel demo](http://127.0.0.1:8011/earnnovel.html?offline=1&lang=en)
+[Local NovelFlow demo](http://127.0.0.1:8011/?offline=1&lang=en) · [Local EarnNovel demo](http://127.0.0.1:8011/earnnovel.html?offline=1&lang=en)
 
 **Run the API and tests.** Use Node.js 22.13 or newer. In one terminal run `npm --prefix api start`. The API listens on `127.0.0.1:4190` by default. In another terminal, run the checks.
 
@@ -81,7 +83,7 @@ Each app’s welfare center displays an activity card in the app’s language. O
 
 | Location | Purpose |
 | --- | --- |
-| [NovelFlow entry](dist/novelflow.html) · [EarnNovel entry](dist/earnnovel.html) | Each page loads its own invitation script. Both use [activity.js](dist/assets/activity.js), [activity.css](dist/assets/activity.css) and [wardrobe.css](dist/assets/wardrobe.css) for trees, wishes and decorations. |
+| [NovelFlow entry](dist/index.html) · [EarnNovel entry](dist/earnnovel.html) | Each page loads its own invitation script. Both use [activity.js](dist/assets/activity.js), [activity.css](dist/assets/activity.css) and [wardrobe.css](dist/assets/wardrobe.css) for trees, wishes and decorations. |
 | [API server](api/server.js) · [Login handler](api/login.js) | Node.js and SQLite. The API prefixes are `/api/novelflow/` and `/api/earnnovel/`. Older, unprefixed endpoints serve NovelFlow. |
 | [API tests](test) · [Browser tests](test/browser) | Account linking, anonymous and repeat wishes, private recovery, the opening time and layouts at different screen sizes. |
 
