@@ -322,6 +322,15 @@ function leaveInvite(){
   for (const param of ['code','inv','view','recover','modal']) url.searchParams.delete(param);
   rememberEntry(url);
 }
+async function visitTree(code){
+  try {
+    const {tree} = await apiReq('/tree/' + encodeURIComponent(code));
+    leaveInvite();
+    S.viewing = tree.mine ? null : treeFromServer(tree);
+    S.modal = null;
+    render();
+  } catch (error) { toast(t(error.message === 'tree_not_found' ? 'missingTree' : 'netErr')); }
+}
 async function recoverTree(){
   const code = $('#findCode').value.trim();
   const recoveryKey = $('#findKey').value.trim();
@@ -521,7 +530,7 @@ function netPoll(){
 
 const pick = { tier: '2d-snowy', orn: 'orn-bauble', anon: false };
 
-/* ================= 分享：优先拉起 App，解锁提前看 ================= */
+/* ================= 分享与提前拆信 ================= */
 async function markShared(){
   if (S.shared || Net.sharing) return;
   Net.sharing = true;
@@ -532,31 +541,49 @@ async function markShared(){
   } catch (_) { toast(t('netErr')); }
   finally { Net.sharing = false; }
 }
-function shareMsg(){ return t('shareInviteText',{name:S.name}) + ' 🎄 ' + BRAND.shareText(t,S.friendCode); }
-function appUrls(k, url, msg, full){
-  const e = encodeURIComponent;
-  if (k === 'whatsapp') return { app: 'whatsapp://send?text=' + e(full), web: 'https://api.whatsapp.com/send?text=' + e(full) };
-  if (k === 'x') return { app: 'twitter://post?message=' + e(full), web: 'https://twitter.com/intent/tweet?text=' + e(msg) + '&url=' + e(url) };
-  if (k === 'facebook') { const web = 'https://www.facebook.com/sharer/sharer.php?u=' + e(url) + '&quote=' + e(msg); return { app: 'fb://facewebmodal/f?href=' + e(web), web }; }
-  return { app: null, web: 'https://www.threads.net/intent/post?text=' + e(full) };   // Threads：universal link 直接拉起 App
+function treeTitle(name, owner){
+  return name === 'My Tree' ? t(owner ? 'myChristmasTree' : 'defaultTree') : t('ownersTree',{name});
 }
-function launch(app, web){
-  if (!app) { window.open(web, '_blank', 'noopener'); return; }
-  let opened = false;
-  const tm = setTimeout(() => { if (!opened && !document.hidden) window.open(web, '_blank', 'noopener'); }, 900);
-  const onHide = () => { if (document.hidden) { opened = true; clearTimeout(tm); document.removeEventListener('visibilitychange', onHide); } };
-  document.addEventListener('visibilitychange', onHide);
-  window.location.href = app;
+function shareTitle(){
+  return S.name === 'My Tree' ? t('myChristmasTree') : t('shareOwnersTreeTitle',{name:S.name});
+}
+function shareMsg(){
+  const intro = S.name === 'My Tree' ? t('sharePageDesc') : t('shareInviteText',{name:S.name});
+  return [intro, '🎄', BRAND.shareText(t,S.friendCode)].filter(Boolean).join(' ');
+}
+function socialUrl(k, url, msg){
+  const e = encodeURIComponent, full = msg + ' ' + url;
+  if (k === 'whatsapp') return 'https://api.whatsapp.com/send?text=' + e(full);
+  if (k === 'x') return 'https://twitter.com/intent/tweet?text=' + e(msg) + '&url=' + e(url);
+  if (k === 'facebook') return 'https://www.facebook.com/sharer/sharer.php?u=' + e(url) + '&quote=' + e(msg);
+  return 'https://www.threads.net/intent/post?text=' + e(full);
+}
+function savePoster(){
+  const canvas = $('#poster');
+  if (!canvas) return;
+  const a = document.createElement('a');
+  a.download = 'christmas-tree-' + S.code + '.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
 }
 async function nativeShare(withPoster){
   const url = shareUrl(), msg = shareMsg();
   try {
     if (navigator.share) {
-      const data = { title: BRAND.name + ' · ' + t('shareOwnersTreeTitle',{name:S.name}), text: msg + ' ' + t('sharePageDesc'), url };
-      if (withPoster) { const c = $('#poster'); if (c) { const blob = await new Promise(r => c.toBlob(r, 'image/png')); const f = new File([blob], 'christmas-tree.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) data.files = [f]; } }
-      await navigator.share(data); markShared(); return;
+      const data = { title: BRAND.name + ' · ' + shareTitle(), text:msg, url };
+      if (withPoster) {
+        const canvas = $('#poster');
+        if (!canvas) return;
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!blob || !canvas.isConnected) return;
+        data.files = [new File([blob], 'christmas-tree.png', {type:'image/png'})];
+        if (!navigator.canShare?.(data)) return savePoster();
+      }
+      await navigator.share(data);
+      return markShared();
     }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  if (withPoster) return savePoster();
   copy(msg + ' ' + url, t('copiedText'));
 }
 
@@ -673,7 +700,7 @@ function myTab(th, owner){
     <div class="home-space relative min-h-0 flex-1 w-full">
       <div class="pointer-events-none absolute inset-x-3.5 sm:inset-x-0 top-0.5 z-30 flex items-start justify-between gap-3">
         <div class="pointer-events-auto max-w-[52%] sm:max-w-sm">
-          <button type="button" data-act="toggleMeta" class="inline-flex max-w-full items-center gap-1 text-left font-holiday-serif text-lg sm:text-2xl font-bold drop-shadow" style="color:${th.accent}"><span class="truncate">${esc(name === 'My Tree' ? t(owner ? 'myChristmasTree' : 'defaultTree') : t('ownersTree',{name}))}</span><span class="text-xs text-white/60">${S.meta?'▴':'▾'}</span></button>
+          <button type="button" data-act="toggleMeta" class="inline-flex max-w-full items-center gap-1 text-left font-holiday-serif text-lg sm:text-2xl font-bold drop-shadow" style="color:${th.accent}"><span class="truncate">${esc(treeTitle(name, owner))}</span><span class="text-xs text-white/60">${S.meta?'▴':'▾'}</span></button>
           ${S.meta?`<div class="mt-0.5 space-y-0.5 text-[11px] sm:text-xs text-white/85 drop-shadow"><div id="countdown">${countdownText()}</div><div class="font-semibold" style="color:${th.accent}">${t('stats',{wishes:v.wishes.length,pts:v.points})}</div></div>`:''}
         </div>
       </div>
@@ -710,7 +737,7 @@ function myTab(th, owner){
           <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5 text-[11px] sm:text-xs font-medium text-white/85"><span>🌲 ${t('currentStyle',{name:t('tree.'+th.id)})}</span><span class="font-semibold" style="color:${th.accent}">★ ${t('currentStars',{pts:S.points})}</span></div>
           <p class="mt-1 text-center text-[10px] sm:text-[11px] leading-snug text-[#F3D9A4]/80">${t('starEarnTip')}</p>
         </button>`:`
-        <button type="button" data-act="sendWish" class="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F6E2B8] to-[#DFB66C] text-sm sm:text-[15px] font-bold text-[#1A140B] shadow-[0_6px_24px_rgba(223,182,108,0.32)] transition hover:brightness-105 active:scale-[0.98]"><span>🎁</span><span>${t('sendWishCta',{name:esc(v.name)})}</span></button>
+        <button type="button" data-act="sendWish" class="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F6E2B8] to-[#DFB66C] text-sm sm:text-[15px] font-bold text-[#1A140B] shadow-[0_6px_24px_rgba(223,182,108,0.32)] transition hover:brightness-105 active:scale-[0.98]"><span>🎁</span><span>${esc(v.name === 'My Tree' ? t('sendWishTitle') : t('sendWishCta',{name:v.name}))}</span></button>
         ${S.viewing?.fromWelfare ? `<button type="button" class="invite-details" data-act="recover">${t('recoverOwn')}</button>` : ''}
         <button type="button" class="invite-details" data-act="appInvite">${BRAND.visitorTitle(t)}</button>
         ${viewing && (S.profileSet || !S.viewing.fromLink)
@@ -751,7 +778,7 @@ function wishesTab(th){
       ${list.map(w=>`<button type="button" class="x-wish" data-wish="${esc(w.id)}">
         <img src="assets/gen/${w.orn}.webp" alt="">
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-sm font-semibold">${esc(received ? senderName(w.from) : w.to)}</span>
+          <span class="block truncate text-sm font-semibold">${esc(received ? senderName(w.from) : treeName(w.to))}</span>
           <small class="truncate">${canReadLetter(w) ? esc(w.text) : '🔒 '+t('wishLockedTitle')}</small>
         </span>
         <span class="text-[11px] text-white/60">${timeAgo(w.t)}</span>
@@ -802,7 +829,8 @@ function sheet(title, sub, body){
 function languageSelect(){
   return `<select id="activityLanguage" class="x-in" aria-label="${t('lang')}">${Object.entries(localization.names).map(([code, name])=>`<option lang="${code}" value="${code}" ${S.lang===code?'selected':''}>${name}</option>`).join('')}</select>`;
 }
-function senderName(name){ return name === 'Secret Santa' ? t('secretSanta') : name; }
+function senderName(name){ return name === 'Secret Santa' ? t('secretSanta') : treeName(name); }
+function treeName(name){ return name === 'My Tree' ? t('defaultTree') : name; }
 function wardrobeOption(slot, id, label, art, selected, locked, stars) {
   const status = selected ? t('inUseTag') : locked ? t('lockedNeed',{pts:stars}) : t('unlockedTag');
   return `<button type="button" class="ward-option ${selected?'is-on':''}" data-look="${slot}:${id}" aria-pressed="${selected}">
@@ -836,14 +864,14 @@ function wardrobeScreen(th, tabs, tab, grid) {
 function modal(){
   const th = sceneTh(); const m = S.modal;
   if (m.type === 'share'){
-    const url = shareUrl(), bare = url.replace(/^https?:\/\//i, ''), msg = shareMsg(), full = msg + ' ' + url;
+    const url = shareUrl(), bare = url.replace(/^https?:\/\//i, ''), msg = shareMsg();
     if (S.posterView) return sheet(t('posterBtn'), '', `
       <div class="flex justify-center rounded-2xl border border-white/10 bg-black/40 p-2.5"><canvas id="poster" width="720" height="960" class="max-h-[54dvh] w-auto rounded-xl"></canvas></div>
-      <div class="x-sticky"><button class="x-btn" data-act="savePoster" disabled>⬇ ${t('savePosterBtn')}</button><button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="sharePoster" disabled>${t('shareActionBtn')}</button><button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="backShare">← ${t('backToShareBtn')}</button></div>`);
+      <div class="x-sticky"><button class="x-btn" data-act="savePoster" disabled>⬇ ${t('savePosterBtn')}</button>${navigator.share && navigator.canShare ? `<button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="sharePoster" disabled>${t('shareActionBtn')}</button>` : ''}<button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="backShare">← ${t('backToShareBtn')}</button></div>`);
     return sheet('', '', `
       <div class="flex flex-col items-center pt-1">
         <div class="x-preview"><img src="${treePreview(th)}" alt=""></div>
-        <h2 class="mt-2.5 max-w-full truncate px-2 text-center text-xl font-bold tracking-tight text-white">${t('shareOwnersTreeTitle',{name:esc(S.name)})}</h2>
+        <h2 class="mt-2.5 max-w-full truncate px-2 text-center text-xl font-bold tracking-tight text-white">${esc(shareTitle())}</h2>
         <p class="mt-1.5 text-center text-xs leading-snug text-white/65">${t('treeReadyGuide')}</p>
         <div class="mt-4 flex h-11 w-full items-center gap-2.5 rounded-xl border border-white/15 bg-black/35 px-3.5"><span class="text-white/60">🔗</span><span class="min-w-0 flex-1 truncate text-[13px] text-white/90">${esc(bare)}</span></div>
         <div class="mt-3 flex w-full items-center gap-2.5">
@@ -852,7 +880,7 @@ function modal(){
         </div>
         <div class="mt-4 w-full border-t border-white/10 pt-4">
           <div class="grid grid-cols-5 gap-1">
-            ${SOCIAL.map(x=>`<button type="button" class="x-social" data-app="${x.k}"><span class="x-social__dot" style="background:${x.bg}">${x.icon}</span><span class="text-[10px] text-white/75">${x.label}</span></button>`).join('')}
+            ${SOCIAL.map(x=>`<a class="x-social" data-app="${x.k}" target="_blank" rel="noopener noreferrer" href="${esc(socialUrl(x.k,url,msg))}"><span class="x-social__dot" style="background:${x.bg}">${x.icon}</span><span class="text-[10px] text-white/75">${x.label}</span></a>`).join('')}
             <button type="button" class="x-social" data-act="poster"><span class="x-social__dot" style="background:linear-gradient(135deg,#F6E2B8,#DFB66C)">🖼</span><span class="text-[10px] text-white/75">${t('posterBtn')}</span></button>
           </div>
         </div>
@@ -872,7 +900,7 @@ function modal(){
       <div class="x-grid5" id="ornPick">${ORN.map((o,i)=>`<button type="button" class="x-pick ${i===0?'is-on':''}" data-orn="${o.id}" aria-label="${ornName(o.id)}"><img src="assets/gen/${o.id}.webp" alt=""></button>`).join('')}</div>
       <span class="x-lab">${t('yourWish')}</span><textarea class="x-in" id="wishText" maxlength="200" placeholder="${t('yourWishPh')}"></textarea>
       ${self
-        ? `<div class="x-card mt-2"><div class="x-kv"><span>${t('selfFrom')}</span><b>${esc(S.name)}</b></div></div>`
+        ? `<div class="x-card mt-2"><div class="x-kv"><span>${t('selfFrom')}</span><b>${esc(treeName(S.name))}</b></div></div>`
         : `<span class="x-lab">${t('yourName')}</span><input class="x-in" id="wishFrom" maxlength="24" placeholder="${t('yourName')}">
       <div class="mt-2 grid grid-cols-2 gap-2"><button type="button" class="x-btn x-btn--sm x-btn--ghost" id="anonBtn">${t('anonymous')}</button><button type="button" class="x-btn x-btn--sm x-btn--ghost is-on" id="signedBtn" style="border-color:#F0CE8B">${t('signed')}</button></div>`}
       <div class="x-sticky"><button class="x-btn" data-act="submitWish">${t('submitWish')}</button></div>`);
@@ -882,14 +910,14 @@ function modal(){
   }
   if (m.type === 'wishOk'){
     return sheet(t('wishSuccessTitle'), '', `<div class="x-postcard"><div>${esc(m.text)}</div><div class="from">— ${esc(senderName(m.from))}</div></div>
-      <p class="sub mt-3">${m.self ? t('ownWishSent') : t(m.first ? 'wishFirst' : 'wishAgain', {name:esc(m.recipient)})}</p>
+      <p class="sub mt-3">${m.self ? t('ownWishSent') : t(m.first ? 'wishFirst' : 'wishAgain', {name:esc(treeName(m.recipient))})}</p>
       <div class="x-card">${S.profileSet?'':`<b class="text-sm" style="color:${th.accent}">${t('wishSuccessInvite')}</b>`}<button class="x-btn mt-2" data-act="${S.profileSet?'backMine':'create'}">${t(S.profileSet?'backMine':'createTreeBtn')}</button></div>
       <button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="close">${t('stayOnTree')}</button>`);
   }
   if (m.type === 'wish'){
     const letters = currentLetters(), index = letters.findIndex(w => w.id === m.id);
     const w = letters[index]; if (!w) return '';
-    const title = sentMailbox() ? t('to',{name:esc(w.to)}) : t('from',{name:esc(senderName(w.from))});
+    const title = sentMailbox() ? t('to',{name:esc(treeName(w.to))}) : t('from',{name:esc(senderName(w.from))});
     if (S.visitor || S.viewing) {
       return sheet(title, '', `<div class="x-card">${t('privateWish')}</div>
         <button class="x-btn mt-2" data-act="close">${t('ok')}</button>`);
@@ -954,7 +982,7 @@ function modal(){
     return sheet(t('howToPlayTitle'), '', `<div class="grid gap-2">${[1,2,3].map(n=>`<div class="x-card flex items-center gap-3"><span class="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-[#1F1507]" style="background:linear-gradient(135deg,#FFF6D6,#F2C66D,#C78A28)">${n}</span><span class="text-sm">${t('step'+n)}</span></div>`).join('')}</div><div class="x-sticky"><button class="x-btn" data-act="create">${t('createTreeBtn')}</button></div>`);
   }
   if (m.type === 'create'){
-    return sheet(t(S.profileSet?'editTree':'createTreeBtn'), S.profileSet?'':t('guestIntro'), `<label class="x-lab" for="newName">${t('nickname')}</label><input class="x-in" id="newName" maxlength="24" value="${esc(S.name)}"><span class="x-lab">${t('customizeTitle')}</span><div class="x-tiers">${TIERS.filter(x=>x.cost<=S.points).map(x=>`<button type="button" class="x-tier ${x.id===pick.tier?'is-on':''}" aria-pressed="${x.id===pick.tier}" data-tier="${x.id}"><span class="lv">★ ${x.lv}</span><img src="${treePreview(x)}" alt=""><span class="block truncate">${t('tree.'+x.id)}</span></button>`).join('')}</div>${Net.on && !S.profileSet ? `<button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="recover">${t('haveTree')}</button>` : ''}<div class="x-sticky"><button class="x-btn" data-act="saveCreate">${t(S.profileSet?'saveTreeChanges':'createTreeBtn')}</button></div>`);
+    return sheet(t(S.profileSet?'editTree':'createTreeBtn'), S.profileSet?'':t('guestIntro'), `<label class="x-lab" for="newName">${t('nickname')}</label><input class="x-in" id="newName" maxlength="24" placeholder="${esc(t('nickname'))}" value="${S.name === 'My Tree' ? '' : esc(S.name)}"><span class="x-lab">${t('customizeTitle')}</span><div class="x-tiers">${TIERS.filter(x=>x.cost<=S.points).map(x=>`<button type="button" class="x-tier ${x.id===pick.tier?'is-on':''}" aria-pressed="${x.id===pick.tier}" data-tier="${x.id}"><span class="lv">★ ${x.lv}</span><img src="${treePreview(x)}" alt=""><span class="block truncate">${t('tree.'+x.id)}</span></button>`).join('')}</div>${Net.on && !S.profileSet ? `<button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="recover">${t('haveTree')}</button>` : ''}<div class="x-sticky"><button class="x-btn" data-act="saveCreate">${t(S.profileSet?'saveTreeChanges':'createTreeBtn')}</button></div>`);
   }
   return '';
 }
@@ -968,7 +996,7 @@ function bind(){
     button.onclick = () => showLetter(currentLetters().find(w => w.id === button.dataset.wish));
   });
   $$('[data-person]').forEach(b => b.onclick = () => { const p = PEOPLE[+b.dataset.person]; S.viewing = { name: p.name, tier: p.tier, points: p.points, wishes: p.list.map((w, i) => ({ id: 'v' + Date.now() + i, from: w.from, orn: w.orn, text: w.text, x: 32 + Math.random() * 36, y: 34 + Math.random() * 34, t: Date.now() - 864e5 * (i + 1), read: false })) }; S.visitor = false; S.tab = 'my'; S.modal = null; save(); render(); });
-  $$('[data-code]').forEach(b => b.onclick = () => { apiReq('/tree/' + encodeURIComponent(b.dataset.code)).then(t => { S.viewing = t.tree.mine ? null : treeFromServer(t.tree); S.visitor = false; S.tab = 'my'; S.modal = null; render(); }).catch(() => toast(t('netErr'))); });
+  $$('[data-code]').forEach(b => b.onclick = () => visitTree(b.dataset.code));
   const card = $('#letterCard');
   if (card) {
     const turn = step => {
@@ -1021,7 +1049,7 @@ function bind(){
     try { await apiReq('/login/leave',{});try { localStorage.removeItem(KEY); } catch (_) {} returnFromLogin(PAGE+'?lang='+S.lang); }
     catch (_) { leave.disabled=false;toast(t('netErr')); }
   };
-  $$('[data-app]').forEach(b => b.onclick = () => { const url = shareUrl(), msg = shareMsg(), u = appUrls(b.dataset.app, url, msg, msg + ' ' + url); markShared(); launch(u.app, u.web); });
+  $$('[data-app]').forEach(a => a.addEventListener('click', markShared));
   $$('[data-close]').forEach(b => b.onclick = e => { if (e.target===b || b.classList.contains('x-x')) act('close'); });
   const an = $('#anonBtn'), sg = $('#signedBtn');
   if (an) { an.onclick = () => { pick.anon = true; an.style.borderColor='#F0CE8B'; sg.style.borderColor=''; }; sg.onclick = () => { pick.anon = false; sg.style.borderColor='#F0CE8B'; an.style.borderColor=''; }; }
@@ -1066,11 +1094,13 @@ function act(a, el){
   else if (a === 'copyText') copy(shareMsg() + ' ' + shareUrl(), t('copiedText'));
   else if (a === 'copyCode') copy(S.code, t('treeCodeCopied'));
   else if (a === 'nativeShare') nativeShare(false);
-  else if (a === 'savePoster') { const c = $('#poster'); const a2 = document.createElement('a'); a2.download = 'christmas-tree-' + S.name + '.png'; a2.href = c.toDataURL('image/png'); a2.click(); }
+  else if (a === 'savePoster') savePoster();
   else if (a === 'remind') downloadCalendar();
   else if (a === 'visitCode') {
     const code = $('#visitCode').value.trim().toUpperCase().replace(/[\s-]/g,'');
     if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) return toast(t('missingTree'));
+    // Keep the welfare owner's tab and scoped cookie when visiting by tree code.
+    if (welfareTree) return visitTree(code);
     location.assign(location.pathname + '?view=visitor&code=' + code + '&lang=' + S.lang);
   }
   else if (a === 'recover') { S.modal = {type:'recover'}; render(); }
@@ -1082,9 +1112,9 @@ function drawPoster(){
   const g = x.createLinearGradient(0,0,0,960); g.addColorStop(0, th.bg); g.addColorStop(1,'#020604'); x.fillStyle=g; x.fillRect(0,0,720,960);
   const beam = x.createRadialGradient(360,-40,10,360,300,520); beam.addColorStop(0, th.sp1); beam.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=beam; x.fillRect(0,0,720,960);
   const img = new Image(); img.onload = () => { const h=600, w=h*img.width/img.height; x.drawImage(img, 360-w/2, 150, w, h);
-    x.textAlign='center'; x.fillStyle=th.accent; x.font='700 46px "Cormorant Garamond", Georgia, serif'; x.fillText(t('ownersTree',{name:S.name}), 360, 820, 670);
-    x.fillStyle='rgba(255,255,255,.85)'; x.font='500 22px system-ui, sans-serif'; x.fillText(t('scanWish'), 360, 862);
-    x.fillStyle='rgba(255,255,255,.6)'; x.font='500 18px system-ui, sans-serif'; x.fillText(t('treeCode')+' '+fmtCode(S.code), 360, 900);
+    x.textAlign='center'; x.fillStyle=th.accent; x.font='700 46px "Cormorant Garamond", Georgia, serif'; x.fillText(treeTitle(S.name, true), 360, 820, 670);
+    x.fillStyle='rgba(255,255,255,.85)'; x.font='500 22px system-ui, sans-serif'; x.fillText(t('scanWish'), 360, 862, 660);
+    x.fillStyle='rgba(255,255,255,.6)'; x.font='500 18px system-ui, sans-serif'; x.fillText(t('treeCode')+' '+fmtCode(S.code), 360, 900, 660);
     x.fillStyle='rgba(255,255,255,.7)'; x.font='600 18px system-ui, sans-serif'; x.fillText(BRAND.name, 360, 936);
     try {
       const qr = qrcode(0, 'M'); qr.addData(shareUrl()); qr.make();

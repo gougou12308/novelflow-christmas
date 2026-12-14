@@ -43,6 +43,12 @@
 
 <a name="start"></a>
 
+### Sharing the activity
+
+For a public post, use the [NovelFlow landing page](https://christmas.novelflow.top/novelflow.html) or [EarnNovel landing page](https://christmas.novelflow.top/earnnovel.html). Each has a separate link preview. Leave the CID, country and personal tree code out of public posts.
+
+To collect letters on your own tree, tap Share and copy the invitation link or save the QR poster. The link includes only the product page, visitor mode and a public tree code. If you arrived from the app, you can also visit a friend by entering their tree code in Settings and then return to your original tree.
+
 ## Quick start
 
 **Preview the site locally.** From the repository root, start a static server and open either demo. The demo stores progress in the current browser.

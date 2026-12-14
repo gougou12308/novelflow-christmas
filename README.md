@@ -43,6 +43,12 @@
 
 <a name="start"></a>
 
+### 如何分享
+
+在社媒发活动介绍时，使用 [NovelFlow 公开入口](https://christmas.novelflow.top/novelflow.html) 或 [EarnNovel 公开入口](https://christmas.novelflow.top/earnnovel.html)。两版各有一张链接预览图。公开发帖无需添加 CID、国家码或个人树码。
+
+邀请朋友给自己的树写信时，在树页点「分享」并复制链接或保存二维码海报。邀请链接只包含产品页面、访客标识和公开树码。从福利社进入后，也可以在设置里输入朋友的树码，拜访完点「回到我的树」。
+
 ## 快速开始
 
 **本地看页面。** 在仓库根目录启动静态服务，打开任一演示地址。演示进度保存在当前浏览器。

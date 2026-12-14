@@ -23,6 +23,23 @@ test('shipped browser scripts parse and local asset references resolve', () => {
   }
 });
 
+test('social crawlers get the right brand and an absolute JPEG on every entry page', () => {
+  for (const [page,brand] of [['index','NovelFlow'],['novelflow','NovelFlow'],['earnnovel','EarnNovel']]) {
+    const head = fs.readFileSync(path.join(root,page+'.html'),'utf8').split('</head>')[0];
+    const meta = key => head.match(new RegExp('(?:name|property)="'+key+'" content="([^"]+)"'))?.[1];
+    assert.equal(meta('referrer'),'no-referrer');
+    assert.equal(meta('og:site_name'),brand);
+    assert.equal(meta('twitter:title'),meta('og:title'));
+    assert.equal(meta('twitter:card'),'summary_large_image');
+    assert.equal(meta('twitter:image'),meta('og:image'));
+    const image = new URL(meta('og:image'));
+    assert.equal(image.href,'https://christmas.novelflow.top/assets/gen/'+brand.toLowerCase()+'-christmas.jpg');
+    const bytes = fs.readFileSync(path.join(root,image.pathname));
+    assert.equal(bytes.readUInt16BE(0),0xffd8);
+    assert.ok(bytes.length < 1024*1024);
+  }
+});
+
 test('the stylesheet serves real WOFF2 files for every declared font subset', () => {
   const css = fs.readFileSync(path.join(root, 'assets/vendor/any.css'), 'utf8');
   const fonts = [...css.matchAll(/url\(\.\.\/fonts\/([^)]*)\)/g)];

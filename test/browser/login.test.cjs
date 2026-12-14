@@ -114,7 +114,15 @@ test('welfare trees and guest account sign-in through both product pages', async
         await act(device,'writeWish').waitFor();
         assert.equal(new URL(device.url()).searchParams.has('cid'),false);
         assert.equal((await open(tab,pageUrl)).code,guest.code);
-        assert.equal((await open(tab,pageUrl+'&cid='+cidB)).code===owner.code,false);
+        const friend = await open(tab,pageUrl+'&cid='+cidB);
+        assert.notEqual(friend.code,owner.code);
+        await act(device,'settings').click();
+        await device.locator('#visitCode').fill(friend.code);
+        await act(device,'visitCode').click();
+        await act(device,'sendWish').waitFor();
+        assert.equal(await device.evaluate(()=>history.state?.welfareTree),owner.code);
+        await act(device,'backMine').click();
+        await act(device,'writeWish').waitFor();
         assert.equal(await device.evaluate(()=>history.state.welfareTree),owner.code);
         const response = device.waitForResponse(r=>r.url().endsWith('/session'));
         await device.reload();assert.equal((await (await response).json()).state.code,owner.code);
@@ -174,6 +182,57 @@ test('welfare trees and guest account sign-in through both product pages', async
       await device.goto(origin+'/novelflow.html?cid=bad&lang=en');
       await device.getByText('This welfare link has an invalid CID.').waitFor();
     } finally { await deviceContext.close();await visitor.close(); }
+  });
+  await t.test('social links, native share, cancellation and poster fallback respect the sharing boundary',async () => {
+    for (const product of ['novelflow','earnnovel']) {
+      const page = await pageForDevice();
+      const shareCalls = [];
+      page.on('request',r=>{ if (r.url().endsWith('/share')) shareCalls.push(r); });
+      try {
+        const cid = randomBytes(16).toString('hex');
+        const base = origin+'/'+product+'.html';
+        await page.goto(base+'?join='+product+'&cid='+cid+'&country=US');
+        await act(page,'share').click();
+        const code = await page.evaluate(()=>history.state.welfareTree);
+        const link = base+'?view=visitor&code='+code;
+        assert.ok(code);
+        assert.equal(await page.locator('.x-sheet h2').first().innerText(),'My Christmas Tree');
+        const links = await page.locator('a[data-app]').evaluateAll(nodes=>nodes.map(a=>[a.dataset.app,a.href,a.rel,a.target]));
+        assert.equal(links.length,4);
+        for (const [app,href,rel,target] of links) {
+          const social = new URL(href);
+          assert.equal(social.protocol,'https:');
+          assert.equal(target,'_blank');
+          assert.ok(rel.includes('noreferrer'));
+          assert.doesNotMatch(decodeURIComponent(href),/My Tree|cid=|welfare=|join=|country=/);
+          if (app==='facebook') assert.equal(social.searchParams.get('u'),link);
+          else if (app==='x') assert.equal(social.searchParams.get('url'),link);
+          else assert.ok(social.searchParams.get('text').endsWith(link));
+        }
+        await page.evaluate(()=>{
+          navigator.share = async data=>{window.lastShare=data;throw new DOMException('cancel','AbortError');};
+          navigator.canShare = ()=>false;
+        });
+        await act(page,'nativeShare').click();
+        assert.equal(await page.evaluate(()=>window.lastShare.url),link);
+        assert.doesNotMatch(await page.evaluate(()=>window.lastShare.text),/My Tree/);
+        await act(page,'poster').click();
+        const [download] = await Promise.all([page.waitForEvent('download'),act(page,'sharePoster').click()]);
+        assert.equal(download.suggestedFilename(),'christmas-tree-'+code+'.png');
+        assert.equal(await download.failure(),null);
+        await download.delete();
+        assert.equal(shareCalls.length,0);
+        await page.evaluate(()=>{
+          navigator.canShare = data=>data.files?.length===1;
+          navigator.share = async data=>{window.lastShare=data;};
+        });
+        const [shared] = await Promise.all([page.waitForResponse(r=>r.url().endsWith('/share')),act(page,'sharePoster').click()]);
+        assert.equal((await shared.json()).state.shared,true);
+        assert.equal(shareCalls.length,1);
+        assert.equal(await page.evaluate(()=>window.lastShare.files[0].type),'image/png');
+        assert.equal(await page.evaluate(()=>window.lastShare.url),link);
+      } finally { await page.close(); }
+    }
   });
   await t.test('countdown advances and an open sealed card refreshes at midnight UTC', async () => {
     const page = await pageForDevice();
