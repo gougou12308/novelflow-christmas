@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["fr"] = {
   "wishLockedTitle": "Lettre scellée jusqu’au 25 décembre",
   "wishLockedDesc": "Partagez votre sapin sur les réseaux sociaux pour lire les lettres en avance ou attendez le 25 décembre.",
   "unlockCta": "Partagez pour débloquer tôt",
+  "to": "Pour {name}",
+  "privateWish": "Seule la personne qui a créé le sapin peut ouvrir cette lettre.",
   "from": "De {name}",
   "previewVisitor": "Vue de l'ami",
   "backToOwner": "Retour à la vue du propriétaire",

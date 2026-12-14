@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["zh-TW"] = {
   "wishLockedTitle": "祝福封存到 12 月 25 日",
   "wishLockedDesc": "分享到社交媒體 1 次即可提前檢視，或等到 12 月 25 日。",
   "unlockCta": "分享解鎖提前檢視",
+  "to": "寫給 {name}",
+  "privateWish": "只有樹主能拆開這封信。",
   "from": "來自 {name}",
   "previewVisitor": "預覽好友視角",
   "backToOwner": "回到主人視角",

@@ -34,7 +34,8 @@
 | Tree owner | Pick a name and tree style. Send friends a link or a poster with a QR code. Return in the same browser, or recover the tree on a new device using the public tree code and the private recovery key from Settings. |
 | Friends | Visit the tree, choose an ornament and leave a signed or anonymous letter. A friend can write several letters. Their first letter adds one star to the tree. |
 | Tree owner | Unlock new tree styles at 0, 3, 8, 15 and 25 stars. Preview a style above the controls on a phone or beside them on a desktop. Browsers without WebGL use a still image. |
-| Christmas morning | Letters open on December 25, 2026 at 00:00 UTC (08:00 in Beijing). Owners can unlock letters early through social sharing and swipe through them. Visitors see the ornaments and signatures only. |
+| Christmas morning | Letters open on December 25, 2026 at 00:00 UTC (08:00 in Beijing). Owners can unlock letters early through social sharing. Visitors see the ornaments and signatures only. |
+| Read letters | Open **Wishes** and choose **Received** or **Sent**. Swipe across the card or use the arrows to turn the page. You can reread letters you sent at any time. |
 
 **NovelFlow.** An owner can paste their existing NovelFlow friend code into the share panel. Friends can copy it and enter it on the app’s new-user welcome page or under *Me*. The activity’s eight-character tree code is for visiting or recovering a tree. Previously shared Christmas links still open the original NovelFlow tree.
 

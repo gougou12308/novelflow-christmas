@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["hi"] = {
   "wishLockedTitle": "चिट्ठी 25 दिसंबर तक बंद है",
   "wishLockedDesc": "चिट्ठियाँ जल्दी पढ़ने के लिए पेड़ सोशल मीडिया पर शेयर करें या 25 दिसंबर तक इंतज़ार करें।",
   "unlockCta": "शुरुआत में अनलॉक करें",
+  "to": "{name} के लिए",
+  "privateWish": "यह चिट्ठी सिर्फ़ वही खोल सकता है जिसने पेड़ बनाया है।",
   "from": "{name} की ओर से",
   "previewVisitor": "मित्र दृष्टिकोण",
   "backToOwner": "वापस मालिक दृश्य",

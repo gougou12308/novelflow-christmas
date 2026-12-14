@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["tr"] = {
   "wishLockedTitle": "Mektup 25 Aralık’a kadar kapalı",
   "wishLockedDesc": "Mektupları erken okumak için ağacını sosyal medyada paylaş veya 25 Aralık’ı bekle.",
   "unlockCta": "Önceden açılmasını paylaşın",
+  "to": "Alıcı: {name}",
+  "privateWish": "Bu mektubu yalnızca ağacın sahibi açabilir.",
   "from": "Gönderen: {name}",
   "previewVisitor": "Test Arkadaş Görüntüleme",
   "backToOwner": "Sahibi Görüntüleme'ye Dönüş",

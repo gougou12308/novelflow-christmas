@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["vi"] = {
   "wishLockedTitle": "Thư được niêm phong đến 25 tháng 12",
   "wishLockedDesc": "Chia sẻ cây lên mạng xã hội để đọc thư sớm hoặc đợi đến ngày 25 tháng 12.",
   "unlockCta": "Chia sẻ để Unlock sớm",
+  "to": "Gửi {name}",
+  "privateWish": "Chỉ chủ cây mới có thể mở lá thư này.",
   "from": "Từ {name}",
   "previewVisitor": "Kiểm tra Friend View",
   "backToOwner": "Trở lại View Owner",

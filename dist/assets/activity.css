@@ -21,7 +21,7 @@
 .x-orn.is-new img{animation:x-pop .7s cubic-bezier(.16,1,.3,1) both}
 .x-tree--3d{position:absolute;inset:0;height:100%;aspect-ratio:auto;animation:none;filter:none;perspective:none}
 .x-tree--3d canvas{touch-action:pan-y}
-.x-orn--3d{pointer-events:none;will-change:transform,opacity}
+.x-orn--3d{pointer-events:none;will-change:transform,opacity;transition:none}
 .x-orn--3d.is-front{pointer-events:auto}
 @keyframes x-pop{0%{transform:translateY(-40px) scale(.3);opacity:0}70%{transform:translateY(2px) scale(1.15)}100%{transform:none;opacity:1}}
 .x-danmaku{position:absolute;left:0;right:0;top:16%;height:34%;overflow:hidden;pointer-events:none;z-index:25}
@@ -32,6 +32,7 @@
 .x-sheet{width:100%;max-width:440px;max-height:92dvh;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 16px 20px;background:#0b1f17;border:1px solid rgba(240,206,139,.28);box-shadow:0 24px 70px rgba(0,0,0,.6)}
 @media (min-width:640px){.x-sheet{border-radius:24px}}
 .x-sheet h2{font-family:"Cormorant Garamond","Noto Serif SC",Georgia,serif;font-size:22px;font-weight:700;line-height:1.2;margin:0 0 4px}
+.x-sheet > h2 { padding-inline-end: 44px; overflow-wrap: anywhere; margin-bottom: 12px; }
 .x-sheet p.sub{font-size:12px;line-height:1.5;color:rgba(255,255,255,.7);margin:0 0 12px}
 .x-x{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:12px;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer}
 .x-in{width:100%;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:14px;padding:0 12px;outline:none;box-sizing:border-box}
@@ -57,15 +58,17 @@ textarea.x-in{height:auto;min-height:84px;padding:10px 12px;line-height:1.5;resi
 .x-kv{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.72);padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 .x-kv b{color:#fff}
 .x-postcard{background:#fbf6ea;color:#3b2a1a;border-radius:16px;padding:16px;line-height:1.65;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-#letterCard{touch-action:pan-y;overflow-wrap:anywhere;white-space:pre-wrap}
+.x-postcard { overflow-wrap: anywhere; white-space: pre-wrap; }
+#letterCard { touch-action: pan-y; }
 .letter-pages{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px auto;font-size:13px}
 .letter-pages button{width:44px;height:44px;font-size:26px}.letter-pages button:disabled{opacity:.3}
 .x-postcard .from{margin-top:10px;text-align:right;font-size:12px;color:#8a6f52}
 .x-toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,16px);z-index:80;border-radius:99px;background:rgba(0,0,0,.78);padding:9px 16px;font-size:13px;color:#fff;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
 .x-toast.is-on{opacity:1;transform:translate(-50%,0)}
-.x-wish{display:flex;gap:10px;align-items:center;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);padding:10px 12px;width:100%;text-align:left;color:#fff;cursor:pointer}
+.x-wish{display:flex;gap:10px;align-items:center;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);padding:10px 12px;width:100%;min-width:0;text-align:start;color:#fff;cursor:pointer}
 .x-wish img{width:36px;height:36px;object-fit:contain;flex:none}
 .x-wish small{display:block;font-size:11px;color:rgba(255,255,255,.62)}
+[data-mailbox] .x-sticky { bottom: 0; margin: 0; padding-inline: 0; background: transparent; }
 .x-rank{display:flex;align-items:center;gap:10px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);padding:10px 12px;width:100%;text-align:left;color:#fff;cursor:pointer}
 .x-rank .n{width:26px;text-align:center;font-weight:700;color:#F3D79B}
 .x-rank img{width:34px;height:46px;object-fit:contain}
@@ -103,6 +106,7 @@ textarea.x-in{height:auto;min-height:84px;padding:10px 12px;line-height:1.5;resi
 
 html[dir=rtl] .text-left, html[dir=rtl] .ward-label { text-align: start; }
 html[dir=rtl] .x-x { right: auto; left: 10px; }
+html[dir=rtl] .home-share { right: auto; left: 14px; }
 html[dir=rtl] .letter-pages button { transform: scaleX(-1); }
 html[dir=rtl] .app-invite input, #ownerKey, #findCode, #findKey, #visitCode { direction: ltr; }
 #activityLanguage { width:100%; font:inherit; color-scheme:dark; }

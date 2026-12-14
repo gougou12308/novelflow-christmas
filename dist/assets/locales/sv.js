@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["sv"] = {
   "wishLockedTitle": "Brevet är förseglat till 25 december",
   "wishLockedDesc": "Dela granen på sociala medier för att läsa breven tidigare eller vänta till den 25 december.",
   "unlockCta": "Dela till Unlock tidigt",
+  "to": "Till {name}",
+  "privateWish": "Bara granens ägare kan öppna det här brevet.",
   "from": "Från {name}",
   "previewVisitor": "Test vän View",
   "backToOwner": "Tillbaka till Owner View",

@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["en"] = {
   "wishLockedTitle": "Blessing Sealed Until Dec 25",
   "wishLockedDesc": "Share once to social media to unlock early viewing, or wait for Dec 25.",
   "unlockCta": "Share to Unlock Early",
+  "to": "To {name}",
+  "privateWish": "Only the tree owner can open this letter.",
   "from": "From {name}",
   "previewVisitor": "Test Friend View",
   "backToOwner": "Back to Owner View",

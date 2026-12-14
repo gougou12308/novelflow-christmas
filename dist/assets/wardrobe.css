@@ -188,16 +188,23 @@
   header { padding-top: env(safe-area-inset-top); }
   main > nav { padding-bottom: env(safe-area-inset-bottom); }
   .x-x { width: 44px; height: 44px; }
-  .x-sheet h2 { padding-right: 40px; }
 }
-@media (max-height:700px) {
-  .home-space { display: grid; grid-template-rows: minmax(0,1fr) auto; }
+@media (max-height:700px), (max-width:759px) {
+  .home-space { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; }
   .home-scene { grid-row: 1; }
   .home-tools-bottom {
     position: relative; inset: auto; grid-row: 2;
-    flex-direction: row; justify-content: center; gap: 12px; padding: 2px 6px;
+    flex-direction: row; justify-content: center; gap: 8px; padding: 0 12px;
   }
-  .home-tools-bottom button { min-height: 44px; min-width: 44px; justify-content: center; }
+  .home-tools-bottom button {
+    min-height: 44px; min-width: 44px; justify-content: center; flex-direction: row;
+    padding: 0 8px; gap: 6px; line-height: 1.25; overflow-wrap: anywhere;
+  }
+  .home-tools-bottom svg { flex: none; }
+  .home-tools-bottom span { margin-top: 0; }
+  .home-tools-bottom button + button { flex-shrink: 0; max-width: 42%; }
+  .home-space [data-act="toggleMeta"], .home-space [data-act="toggleMeta"] + div { max-width: 40vw; }
+  .home-space [data-act="toggleMeta"] + div { text-shadow: 0 1px 4px #000; }
 }
 @media (max-height:520px) and (orientation:landscape) {
   .activity-content { overflow-y: auto; }

@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["de"] = {
   "wishLockedTitle": "Bis zum 25. Dezember verschlossen",
   "wishLockedDesc": "Teile deinen Baum in sozialen Medien, um die Briefe früher zu lesen, oder warte bis zum 25. Dezember.",
   "unlockCta": "Teilen Sie zu früh Unlock",
+  "to": "An {name}",
+  "privateWish": "Nur wer den Baum erstellt hat, kann diesen Brief öffnen.",
   "from": "Von {name}",
   "previewVisitor": "Test Freund View",
   "backToOwner": "Zurück zu Owner View",

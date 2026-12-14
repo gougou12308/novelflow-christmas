@@ -18,6 +18,15 @@ test('both editions open all TG locales, allow manual switching, and localize de
       await page.locator('[data-act="settings"]').waitFor();
       assert.equal(await page.locator('html').getAttribute('lang'),tag);
       assert.equal(await page.locator('html').getAttribute('dir'),tag==='ar'?'rtl':'ltr');
+      const fits=await page.evaluate(()=>{
+        const tree=document.querySelector('.home-scene').getBoundingClientRect();
+        const tools=document.querySelector('.home-tools-bottom').getBoundingClientRect();
+        const meta=document.querySelector('[data-act="toggleMeta"]').getBoundingClientRect();
+        const share=document.querySelector('.home-share').getBoundingClientRect();
+        return tree.bottom<=tools.top+1 && tools.right<=innerWidth && tools.left>=0 &&
+          (share.right<=meta.left || share.left>=meta.right);
+      });
+      assert.ok(fits, brand+' '+country+' home controls');
       await page.locator('[data-act="share"]').first().click();
       await page.locator('.app-invite').waitFor();
       assert.ok(await page.locator('.app-invite').innerText());

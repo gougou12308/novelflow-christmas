@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["da"] = {
   "wishLockedTitle": "Brevet er lukket til 25. december",
   "wishLockedDesc": "Del træet på sociale medier for at læse brevene tidligt, eller vent til den 25. december.",
   "unlockCta": "Del til Unlock tidligt",
+  "to": "Til {name}",
+  "privateWish": "Kun træets ejer kan åbne dette brev.",
   "from": "Fra {name}",
   "previewVisitor": "Test af Venner",
   "backToOwner": "Tilbage til Owner View",

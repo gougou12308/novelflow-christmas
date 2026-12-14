@@ -123,6 +123,26 @@ test('welfare trees and guest account sign-in through both product pages', async
         await open(visitor,publicLink+'&cid='+cid);
         await act(visitor,'sendWish').click();await visitor.locator('#wishText').fill('December letter');await visitor.locator('#wishFrom').fill('Holly');
         await act(visitor,'submitWish').click();await visitor.locator('.x-postcard').waitFor();
+        await act(visitor,'close').click();
+        await visitor.locator('#tree [data-wish]').first().click();
+        await visitor.getByText('Only the tree owner can open this letter.').waitFor();
+        assert.doesNotMatch(await visitor.locator('.x-sheet').innerText(), /December letter|unlock/i);
+        await visitor.locator('.x-x').click();
+        const longLetter = 'Warm wishes '.repeat(15) + '🎄';
+        await act(visitor,'sendWish').click();
+        await visitor.locator('#wishText').fill(longLetter);
+        await visitor.locator('#anonBtn').click();
+        await act(visitor,'submitWish').click();
+        await visitor.locator('.x-postcard').waitFor();
+        await act(visitor,'close').click();
+        await visitor.locator('[data-tab="wishes"]').click();
+        await visitor.locator('[data-wishtab="sent"]').click();
+        await visitor.locator('.x-wish').first().click();
+        assert.equal(await visitor.locator('#letterCard').textContent(),longLetter);
+        assert.equal(await visitor.locator('[data-mailbox]').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+        await visitor.locator('[data-letter="1"]').click();
+        assert.equal(await visitor.locator('#letterCard').textContent(),'December letter');
+        assert.equal(await visitor.locator('[data-letter="1"]').isDisabled(),true);
         const visitorState = await open(visitor,join);
         assert.notEqual(visitorState.code,owner.code);await act(visitor,'sendWish').waitFor();
         await act(visitor,'recover').waitFor();
@@ -131,7 +151,15 @@ test('welfare trees and guest account sign-in through both product pages', async
         assert.equal((await visitor.request.get(base+'/me',{headers})).status(),403);
         await device.request.post(base+'/share',{headers,data:{}});
         const returned = await open(device,join);
-        assert.equal(returned.wishes[0].text,'December letter');
+        assert.deepEqual(returned.wishes.map(w=>w.text),[longLetter,'December letter']);
+        assert.equal(returned.stars,1);
+        await device.locator('[data-tab="wishes"]').click();
+        await device.locator('[data-wishtab="received"]').click();
+        await device.locator('.x-wish').first().click();
+        assert.equal(await device.locator('#letterCard').textContent(),longLetter);
+        assert.doesNotMatch(await device.locator('[data-mailbox]').innerText(),/🔒/);
+        await device.locator('[data-letter="1"]').click();
+        assert.equal(await device.locator('#letterCard').textContent(),'December letter');
         assert.equal((await open(device,pageUrl)).code,guest.code);
         const recovery = await (await tab.request.post(base+'/recovery-key',{headers,data:{}})).json();
         await act(visitor,'recover').click();
@@ -146,6 +174,36 @@ test('welfare trees and guest account sign-in through both product pages', async
       await device.goto(origin+'/novelflow.html?cid=bad&lang=en');
       await device.getByText('This welfare link has an invalid CID.').waitFor();
     } finally { await deviceContext.close();await visitor.close(); }
+  });
+  await t.test('countdown advances and an open sealed card refreshes at midnight UTC', async () => {
+    const page = await pageForDevice();
+    try {
+      const revealAt = Date.parse('2026-12-25T00:00:00Z');
+      const start = revealAt - 90000;
+      await page.clock.install({time:new Date(start)});
+      await page.route(/\/api\/novelflow\/(session|me)$/, async route => {
+        const serverTime = await page.evaluate(()=>Date.now());
+        const revealed = serverTime >= revealAt;
+        const wishes = [{id:'w1',from:'Holly',orn:'orn-bell',text:revealed?'Merry Christmas!':'',t:start}];
+        await route.fulfill({json:{state:{code:'TESTABCD',name:'Ivy',tier:'2d-snowy',profileSet:true,
+          shared:false,stars:1,wishes,sent:[],revealAt,serverTime,revealed}}});
+      });
+      await page.goto(origin+'/novelflow.html?lang=en');
+      const countdown = page.locator('#countdown');
+      await countdown.getByText(/2m$/).waitFor();
+      await page.clock.fastForward(60000);
+      await countdown.getByText(/1m$/).waitFor();
+      await page.locator('[data-tab="wishes"]').click();
+      await page.locator('.x-wish').first().click();
+      assert.match(await page.locator('#letterCard').innerText(),/🔒/);
+      assert.doesNotMatch(await page.locator('body').innerText(),/Merry Christmas!/);
+      await page.clock.fastForward(31000);
+      await page.locator('#letterCard').getByText('Merry Christmas!').waitFor();
+      assert.doesNotMatch(await page.locator('[data-mailbox]').innerText(),/🔒/);
+      await page.locator('.x-x').click();
+      await act(page,'share').click();
+      assert.equal(await page.locator('#shareUnlock').innerText(),'Christmas wishes are open');
+    } finally { await page.close(); }
   });
   await a.goto(origin+'/?lang=zh');await plant(a,'冬青');
   assert.equal(await a.locator('[data-login-product="earnnovel"]').count(),0);

@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["ja"] = {
   "wishLockedTitle": "12月25日まで封印中",
   "wishLockedDesc": "SNSでツリーをシェアすると手紙を早く読めます。12月25日には自動で開封されます。",
   "unlockCta": "早めに解除する",
+  "to": "{name}さんへ",
+  "privateWish": "この手紙を開けるのはツリーの持ち主だけです。",
   "from": "{name}より",
   "previewVisitor": "テスト 友人視線",
   "backToOwner": "オーナービューに戻る",

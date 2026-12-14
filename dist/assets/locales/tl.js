@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["tl"] = {
   "wishLockedTitle": "Sarado ang sulat hanggang Disyembre 25",
   "wishLockedDesc": "Ibahagi ang puno sa social media para mabasa nang maaga ang mga sulat, o maghintay hanggang Disyembre 25.",
   "unlockCta": "Pagkatapos ay nagsimula sa Unlock",
+  "to": "Para kay {name}",
+  "privateWish": "Ang may-ari lang ng puno ang makakabukas ng liham na ito.",
   "from": "Mula kay {name}",
   "previewVisitor": "Mga Tito ng Friend View",
   "backToOwner": "Back sa mga view ng Owner",

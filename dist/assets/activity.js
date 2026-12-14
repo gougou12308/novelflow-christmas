@@ -151,7 +151,20 @@ const unlocked = () => TIERS.filter(x=>x.cost<=S.points).map(x=>x.id);
 const ornName = id => { const o = ORN.find(x=>x.id===id)||ORN[0]; return t(o.id); };
 const shareUrl = () => new URL(PAGE, location.href).href + '?view=visitor&code=' + S.code;
 const fmtCode = c => c.slice(0,4)+'-'+c.slice(4);
-function countdown(){ const ms=Math.max(0, (S.revealAt || Date.UTC(2026,11,25))-(Date.now()+Net.clockOffset)); return { d:Math.floor(ms/864e5), h:Math.floor(ms%864e5/36e5), m:Math.floor(ms%36e5/6e4) }; }
+function untilChristmas() {
+  return (S.revealAt || Date.UTC(2026,11,25)) - (Date.now() + Net.clockOffset);
+}
+function countdownText() {
+  const minutes = Math.ceil(untilChristmas() / 60000);
+  if (minutes <= 0) return t('christmasOpen');
+  return t('countdown', {d:Math.floor(minutes / 1440), h:Math.floor(minutes / 60) % 24, m:minutes % 60});
+}
+function updateClock() {
+  const label = $('#countdown');
+  if (label) label.textContent = countdownText();
+  const hint = $('#shareUnlock');
+  if (hint && untilChristmas() <= 0) hint.textContent = t('christmasOpen');
+}
 let toastTimer; function toast(m){ const el=$('#toast'); el.textContent=m; el.classList.add('is-on'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('is-on'),2200); }
 async function copy(text, ok) {
   try { await navigator.clipboard.writeText(text); }
@@ -204,7 +217,8 @@ const apiReq = (p, body) => fetch('/api/' + PRODUCT + p, { method: body ? 'POST'
   .then(r => r.text().then(t => { let j; try { j = JSON.parse(t); } catch (e) { throw new Error('bad_json'); } if (!r.ok) throw new Error(j.error || ('http_' + r.status)); return j; }));
 const newIdem = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 function stateSignature(st){
-  return JSON.stringify([st.code, st.profileSet, st.name, st.tier, st.look, st.stars, st.wishes[0]?.id, st.wishes.length, st.friendCode, st.shared, st.revealed]);
+  return JSON.stringify([st.code, st.profileSet, st.name, st.tier, st.look, st.stars, st.wishes[0]?.id, st.wishes.length,
+    st.sent?.[0]?.id, st.sent?.length, st.friendCode, st.shared, st.revealed]);
 }
 function applyServer(st){
   if (!st) return;
@@ -224,6 +238,10 @@ function applyServer(st){
   const merged = old.filter(w => byId.has(w.id)).map(w => Object.assign({}, byId.get(w.id), { text: byId.get(w.id).text || '', x: w.x, y: w.y, read: w.read, isNew: w.isNew }));
   (st.wishes || []).forEach(w => { if (!old.some(o => o.id === w.id)) merged.push({ id: w.id, from: w.from, orn: w.orn, text: w.text || '', x: 30 + Math.random() * 40, y: 34 + Math.random() * 34, t: w.t, read: false, mine: !!w.mine }); });
   S.wishes = merged.sort((a,b) => b.t-a.t || b.id.localeCompare(a.id, 'en', {numeric:true}));
+  if (S.modal?.type === 'wish' && !sentMailbox()) {
+    const visible = S.wishes.find(w => w.id === S.modal.id);
+    if (visible && canReadLetter(visible)) visible.read = true;
+  }
   Net.sig = stateSignature(st);
   save();
 }
@@ -492,6 +510,7 @@ async function apiBoot(){
   render();
 }
 function netPoll(){
+  if (document.visibilityState === 'visible') updateClock();
   if (!Net.on || Net.savingLook || document.visibilityState !== 'visible' || (S.modal && S.modal.type !== 'wish') || S.viewing) return;
   const before = Net.sig;
   apiReq('/me').then(r => {
@@ -594,8 +613,10 @@ let stopSnow;
 function render(){
   if (stopSnow) { stopSnow(); stopSnow = null; }
   document.title = BRAND.name + ' · ' + t('pageTitle');
-  const th = sceneTh(); const c = countdown(); const owner = !S.visitor && !S.viewing;
+  const th = sceneTh(); const owner = !S.visitor && !S.viewing;
   const root = $('#root');
+  const mailbox = root.querySelector('[data-mailbox]');
+  const mailScroll = mailbox?.dataset.mailbox === S.wishTab ? mailbox.scrollTop : 0;
   const previousStudio = root.querySelector('.wardrobe');
   if (dressing()) {
     const sameTab = previousStudio?.dataset.wardSlot === S.lookTab;
@@ -620,13 +641,14 @@ function render(){
     <div id="sparkles" class="pointer-events-none absolute inset-0 z-10"></div>
     ${topBar(th)}
     <div class="activity-content relative z-20 flex min-h-0 flex-1 flex-col overflow-hidden">
-      ${S.tab==='wishes' ? wishesTab(th) : S.tab==='ranking' ? rankingTab(th) : myTab(th, c, owner)}
+      ${S.tab==='wishes' ? wishesTab(th) : S.tab==='ranking' ? rankingTab(th) : myTab(th, owner)}
     </div>
     ${bottomNav(th)}
   </main>
   ${S.modal ? modal() : ''}
 `;
   bind(); if (S.tab==='my') { drawSnow(); sparkles(); } sync3D();
+  if (S.tab === 'wishes') root.querySelector('[data-mailbox]').scrollTop = mailScroll;
   if (previousStudio) root.querySelector('[data-act="dress"]')?.focus({preventScroll:true});
 }
 
@@ -645,17 +667,17 @@ function topBar(th){
 }
 
 /* ---------- 我的树 ---------- */
-function myTab(th, c, owner){
+function myTab(th, owner){
   const v = viewTree(), name = v.name, is3D = !S.force2d, rot = canRotate(), viewing = !!S.viewing, showTags = owner || viewing;
   return `<div class="activity-home relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col sm:px-8">
     <div class="home-space relative min-h-0 flex-1 w-full">
       <div class="pointer-events-none absolute inset-x-3.5 sm:inset-x-0 top-0.5 z-30 flex items-start justify-between gap-3">
         <div class="pointer-events-auto max-w-[52%] sm:max-w-sm">
           <button type="button" data-act="toggleMeta" class="inline-flex max-w-full items-center gap-1 text-left font-holiday-serif text-lg sm:text-2xl font-bold drop-shadow" style="color:${th.accent}"><span class="truncate">${esc(name === 'My Tree' ? t(owner ? 'myChristmasTree' : 'defaultTree') : t('ownersTree',{name}))}</span><span class="text-xs text-white/60">${S.meta?'▴':'▾'}</span></button>
-          ${S.meta?`<div class="mt-0.5 space-y-0.5 text-[11px] sm:text-xs text-white/85 drop-shadow"><div>${Date.now()+Net.clockOffset >= (S.revealAt || Date.UTC(2026,11,25)) ? t('christmasOpen') : t('countdown',c)}</div><div class="font-semibold" style="color:${th.accent}">${t('stats',{wishes:v.wishes.length,pts:v.points})}</div></div>`:''}
+          ${S.meta?`<div class="mt-0.5 space-y-0.5 text-[11px] sm:text-xs text-white/85 drop-shadow"><div id="countdown">${countdownText()}</div><div class="font-semibold" style="color:${th.accent}">${t('stats',{wishes:v.wishes.length,pts:v.points})}</div></div>`:''}
         </div>
       </div>
-      ${owner?`<div class="absolute right-3.5 sm:right-0 top-0.5 z-30 flex flex-col items-center gap-2">
+      ${owner?`<div class="home-share absolute right-3.5 sm:right-0 top-0.5 z-30 flex flex-col items-center gap-2">
         <button type="button" data-act="share" aria-label="${t('shareFriends')}" class="group flex flex-col items-center text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] transition hover:scale-105 active:scale-95">
           <span class="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-white/20 bg-black/35 text-[#F6E2B5] backdrop-blur">${ICON.upload}</span>
           <span class="mt-0.5 max-w-[84px] truncate text-[11px] font-semibold leading-tight text-[#F6E2B5]">${t('shareFriends')}</span></button>
@@ -679,7 +701,7 @@ function myTab(th, c, owner){
     </div>
     <div class="home-actions relative z-30 mx-auto w-full max-w-lg shrink-0 px-3.5 sm:px-0 pb-4 sm:pb-5 pt-0.5">
       <div class="mb-1.5 flex justify-center">${rot
-        ? `<span class="rounded-full border border-white/15 bg-black/45 px-3 py-0.5 text-[10px] sm:text-[11px] text-white/75 backdrop-blur">${t('rotateHint')}</span>`
+        ? `<span class="rounded-full border border-white/15 bg-black/45 px-3 py-0.5 text-[10px] sm:text-[11px] text-white/75 backdrop-blur">${t(is3D ? 'rotateHint' : 'preview2d')}</span>`
         : `<button type="button" data-act="dress" class="rounded-full border border-white/15 bg-black/45 px-3 py-0.5 text-[10px] sm:text-[11px] text-white/75 backdrop-blur">${t('rotateLocked',{lv:ROTATE_MIN_LEVEL})}</button>`}</div>
       ${owner?`
         <button type="button" data-act="${S.profileSet ? 'writeWish' : 'create'}" class="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F6E2B8] to-[#DFB66C] text-sm sm:text-[15px] font-bold text-[#1A140B] shadow-[0_6px_24px_rgba(223,182,108,0.32)] transition hover:brightness-105 active:scale-[0.98]"><span>${S.profileSet ? '✍️' : '🎄'}</span><span>${t(S.profileSet ? 'writeWishCta' : 'createTreeBtn')}</span></button>
@@ -698,20 +720,42 @@ function myTab(th, c, owner){
   </div>`;
 }
 
+function sentMailbox() {
+  return S.tab === 'wishes' && S.wishTab === 'sent';
+}
+function currentLetters() {
+  return sentMailbox() ? S.sent : viewTree().wishes;
+}
+function canReadLetter(wish) {
+  return !S.visitor && !S.viewing && (sentMailbox() || wish.mine || S.revealed || S.shared);
+}
+function showLetter(wish) {
+  if (!wish) return;
+  if (canReadLetter(wish)) wish.read = true;
+  S.modal = {type:'wish', id:wish.id};
+  save();
+  render();
+}
 function wishesTab(th){
-  const open = S.revealed || S.shared;
   const received = S.wishTab === 'received';
-  const list = received ? S.wishes : S.sent;
-  const hasSealedLetters = received && !open && list.some(w => !w.mine);
-  return `<div class="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto px-3.5 pt-2 pb-6 sm:px-8">
+  const list = currentLetters();
+  const hasSealedLetters = received && list.some(w => !canReadLetter(w));
+  return `<div data-mailbox="${S.wishTab}" class="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto px-3.5 pt-2 pb-6 sm:px-8">
     <h1 class="font-holiday-serif text-[22px] font-bold" style="color:${th.accent}">${t('wishesTitle')}</h1>
     <div class="mt-2 grid grid-cols-2 gap-2.5">
       <button type="button" data-wishtab="received" class="flex h-11 items-center justify-center rounded-full border ${S.wishTab==='received'?'border-[#E8C987]/50 font-bold text-[#F7E4B8]':'border-white/20 text-white/80'} text-xs sm:text-sm" style="${S.wishTab==='received'?'background:linear-gradient(90deg,#133C2B,#1B523B,#113627)':''}">${t('tabReceived',{count:S.wishes.length})}</button>
       <button type="button" data-wishtab="sent" class="flex h-11 items-center justify-center rounded-full border ${S.wishTab==='sent'?'border-[#E8C987]/50 font-bold text-[#F7E4B8]':'border-white/20 text-white/80'} text-xs sm:text-sm" style="${S.wishTab==='sent'?'background:linear-gradient(90deg,#133C2B,#1B523B,#113627)':''}">${t('tabSent',{count:S.sent.length})}</button>
     </div>
     ${!hasSealedLetters ? '' : `<div class="x-card mt-3"><b class="text-sm" style="color:${th.accent}">🔒 ${t('wishLockedTitle')}</b><div class="mt-1 text-[11px] text-white/70">${t('wishLockedDesc')}</div><button class="x-btn x-btn--sm mt-2" data-act="share">${ICON.upload}<span>${t('unlockCta')}</span></button></div>`}
-    <div class="mt-3 grid gap-2">
-      ${list.map(w=>`<button type="button" class="x-wish" ${w.id.startsWith('w')?`data-wish="${w.id}"`:''}><img src="assets/gen/${w.orn}.webp" alt=""><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">${esc(S.wishTab==='received'?senderName(w.from):w.to)}</span><small class="truncate">${S.wishTab==='received'?(open||w.mine?esc(w.text):'🔒 '+t('wishLockedTitle')):esc(w.text)}</small></span><span class="text-[11px] text-white/60">${timeAgo(w.t)}</span></button>`).join('') || `<p class="text-xs text-white/70">${t(received?'noReceived':'noSent')}</p>`}
+    <div class="mt-3 grid grid-cols-1 gap-2">
+      ${list.map(w=>`<button type="button" class="x-wish" data-wish="${esc(w.id)}">
+        <img src="assets/gen/${w.orn}.webp" alt="">
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm font-semibold">${esc(received ? senderName(w.from) : w.to)}</span>
+          <small class="truncate">${canReadLetter(w) ? esc(w.text) : '🔒 '+t('wishLockedTitle')}</small>
+        </span>
+        <span class="text-[11px] text-white/60">${timeAgo(w.t)}</span>
+      </button>`).join('') || `<p class="text-xs text-white/70">${t(received?'noReceived':'noSent')}</p>`}
     </div>
     <div class="x-sticky"><button class="x-btn" data-act="share">${ICON.upload}<span>${t('inviteCta')}</span></button></div>
   </div>`;
@@ -814,7 +858,7 @@ function modal(){
         </div>
         <div class="x-card mt-3 w-full">
           <div class="x-kv"><span>${t('treeCode')}</span><b>${fmtCode(S.code)}</b></div>
-          <p class="mt-2 text-center text-[10px] text-white/60">${S.shared?t('unlockedToast'):t('unlockByShare')}</p>
+          <p id="shareUnlock" class="mt-2 text-center text-[10px] text-white/60">${untilChristmas() <= 0 ? t('christmasOpen') : t(S.shared ? 'unlockedToast' : 'unlockByShare')}</p>
         </div>
         ${BRAND.invitation({owner:true,code:S.friendCode,t,esc})}
         ${loginControls(false)}
@@ -843,14 +887,18 @@ function modal(){
       <button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="close">${t('stayOnTree')}</button>`);
   }
   if (m.type === 'wish'){
-    const letters = viewTree().wishes, index = letters.findIndex(w => w.id === m.id);
+    const letters = currentLetters(), index = letters.findIndex(w => w.id === m.id);
     const w = letters[index]; if (!w) return '';
-    const owner = !S.visitor && !S.viewing;
-    const open = owner && (w.mine || S.revealed || S.shared);
-    return sheet(open ? t('from',{name:esc(senderName(w.from))}) : t('wishLockedTitle'), '', `
-      <div class="x-postcard" id="letterCard">${open?esc(w.text):`<div class="text-sm">🔒 ${t('wishLockedDesc')}${S.revealAt ? '<br>' + t('opensAt', {when:new Date(S.revealAt).toLocaleString(S.lang, {dateStyle:'medium',timeStyle:'short'})}) : ''}</div>`}</div>
-      ${owner && letters.length > 1 ? `<nav class="letter-pages"><button data-letter="-1" aria-label="${t('prevLetter')}" ${index===0?'disabled':''}>‹</button><span>${index+1} / ${letters.length}</span><button data-letter="1" aria-label="${t('nextLetter')}" ${index===letters.length-1?'disabled':''}>›</button></nav>` : ''}
-      ${!owner || open?'':`<div class="x-sticky"><button class="x-btn" data-act="share">${ICON.upload}<span>${t('unlockCta')}</span></button></div>`}
+    const title = sentMailbox() ? t('to',{name:esc(w.to)}) : t('from',{name:esc(senderName(w.from))});
+    if (S.visitor || S.viewing) {
+      return sheet(title, '', `<div class="x-card">${t('privateWish')}</div>
+        <button class="x-btn mt-2" data-act="close">${t('ok')}</button>`);
+    }
+    const open = canReadLetter(w);
+    return sheet(open ? title : t('wishLockedTitle'), '', `
+      <div class="x-postcard" id="letterCard" dir="auto">${open?esc(w.text):`<div class="text-sm">🔒 ${t('wishLockedDesc')}${S.revealAt ? '<br>' + t('opensAt', {when:new Date(S.revealAt).toLocaleString(S.lang, {dateStyle:'medium',timeStyle:'short'})}) : ''}</div>`}</div>
+      ${letters.length > 1 ? `<nav class="letter-pages"><button data-letter="-1" aria-label="${t('prevLetter')}" ${index===0?'disabled':''}>‹</button><span dir="ltr">${index+1} / ${letters.length}</span><button data-letter="1" aria-label="${t('nextLetter')}" ${index===letters.length-1?'disabled':''}>›</button></nav>` : ''}
+      ${open?'':`<button class="x-btn mt-2" data-act="share">${ICON.upload}<span>${t('unlockCta')}</span></button>`}
       <button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="close">${t('ok')}</button>`);
   }
   if (m.type === 'dress' || m.type === 'customize'){
@@ -916,15 +964,17 @@ function bind(){
   $$('button[data-tab]').forEach(b => b.onclick = () => { leaveInvite(); S.tab = b.dataset.tab; save(); render(); refreshRanking(); });
   $$('[data-wishtab]').forEach(b => b.onclick = () => { S.wishTab = b.dataset.wishtab; save(); render(); });
   $$('[data-ranktab]').forEach(b => b.onclick = () => { S.rankTab = b.dataset.ranktab; Net.rankError = false; save(); render(); refreshRanking(); });
-  $$('[data-wish]').forEach(b => b.onclick = () => { const w = viewTree().wishes.find(x=>x.id===b.dataset.wish); if(!w) return; w.read = true; save(); S.modal = { type:'wish', id:w.id }; render(); });
+  $$('[data-wish]').forEach(button => {
+    button.onclick = () => showLetter(currentLetters().find(w => w.id === button.dataset.wish));
+  });
   $$('[data-person]').forEach(b => b.onclick = () => { const p = PEOPLE[+b.dataset.person]; S.viewing = { name: p.name, tier: p.tier, points: p.points, wishes: p.list.map((w, i) => ({ id: 'v' + Date.now() + i, from: w.from, orn: w.orn, text: w.text, x: 32 + Math.random() * 36, y: 34 + Math.random() * 34, t: Date.now() - 864e5 * (i + 1), read: false })) }; S.visitor = false; S.tab = 'my'; S.modal = null; save(); render(); });
   $$('[data-code]').forEach(b => b.onclick = () => { apiReq('/tree/' + encodeURIComponent(b.dataset.code)).then(t => { S.viewing = t.tree.mine ? null : treeFromServer(t.tree); S.visitor = false; S.tab = 'my'; S.modal = null; render(); }).catch(() => toast(t('netErr'))); });
   const card = $('#letterCard');
-  if (card && !S.visitor && !S.viewing) {
+  if (card) {
     const turn = step => {
-      const pos = S.wishes.findIndex(w => w.id === S.modal.id);
-      const next = S.wishes[pos + step]; if (!next) return;
-      next.read = true; S.modal.id = next.id; save(); render();
+      const letters = currentLetters();
+      const pos = letters.findIndex(w => w.id === S.modal.id);
+      if (pos >= 0) showLetter(letters[pos + step]);
     };
     let start;
     card.onpointerdown = e => { start = [e.clientX,e.clientY]; card.setPointerCapture(e.pointerId); };
@@ -932,7 +982,10 @@ function bind(){
     card.onpointerup = e => {
       if (!start) return;
       const dx = e.clientX - start[0], dy = e.clientY - start[1]; start = null;
-      if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) turn(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) {
+        const forward = document.documentElement.dir === 'rtl' ? dx > 0 : dx < 0;
+        turn(forward ? 1 : -1);
+      }
     };
     $$('[data-letter]').forEach(b => b.onclick = () => turn(Number(b.dataset.letter)));
   }
@@ -969,7 +1022,7 @@ function bind(){
     catch (_) { leave.disabled=false;toast(t('netErr')); }
   };
   $$('[data-app]').forEach(b => b.onclick = () => { const url = shareUrl(), msg = shareMsg(), u = appUrls(b.dataset.app, url, msg, msg + ' ' + url); markShared(); launch(u.app, u.web); });
-  $$('[data-close]').forEach(b => b.onclick = e => { if (e.target===b || b.classList.contains('x-x')) { S.modal = null; S.posterView = false; render(); } });
+  $$('[data-close]').forEach(b => b.onclick = e => { if (e.target===b || b.classList.contains('x-x')) act('close'); });
   const an = $('#anonBtn'), sg = $('#signedBtn');
   if (an) { an.onclick = () => { pick.anon = true; an.style.borderColor='#F0CE8B'; sg.style.borderColor=''; }; sg.onclick = () => { pick.anon = false; sg.style.borderColor='#F0CE8B'; an.style.borderColor=''; }; }
   $$('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act, b));
@@ -1003,7 +1056,10 @@ function act(a, el){
   else if (a === 'peekTree') { S.viewing = null; S.tab = 'my'; render(); }
   else if (a === 'create') { pick.tier = S.tier; S.modal = { type:'create' }; render(); }
   else if (a === 'saveCreate') saveCreatedTree(el);
-  else if (a === 'close') { S.modal = null; S.posterView = false; render(); }
+  else if (a === 'close') {
+    S.modal = null; S.posterView = false; render();
+    if (Net.on && !S.revealed && untilChristmas() <= 0) netPoll();
+  }
   else if (a === 'submitWish') submitWish(el);
   else if (a === 'visitor') { S.visitor = true; S.modal = null; S.posterView = false; S.tab = 'my'; save(); render(); }
   else if (a === 'copyLink') copy(shareUrl(), t('copiedLink'));

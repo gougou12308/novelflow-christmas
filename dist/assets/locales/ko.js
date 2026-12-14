@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["ko"] = {
   "wishLockedTitle": "12월 25일까지 봉인된 편지",
   "wishLockedDesc": "소셜 미디어에 공유하면 편지를 미리 읽을 수 있어요. 12월 25일에는 자동으로 열려요.",
   "unlockCta": "일찍 잠그기 시작하기",
+  "to": "{name} 님에게",
+  "privateWish": "이 편지는 트리 주인만 열어 볼 수 있어요.",
   "from": "보낸 사람: {name}",
   "previewVisitor": "시험 친구 보기",
   "backToOwner": "다시 주인공 보기로",

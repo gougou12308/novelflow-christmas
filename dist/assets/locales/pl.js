@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["pl"] = {
   "wishLockedTitle": "List zamknięty do 25 grudnia",
   "wishLockedDesc": "Udostępnij choinkę w mediach społecznościowych, aby wcześniej przeczytać listy, lub poczekaj do 25 grudnia.",
   "unlockCta": "Wcześniejsze odblokowanie",
+  "to": "Do: {name}",
+  "privateWish": "Tylko właściciel choinki może otworzyć ten list.",
   "from": "Od: {name}",
   "previewVisitor": "Test widoku przyjaciela",
   "backToOwner": "Wróć do Wizja właściciela",

@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["it"] = {
   "wishLockedTitle": "Lettera sigillata fino al 25 dicembre",
   "wishLockedDesc": "Condividi l’albero sui social per leggere prima le lettere oppure aspetta il 25 dicembre.",
   "unlockCta": "Condividi a disattivare in anticipo",
+  "to": "Per {name}",
+  "privateWish": "Solo chi ha creato l’albero può aprire questa lettera.",
   "from": "Da {name}",
   "previewVisitor": "Visualizzazione amico",
   "backToOwner": "Ritorno alla visione del proprietario",

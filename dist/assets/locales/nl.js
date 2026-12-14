@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["nl"] = {
   "wishLockedTitle": "Brief gesloten tot 25 december",
   "wishLockedDesc": "Deel je boom op sociale media om de brieven eerder te lezen of wacht tot 25 december.",
   "unlockCta": "Deel aan het ontgrendelen vroeg",
+  "to": "Voor {name}",
+  "privateWish": "Alleen de eigenaar van de boom kan deze brief openen.",
   "from": "Van {name}",
   "previewVisitor": "Vriendsbeelden View",
   "backToOwner": "Terug naar Owner View",

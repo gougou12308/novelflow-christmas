@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["ar"] = {
   "wishLockedTitle": "الرسالة مغلقة حتى 25 ديسمبر",
   "wishLockedDesc": "شارك شجرتك على وسائل التواصل لقراءة الرسائل مبكرًا، أو انتظر حتى 25 ديسمبر.",
   "unlockCta": "إلغاء القفل مبكراً",
+  "to": "إلى {name}",
+  "privateWish": "وحده صاحب الشجرة يستطيع فتح هذه الرسالة.",
   "from": "من {name}",
   "previewVisitor": "مشاهدة صديق",
   "backToOwner": "العودة إلى رؤية المالك",

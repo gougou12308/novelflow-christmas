@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["th"] = {
   "wishLockedTitle": "ปิดผนึกถึง 25 ธันวาคม",
   "wishLockedDesc": "แชร์ต้นไม้ลงโซเชียลเพื่อเปิดจดหมายก่อน หรือรอวันที่ 25 ธันวาคม",
   "unlockCta": "แบ่งปันเพื่อล็อคก่อน",
+  "to": "ถึง {name}",
+  "privateWish": "เฉพาะเจ้าของต้นไม้เท่านั้นที่เปิดจดหมายนี้ได้",
   "from": "จาก {name}",
   "previewVisitor": "ทดสอบ Friend View",
   "backToOwner": "กลับไปที่ Owner View",

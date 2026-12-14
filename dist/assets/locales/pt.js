@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["pt"] = {
   "wishLockedTitle": "Carta fechada até 25 de dezembro",
   "wishLockedDesc": "Compartilhe sua árvore nas redes sociais para ler as cartas antes ou aguarde 25 de dezembro.",
   "unlockCta": "Compartilhe para desbloquear cedo",
+  "to": "Para {name}",
+  "privateWish": "Só quem criou a árvore pode abrir esta carta.",
   "from": "De {name}",
   "previewVisitor": "Testes de amizade",
   "backToOwner": "Voltar para o Owner View",

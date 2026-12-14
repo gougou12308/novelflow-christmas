@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["ms"] = {
   "wishLockedTitle": "Surat ditutup sehingga 25 Disember",
   "wishLockedDesc": "Kongsi pokok di media sosial untuk membaca surat lebih awal, atau tunggu hingga 25 Disember.",
   "unlockCta": "Membahagikan untuk Unlock Awal",
+  "to": "Kepada {name}",
+  "privateWish": "Hanya pemilik pokok boleh membuka surat ini.",
   "from": "Daripada {name}",
   "previewVisitor": "Pengenalan kepada Friend View",
   "backToOwner": "Kembali ke pandangan pemilik",

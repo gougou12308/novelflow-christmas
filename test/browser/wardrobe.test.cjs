@@ -60,6 +60,41 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
       } finally { await page.close(); }
     });
   }
+  await t.test('letters support touch paging, keep sent and received separate, and respect RTL',async()=>{
+    const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+    page.setDefaultTimeout(8000);
+    try {
+      await page.goto(url+'&tab=wishes&shared=1');
+      await page.locator('.x-wish').first().tap();
+      const card=page.locator('#letterCard');
+      const cdp=await page.context().newCDPSession(page);
+      async function swipe(direction) {
+        const {x,y,width,height}=await card.boundingBox();
+        const finger=offset=>[{x:x+width/2+direction*offset,y:y+height/2}];
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:finger(-60)});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:finger(60)});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      }
+      assert.match(await card.textContent(),/Merry Christmas/);
+      await swipe(-1);
+      await card.getByText(/helping me move/).waitFor();
+      await swipe(1);
+      await card.getByText(/Merry Christmas/).waitFor();
+      await page.locator('.x-x').tap();
+      await page.locator('[data-wishtab="sent"]').tap();
+      await page.locator('.x-wish').first().tap();
+      assert.equal(await card.textContent(),'圣诞快乐，明年见。');
+      assert.equal(await page.locator('[data-letter]').count(),0);
+      await page.locator('.x-x').tap();
+      await page.locator('[data-tab="my"]').tap();
+      await page.locator('[data-tab="wishes"]').tap();
+      await page.locator('[data-wishtab="received"]').tap();
+      await page.goto(url+'&tab=wishes&country=EG');
+      await page.locator('.x-wish').first().tap();
+      await swipe(1);
+      await card.getByText(/helping me move/).waitFor();
+    } finally { await page.close(); }
+  });
   await t.test('static preview when WebGL is unavailable',async()=>{
     const page=await browser.newPage({viewport:{width:375,height:667}});
     page.setDefaultTimeout(12000);
@@ -71,6 +106,7 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
         };
       });
       await page.goto(url);
+      await page.locator('.home-actions').getByText('2D 树型预览').waitFor();
       await page.locator('[data-act="dress"].group').click();
       await page.getByText('2D 树型预览').waitFor();
       await page.waitForFunction(()=>document.querySelector('.tree-still')?.naturalWidth>0);

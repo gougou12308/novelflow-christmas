@@ -102,6 +102,8 @@ window.christmasLocale.catalogs["id"] = {
   "wishLockedTitle": "Surat tersegel hingga 25 Desember",
   "wishLockedDesc": "Bagikan pohon di media sosial untuk membaca surat lebih awal, atau tunggu hingga 25 Desember.",
   "unlockCta": "Membagikan untuk Unlock Early",
+  "to": "Untuk {name}",
+  "privateWish": "Hanya pemilik pohon yang bisa membuka surat ini.",
   "from": "Dari {name}",
   "previewVisitor": "Pengujian Friend View",
   "backToOwner": "Kembali ke Owner View",
