@@ -27,7 +27,7 @@ const LOG_FILE = (function () {
   const base = path.basename(dataDir) === 'data' ? path.dirname(dataDir) : dataDir;
   return path.join(base, 'logs', 'api.log');
 })();
-const sessionCookie = product => product === 'earnnovel' ? 'xmas_earn_sid' : 'xmas_sid';
+const sessionCookie = product => ({novelflow:'xmas_sid',earnnovel:'xmas_earn_sid',novelvio:'xmas_vio_sid'})[product];
 const MAX_BODY = 16 * 1024;
 const NAME_MAX = 24;
 const TEXT_MAX = 200;
@@ -308,7 +308,7 @@ function readJson(req) {
 /* —— 路由 —— */
 async function route(req, res) {
   const url = new URL(req.url, 'http://x');
-  const scoped = /^\/api\/(novelflow|earnnovel)(\/.*)$/.exec(url.pathname);
+  const scoped = /^\/api\/(novelflow|earnnovel|novelvio)(\/.*)$/.exec(url.pathname);
   const product = res.product = scoped ? scoped[1] : 'novelflow';
   const p = scoped ? '/api' + scoped[2] : url.pathname;
   const ip = clientIp(req);

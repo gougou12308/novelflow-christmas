@@ -5,10 +5,10 @@ const Q = new URLSearchParams(location.search);
 const DEMO = location.protocol === 'file:' || Q.get('offline') === '1';
 const BRAND = window.christmasBrand;
 const PRODUCT = BRAND.id;
-// The domain opens NovelFlow. Preserve the original root Join link for EarnNovel.
+// The domain opens NovelFlow. Resolve approved welfare entries before loading any account or local tree.
 const entry = location.pathname;
-if (PRODUCT === 'novelflow' && Q.get('join') === 'earnnovel' && !entry.endsWith('/novelflow.html')) {
-  location.replace(new URL('earnnovel.html' + location.search + location.hash, location.href));
+if (PRODUCT === 'novelflow' && ['earnnovel','novelvio'].includes(Q.get('join')) && !entry.endsWith('/novelflow.html')) {
+  location.replace(new URL(Q.get('join') + '.html' + location.search + location.hash, location.href));
   return;
 }
 const PAGE = PRODUCT === 'novelflow' && location.protocol !== 'file:' ? '/' : PRODUCT + '.html';
@@ -38,6 +38,7 @@ const LEVELS = [
 ];
 const levelOf = id => LEVELS.find(l => l.lv === ((TIERS.find(x => x.id === id) || {}).level || 1)) || LEVELS[0];
 const SOCIAL = [
+  { k:'telegram', label:'Telegram', bg:'#229ED9', icon:'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M21.7 3.4 18.3 20c-.2 1-1 1.2-1.8.6l-5.2-3.9-2.6 2.5c-.3.3-.5.5-1 .5l.4-5.3L18 5.8c.4-.4-.1-.5-.6-.2l-12 7.6-5.1-1.6c-.9-.3-.9-.9.2-1.3L20.2 2c.9-.4 1.7.2 1.5 1.4Z"/></svg>' },
   { k:'whatsapp', label:'WhatsApp', bg:'#25D366', icon:'<svg viewBox="0 0 24 24" class="h-5 w-5 fill-current"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z"/><path fill="#168845" d="M7.1 6.6c.4-.5 1.7-.6 2 0l1.2 2.7c.2.5-.4 1.1-1 1.8.8 1.6 2.1 2.9 3.9 3.6l1.4-1.4c.3-.3.7-.2 1 0l2.3 1.1c.5.3.4 1 .1 1.7-.5 1.2-1.9 1.9-3.3 1.6-3.7-.8-7.4-4.3-8.5-7.8-.3-1.2 0-2.3.9-3.3z"/></svg>' },
   { k:'x', label:'X', bg:'#111111', icon:'<svg viewBox="0 0 24 24" class="h-4 w-4 fill-current"><path d="M18.2 2.25h3.3l-7.2 8.26 8.5 11.24h-6.6l-5.2-6.82-5.9 6.82H1.8l7.7-8.9L1.4 2.25h6.8l4.7 6.2 5.3-6.2z"/></svg>' },
   { k:'facebook', label:'Facebook', bg:'#1877F2', icon:'<svg viewBox="0 0 24 24" class="h-5 w-5 fill-current"><path d="M13.5 22v-8h2.7l.4-3.1h-3.1V8.9c0-.9.25-1.5 1.55-1.5h1.65V4.6c-.3-.04-1.3-.13-2.45-.13-2.42 0-4.08 1.48-4.08 4.2v2.23H7.5V14h2.67v8h3.33z"/></svg>' },
@@ -217,7 +218,17 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const tier = () => TIERS.find(x=>x.id===S.tier)||TIERS[2];
 const unlocked = () => TIERS.filter(x=>x.cost<=S.points).map(x=>x.id);
 const ornName = id => { const o = ORN.find(x=>x.id===id)||ORN[0]; return t(o.id); };
-const shareUrl = () => new URL(PAGE, location.href).href + '?view=visitor&code=' + S.code;
+// Never copy welfare credentials, language preferences or arbitrary tracking parameters.
+const campaign = new Map(Object.entries({
+  fb:'fb',facebook:'fb',ig:'ig',ins:'ig',instagram:'ig',discord:'discord',tg:'tg',telegram:'tg',
+  wa:'wa',whatsapp:'wa',x:'x',twitter:'x',tt:'tiktok',tiktok:'tiktok',yt:'youtube',youtube:'youtube',threads:'threads'
+}));
+const sourceTag = (/^\/([a-z]{1,12})$/i.exec(entry)?.[1] || Q.get('src') || Q.get('utm_source') || '').trim().toLowerCase();
+const shareUrl = (via=sourceTag) => {
+  const url = new URL(PAGE, location.href);
+  url.search = new URLSearchParams({src:campaign.get(via) || 'share',view:'visitor',code:S.code});
+  return url.href;
+};
 const fmtCode = c => c.slice(0,4)+'-'+c.slice(4);
 function untilChristmas() {
   return (S.revealAt || Date.UTC(2026,11,25)) - (Date.now() + Net.clockOffset);
@@ -578,10 +589,7 @@ async function apiBoot(){
     let j;
     const session = publicVisit && inv ? {inv} : {};
     session.lang = S.lang;
-    if (!publicVisit && !inv && !welfareTree) {
-      const channel = /^\/([a-z]{1,12})$/i.exec(entry)?.[1];
-      session.src = channel || Q.get('src') || Q.get('utm_source') || '';
-    }
+    if (!welfareTree && (!publicVisit || inv)) session.src = campaign.get(sourceTag) || '';
     if (!publicVisit && !inv && (welfareTree || Q.get('join') === PRODUCT)) session.country = Q.get('country');
     try { j = await apiReq('/session', session); }
     catch (error) {
@@ -741,6 +749,7 @@ function shareMsg(){
 }
 function socialUrl(k, url, msg){
   const e = encodeURIComponent, full = msg + ' ' + url;
+  if (k === 'telegram') return 'https://t.me/share/url?url=' + e(url) + '&text=' + e(msg);
   if (k === 'whatsapp') return 'https://api.whatsapp.com/send?text=' + e(full);
   if (k === 'x') return 'https://twitter.com/intent/tweet?text=' + e(msg) + '&url=' + e(url);
   if (k === 'facebook') return 'https://www.facebook.com/sharer/sharer.php?u=' + e(url) + '&quote=' + e(msg);
@@ -1137,8 +1146,8 @@ function modal(){
         </div>
         ${shareHint()}
         <div class="mt-4 w-full border-t border-white/10 pt-4">
-          <div class="grid grid-cols-5 gap-1">
-            ${SOCIAL.map(x=>`<a class="x-social" data-app="${x.k}" target="_blank" rel="noopener noreferrer" href="${esc(socialUrl(x.k,url,msg))}"><span class="x-social__dot" style="background:${x.bg}">${x.icon}</span><span class="text-[10px] text-white/75">${x.label}</span></a>`).join('')}
+          <div class="x-networks">
+            ${SOCIAL.map(x=>`<a class="x-social" data-app="${x.k}" target="_blank" rel="noopener noreferrer" href="${esc(socialUrl(x.k,shareUrl(x.k),msg))}"><span class="x-social__dot" style="background:${x.bg}">${x.icon}</span><span class="text-[10px] text-white/75">${x.label}</span></a>`).join('')}
             <button type="button" class="x-social" data-act="poster"><span class="x-social__dot" style="background:linear-gradient(135deg,#F6E2B8,#DFB66C)">🖼</span><span class="text-[10px] text-white/75">${t('posterBtn')}</span></button>
           </div>
         </div>

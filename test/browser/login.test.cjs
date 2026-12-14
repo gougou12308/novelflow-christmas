@@ -10,7 +10,7 @@ const path = require('node:path');
 const os = require('node:os');
 const {chromium} = require('playwright-core');
 
-test('welfare trees and guest account sign-in through both product pages', async t=>{
+test('three welfare brands and sign-in via two configured upstream providers', async t=>{
   const temp = await fs.mkdtemp(path.join(os.tmpdir(),'xmas-login-'));
   const keys = {novelflow:randomBytes(32).toString('hex'),earnnovel:randomBytes(32).toString('hex')};
   const subject = 'test-reader';
@@ -69,13 +69,16 @@ test('welfare trees and guest account sign-in through both product pages', async
   });
   await Promise.race([once(api.stdout,'data'),once(api,'exit').then(()=>{throw Error('Login API stopped');})]);
   const browser=await chromium.launch({channel:'chrome',args:['--disable-webgl']}); t.after(()=>browser.close());
+  // The local proxy models separate devices so testing all brands in a minute does not merge their quotas.
+  let testClient=0;
   async function pageForDevice() {
     const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.setExtraHTTPHeaders({'X-Forwarded-For':'192.0.2.'+(++testClient)});
     page.setDefaultTimeout(15000);
     return page;
   }
   const a=await pageForDevice(), b=await pageForDevice(), fresh=await pageForDevice();
-  const me=async p=>(await (await p.request.get(origin+'/api/'+(new URL(p.url()).pathname.includes('earnnovel')?'earnnovel':'novelflow')+'/me')).json()).state;
+  const me=async p=>(await (await p.request.get(origin+'/api/'+(new URL(p.url()).pathname.match(/^\/(earnnovel|novelvio)\.html$/)?.[1]||'novelflow')+'/me')).json()).state;
   const act=(p,name)=>p.locator('[data-act="'+name+'"]').first();
   const home=async p=>{await p.waitForURL(url=>url.origin===origin && !url.hash && !url.searchParams.has('join'));await act(p,'settings').waitFor();};
   async function plant(p,name) {
@@ -92,11 +95,12 @@ test('welfare trees and guest account sign-in through both product pages', async
   await t.test('welfare entry, guest cookies and public links stay separate', async () => {
     const cid = randomBytes(16).toString('hex'), cidB = randomBytes(16).toString('hex');
     const deviceContext = await browser.newContext({viewport:{width:390,height:844}});
+    await deviceContext.setExtraHTTPHeaders({'X-Forwarded-For':'192.0.2.'+(++testClient)});
     const device = await deviceContext.newPage(), tab = await deviceContext.newPage();
     const visitor = await pageForDevice();
     let novelCode;
     try {
-      for (const product of ['novelflow','earnnovel']) {
+      for (const product of ['novelflow','earnnovel','novelvio']) {
         const pageUrl = origin+'/'+product+'.html?lang=en';
         const join = pageUrl+'&cid='+cid;
         const open = async (page, url) => {
@@ -107,7 +111,7 @@ test('welfare trees and guest account sign-in through both product pages', async
           return state;
         };
         const guest = await open(device,pageUrl+'&join='+product);
-        const entryPath = product==='novelflow' ? '/' : '/earnnovel.html';
+        const entryPath = product==='novelflow' ? '/' : '/'+product+'.html';
         assert.equal(new URL(device.url()).pathname,entryPath);
         const rootJoin = origin+'/?join='+product+'&country=MX&cid='+cid+'&src=welfare';
         const fromRoot = await open(device,rootJoin);
@@ -158,6 +162,13 @@ test('welfare trees and guest account sign-in through both product pages', async
         await open(visitor,publicLink+'&cid='+cid);
         assert.equal(await visitor.locator('.gift-trigger').count(),product==='novelflow'?1:0);
         assert.equal(await visitor.title(),'Christmas Tree');
+        if (product==='novelvio') {
+          await act(visitor,'appInvite').click();
+          assert.equal(await visitor.locator('.stores a').count(),1);
+          assert.equal(await visitor.locator('.stores a').getAttribute('href'),'https://play.google.com/store/apps/details?id=com.novelvio.cash');
+          assert.doesNotMatch(await visitor.locator('body').innerText(),/NovelFlow|EarnNovel|7-Day VIP/i);
+          await visitor.locator('.x-sheet .x-x').click();
+        }
         await act(visitor,'sendWish').click();await visitor.locator('#wishText').fill('December letter');await visitor.locator('#wishFrom').fill('Holly');
         await act(visitor,'submitWish').click();await visitor.locator('.x-postcard').waitFor();
         await visitor.getByText('Your note added a star to the tree!',{exact:true}).waitFor();
@@ -234,7 +245,7 @@ test('welfare trees and guest account sign-in through both product pages', async
     } finally { await deviceContext.close();await visitor.close(); }
   });
   await t.test('social links, native share, cancellation and poster fallback respect the sharing boundary',async () => {
-    for (const product of ['novelflow','earnnovel']) {
+    for (const product of ['novelflow','earnnovel','novelvio']) {
       const page = await pageForDevice();
       const shareCalls = [];
       page.on('request',r=>{ if (r.url().endsWith('/share')) shareCalls.push(r); });
@@ -244,7 +255,7 @@ test('welfare trees and guest account sign-in through both product pages', async
         await page.goto(base+'?join='+product+'&cid='+cid+'&country=US');
         await act(page,'share').click();
         const code = await page.evaluate(()=>history.state.welfareTree);
-        const link = (product==='novelflow' ? origin+'/' : base)+'?view=visitor&code='+code;
+        const link = (product==='novelflow' ? origin+'/' : base)+'?src=share&view=visitor&code='+code;
         assert.ok(code);
         await act(page,'visitor').click();
         await act(page,'backMine').waitFor();
@@ -255,16 +266,17 @@ test('welfare trees and guest account sign-in through both product pages', async
         await act(page,'share').click();
         assert.equal(await page.locator('.x-sheet h2').first().innerText(),'My Christmas Tree');
         const links = await page.locator('a[data-app]').evaluateAll(nodes=>nodes.map(a=>[a.dataset.app,a.href,a.rel,a.target]));
-        assert.equal(links.length,4);
+        assert.equal(links.length,5);
         for (const [app,href,rel,target] of links) {
           const social = new URL(href);
           assert.equal(social.protocol,'https:');
           assert.equal(target,'_blank');
           assert.ok(rel.includes('noreferrer'));
           assert.doesNotMatch(decodeURIComponent(href),/My Tree|cid=|welfare=|join=|country=|NovelFlow|EarnNovel/);
-          if (app==='facebook') assert.equal(social.searchParams.get('u'),link);
-          else if (app==='x') assert.equal(social.searchParams.get('url'),link);
-          else assert.ok(social.searchParams.get('text').endsWith(link));
+          const via=link.replace('src=share','src='+({facebook:'fb',telegram:'tg',whatsapp:'wa',x:'x',threads:'threads'})[app]);
+          if (app==='facebook') assert.equal(social.searchParams.get('u'),via);
+          else if (['x','telegram'].includes(app)) assert.equal(social.searchParams.get('url'),via);
+          else assert.ok(social.searchParams.get('text').endsWith(via));
         }
         await page.evaluate(()=>{
           navigator.share = async data=>{window.lastShare=data;throw new DOMException('cancel','AbortError');};
@@ -327,22 +339,29 @@ test('welfare trees and guest account sign-in through both product pages', async
         ['/fb?lang=en&fbclid=sample','fb','en','novelflow'],
         ['/ig/?lang=id','ig','id','novelflow'],
         ['/fb?lang=ar','fb','ar','novelflow'],
+        ['/discord?lang=en','discord','en','novelflow'],
+        ['/novelvio.html?src=tg&lang=th','tg','th','novelvio'],
         ['/earnnovel.html?src=ig&lang=vi','ig','vi','earnnovel']
       ]) {
         const ready=page.waitForResponse(r=>r.url()===origin+'/api/'+product+'/session');
         await page.goto(origin+path);
         const response=await ready, state=await response.json();
-        assert.ok(state.visitId);
+        assert.ok(state.visitId,JSON.stringify({path,status:response.status(),error:state.error}));
         assert.deepEqual(response.request().postDataJSON(),{src:source,lang});
         await act(page,'share').click();
         assert.equal(await page.locator('html').getAttribute('lang'),lang);
         const link=new URL(await page.locator('a[data-app="x"]').getAttribute('href')).searchParams.get('url');
-        assert.equal(link,origin+(product==='earnnovel'?'/earnnovel.html':'/')+'?view=visitor&code='+state.state.code);
+        const prefix=origin+(product==='novelflow'?'/':'/'+product+'.html')+'?src=';
+        const suffix='&view=visitor&code='+state.state.code;
+        assert.equal(link,prefix+'x'+suffix);
+        await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin});
+        await act(page,'copyLink').click();
+        await page.waitForFunction(url=>navigator.clipboard.readText().then(t=>t===url),prefix+source+suffix);
       }
     } finally {await page.close();}
   });
-  await t.test('example wishes stay out of both products’ real rankings, inboxes and friend circles',async()=>{
-    for (const product of ['novelflow','earnnovel']) {
+  await t.test('example wishes stay out of all three real rankings, inboxes and friend circles',async()=>{
+    for (const product of ['novelflow','earnnovel','novelvio']) {
       const page=await pageForDevice();
       try {
         await page.goto(origin+'/'+product+'.html?lang=en');

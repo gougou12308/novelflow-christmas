@@ -30,14 +30,15 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
   });
   await Promise.race([once(api.stdout,'data'),once(api,'exit').then(()=>{throw Error('API stopped before startup');})]);
   function guest(){
-    let cookie = '';
+    const jar = new Map();
     return async (route, body, status=200) => {
+      const cookie = [...jar.values()].join('; ');
       const response = await fetch('http://127.0.0.1:'+port+'/api/'+route,{
         method:body===undefined?'GET':'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify(body)
       });
       if (Array.isArray(status)) assert.ok(status.includes(response.status),route+' '+response.status);
       else assert.equal(response.status,status,route);
-      if (response.headers.has('set-cookie')) cookie=response.headers.get('set-cookie').split(';')[0];
+      for (const pair of response.headers.getSetCookie()) jar.set(pair.split('=')[0],pair.split(';')[0]);
       return response.json();
     };
   }
@@ -201,6 +202,16 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
       await sender('novelflow/wishes',{code:fb.state.code,text:'Mismatched',visitId:fb.visitId});
       await sender('earnnovel/session',{src:'ig',lang:'en'});
       await sender('novelflow/session',{src:'personal-string',lang:'unknown-value'});
+      const violet=await sender('novelvio/session',{src:'telegram',lang:'en'});
+      assert.equal(violet.state.activity,'novelvio');
+      assert.notEqual(violet.state.code,inbound.state.code);
+      assert.equal((await sender('novelvio/session',{src:'WhatsApp',lang:'en'})).state.code,violet.state.code);
+      assert.equal((await sender('novelflow/session',{src:'Discord',lang:'en'})).state.code,inbound.state.code);
+      await arrivals('novelvio/session',{src:'wa',inv:violet.state.code,lang:'en'});
+      const via=totals(db,'',true,'novelvio',true);
+      assert.ok(via.every(r=>r.product==='novelvio'));
+      assert.ok(via.some(r=>r.source==='friend'&&r.channel==='wa'&&r.opens===1));
+      assert.throws(()=>totals(db,'',true,'invalid'));
       const rows=totals(db,'',true);
       const row=(product,source,lang)=>rows.find(v=>v.product===product&&v.source===source&&v.lang===lang);
       const counts=r=>[r.opens,r.visitors,r.trees,r.writers,r.wishes];
@@ -208,6 +219,9 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
       assert.deepEqual(counts(row('novelflow','ig','id')),[1,1,0,1,1]);
       assert.deepEqual(counts(row('novelflow','friend','zh-TW')),[1,1,0,1,1]);
       assert.deepEqual(counts(row('earnnovel','ig','en')),[1,1,0,0,0]);
+      assert.deepEqual(counts(row('novelflow','discord','en')),[1,1,0,0,0]);
+      assert.deepEqual(counts(row('novelvio','tg','en')),[1,1,0,0,0]);
+      assert.deepEqual(counts(row('novelvio','wa','en')),[1,1,0,0,0]);
       assert.ok(row('novelflow','direct','unknown'));
       assert.doesNotMatch(JSON.stringify(rows),/personal-string|unknown-value/);
       assert.equal(totals(db,'2026-12-25').find(r=>r.source==='fb').visitors,1);

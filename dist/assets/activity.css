@@ -222,3 +222,7 @@ html[dir=rtl] .home-wishes span { transform:scaleX(-1); }
 .example-letters { padding:0 0 12px; display:grid; gap:8px; }
 .example-letters blockquote { margin:0; border-radius:12px; padding:14px 16px; background:#fff5df; color:#253a2c; font:17px/1.42 Georgia,serif; text-align:start; }
 .example-letters footer { font:italic 15px/1.3 Georgia,serif; text-align:right; margin-top:6px; color:#78502a; }
+
+.x-networks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 3px}
+.x-networks .x-social{min-width:0;overflow-wrap:anywhere}
+@media(max-width:409px){.x-networks{grid-template-columns:repeat(3,minmax(0,1fr))}}

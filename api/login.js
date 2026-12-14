@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
-const PRODUCTS = ['novelflow', 'earnnovel'];
+const PRODUCTS = ['novelflow', 'earnnovel', 'novelvio'];
 const TTL = 5 * 60 * 1000;
 const random = () => crypto.randomBytes(32).toString('base64url');
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');

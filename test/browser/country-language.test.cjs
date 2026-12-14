@@ -5,7 +5,7 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright-core');
 
-test('both editions open all TG locales, allow manual switching, and localize decorating and invitations',async t=>{
+test('all three editions open all TG locales, allow manual switching, and localize decorating and invitations',async t=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-webgl']});
   t.after(()=>browser.close());
   const page=await browser.newPage({locale:'en-US',viewport:{width:375,height:812}});
@@ -13,7 +13,7 @@ test('both editions open all TG locales, allow manual switching, and localize de
   await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const markets={US:'en',ID:'id',BR:'pt-BR',TH:'th',VN:'vi',MX:'es',EG:'ar',DK:'da',DE:'de',FR:'fr',IN:'hi',IT:'it',JP:'ja',KR:'ko',MY:'ms',NL:'nl',NO:'no',PL:'pl',SE:'sv',PH:'fil',TR:'tr',CN:'zh-CN',TW:'zh-TW'};
-  for(const brand of ['novelflow','earnnovel']){
+  for(const brand of ['novelflow','earnnovel','novelvio']){
     const base=pathToFileURL(path.resolve(__dirname,'../../dist/'+brand+'.html')).href;
     for(const [country,tag] of Object.entries(markets)){
       await page.goto(base+'?offline=1&country='+country+'&lang=en');
@@ -46,6 +46,12 @@ test('both editions open all TG locales, allow manual switching, and localize de
       await page.locator('[data-act="share"]').first().click();
       await page.locator('.app-invite').waitFor();
       assert.ok(await page.locator('.app-invite').innerText());
+      if(brand==='novelvio'){
+        const text=await page.locator('body').innerText();
+        assert.match(text,/Novelvio/);
+        assert.doesNotMatch(text,/EarnNovel|NovelFlow|7-Day VIP|\{brand\}/i);
+        assert.match(await page.locator('.app-invite').innerText(),/Novelvio/);
+      }
       const hint=await page.locator('#shareUnlock').innerText();
       assert.ok(hint && !/undefined|\{\w+\}/.test(hint), country);
       assert.equal(await page.locator('.x-sheet').evaluate(s=>s.scrollWidth<=s.clientWidth+1),true,brand+' '+country+' share');

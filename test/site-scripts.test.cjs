@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {createHash} = require('node:crypto');
 const root = path.join(__dirname, '../dist');
-const html = ['index.html','novelflow.html','earnnovel.html','assets/activity.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8')).join('\n');
+const html = ['index.html','novelflow.html','earnnovel.html','novelvio.html','assets/activity.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8')).join('\n');
 
 test('shipped browser scripts parse and local asset references resolve', () => {
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -29,19 +29,19 @@ test('the root page and the original NovelFlow URL ship the same scripts, styles
 });
 
 test('social previews are neutral even before the EarnNovel short-link redirect', () => {
-  for (const [page,brand] of [['index','NovelFlow'],['novelflow','NovelFlow'],['earnnovel','EarnNovel']]) {
+  for (const [page,brand] of [['index','NovelFlow'],['novelflow','NovelFlow'],['earnnovel','EarnNovel'],['novelvio','Novelvio']]) {
     const head = fs.readFileSync(path.join(root,page+'.html'),'utf8').split('</head>')[0];
     const meta = key => head.match(new RegExp('(?:name|property)="'+key+'" content="([^"]+)"'))?.[1];
     assert.equal(meta('referrer'),'no-referrer');
     assert.equal(meta('og:site_name'),'Christmas Wishes');
-    assert.doesNotMatch(meta('og:title')+meta('og:description'),/novelflow|earnnovel/i);
+    assert.doesNotMatch(meta('og:title')+meta('og:description'),/novelflow|earnnovel|novelvio/i);
     assert.equal(meta('og:image:width'),'1200');
     assert.equal(meta('og:image:height'),'630');
     assert.equal(meta('twitter:title'),meta('og:title'));
     assert.equal(meta('twitter:card'),'summary_large_image');
     assert.equal(meta('twitter:image'),meta('og:image'));
     const image = new URL(meta('og:image'));
-    assert.equal(image.href,'https://christmas.novelflow.top/assets/gen/wishes-'+(brand==='EarnNovel'?'red':'blue')+'.jpg');
+    assert.equal(image.href,'https://christmas.novelflow.top/assets/gen/wishes-'+(brand==='EarnNovel'?'red':brand==='Novelvio'?'fox':'blue')+'.jpg');
     const bytes = fs.readFileSync(path.join(root,image.pathname));
     assert.equal(bytes.readUInt16BE(0),0xffd8);
     assert.ok(bytes.length < 1024*1024);
@@ -70,7 +70,7 @@ test('a sharing QR can be generated locally for the public invitation', () => {
 });
 
 test('all entry points show the same English tab title even before JavaScript loads',()=>{
-  for (const entry of ['index.html','novelflow.html','earnnovel.html']) {
+  for (const entry of ['index.html','novelflow.html','earnnovel.html','novelvio.html']) {
     const source=fs.readFileSync(path.join(root,entry),'utf8');
     assert.match(source,/<title>Christmas Tree<\/title>/);
     assert.match(source,/<html lang="en" translate="no">/);
