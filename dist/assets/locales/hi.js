@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["hi"] = {
   "giftDays": "7 दिन का VIP",
   "giftLimit": "हर खाते पर सिर्फ़ एक बार",
   "giftCopied": "कोड कॉपी हो गया",
-  "giftOpen": "उपहार पाने के लिए NovelFlow खोलें",
+  "giftOpen": "NovelFlow खोलें या डाउनलोड करें",
   "giftHow": "उपहार कैसे पाएँ",
   "giftMe": "मैं",
   "giftCode": "एक्सेस कोड",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["hi"] = {
   "openDate": "सभी चिट्ठियाँ खुलेंगी",
   "giftCopy": "कॉपी करें",
   "goBack": "वापस",
-  "giftScan": "NovelFlow खोलने के लिए स्कैन करें"
+  "wishExamples": "क्रिसमस की शुभकामनाएँ · उदाहरण के पेड़"
 };

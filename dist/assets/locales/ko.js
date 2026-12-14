@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["ko"] = {
   "giftDays": "VIP 7일 이용권",
   "giftLimit": "계정당 1회",
   "giftCopied": "코드가 복사되었어요",
-  "giftOpen": "NovelFlow에서 받기",
+  "giftOpen": "NovelFlow 열기 또는 다운로드",
   "giftHow": "선물 받는 방법",
   "giftMe": "마이페이지",
   "giftCode": "액세스 코드",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["ko"] = {
   "openDate": "모든 편지 공개",
   "giftCopy": "복사",
   "goBack": "뒤로",
-  "giftScan": "스캔하여 NovelFlow 열기"
+  "wishExamples": "크리스마스 메시지 · 트리 예시"
 };

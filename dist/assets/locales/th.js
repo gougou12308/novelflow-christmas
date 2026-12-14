@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["th"] = {
   "giftDays": "VIP 7 วัน",
   "giftLimit": "รับได้บัญชีละ 1 ครั้ง",
   "giftCopied": "คัดลอกรหัสแล้ว",
-  "giftOpen": "เปิด NovelFlow เพื่อรับของขวัญ",
+  "giftOpen": "เปิดหรือดาวน์โหลด NovelFlow",
   "giftHow": "วิธีรับของขวัญ",
   "giftMe": "ฉัน",
   "giftCode": "รหัสรับสิทธิ์",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["th"] = {
   "openDate": "เปิดจดหมายทั้งหมด",
   "giftCopy": "คัดลอก",
   "goBack": "กลับ",
-  "giftScan": "สแกนเพื่อเปิด NovelFlow"
+  "wishExamples": "ตัวอย่างต้นคริสต์มาสและคำอวยพร"
 };

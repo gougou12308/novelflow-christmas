@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["ja"] = {
   "giftDays": "VIP 7日間",
   "giftLimit": "1アカウントにつき1回限り",
   "giftCopied": "コードをコピーしました",
-  "giftOpen": "NovelFlow で受け取る",
+  "giftOpen": "NovelFlowを開く・ダウンロード",
   "giftHow": "受け取り方",
   "giftMe": "マイページ",
   "giftCode": "アクセスコード",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["ja"] = {
   "openDate": "すべての手紙を開封",
   "giftCopy": "コピー",
   "goBack": "戻る",
-  "giftScan": "スキャンしてNovelFlowを開く"
+  "wishExamples": "クリスマスのメッセージ例"
 };

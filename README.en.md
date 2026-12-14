@@ -41,9 +41,11 @@
 
 Opening the share panel or cancelling the system share sheet earns nothing. The site accepts a successful system share callback. After copying a link, saving a poster or opening a social app, return and confirm that you shared. This does not verify delivery. The same tree shares one daily allowance across devices. Letters already unlocked in the previous version stay readable.
 
+**Decorating and rankings.** All 12 toppers turn with the tree. Below the global ranking, expand any of 15 sample trees to read a few Christmas wishes. Examples are kept out of rankings, friend circles, star totals and campaign metrics.
+
 **NovelFlow.** An owner can paste their existing NovelFlow friend code into the share panel. Friends can copy it and enter it on the app’s new-user welcome page or under *Me*. The activity’s eight-character tree code is for visiting or recovering a tree. Previously shared Christmas links still open the original NovelFlow tree.
 
-**NovelFlow Christmas gift.** Open the gift box on the tree page and copy `CHRISTMAS`. In NovelFlow, go to *Me → Access Code*, paste the code and tap *Confirm* to redeem seven days of VIP once per account. The app confirms redemption. The gift code is separate from the friend code and tree code, and sharing or opening a letter won’t use the gift.
+**NovelFlow Christmas gift.** Open the gift box on the tree page and copy `CHRISTMAS`. [Open or download NovelFlow](https://social.novelplatform.vip/s/JN9af8), go to *Me → Access Code*, paste the code and tap *Confirm* to redeem seven days of VIP once per account. The app confirms redemption. The gift code is separate from the friend code and tree code, and sharing or opening a letter won’t use the gift.
 
 **EarnNovel.** Friends can leave a wish or follow the invitation to the App Store or Google Play, register, and take part in EarnNovel’s reading tasks. Each edition has its own trees, visitor identities, rankings, share links and posters. Stars unlock decorations. EarnNovel does not show the reading gift.
 

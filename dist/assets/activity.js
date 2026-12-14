@@ -100,12 +100,64 @@ const LOOKS = {
     { id:'ember', bg:'#1c0a06', top:['#140603',.9,.45], nav:'#281008', navBorder:'rgba(255,170,120,.18)', accent:'#ffb38a', sp1:'#8a3418', sp2:'#2a0e06', card:'rgba(255,255,255,.06)', diamond:'#ffb38a' },
     { id:'ocean', bg:'#041226', top:['#030d1c',.9,.45], nav:'#061830', navBorder:'rgba(120,180,255,.18)', accent:'#7fb8ff', sp1:'#1f4a8a', sp2:'#06162e', card:'rgba(255,255,255,.06)', diamond:'#7fb8ff' } ] },
 };
-const PEOPLE = [
-  { name:'My Tree', tier:'3d-prism', wishes:7249, points:30, list:[ {from:'Linh', orn:'orn-bell', text:'May every wish you made this year come true.'}, {from:'Hana', orn:'orn-sock', text:'Same place next Christmas, deal?'}, {from:'Carlos', orn:'orn-candy', text:'I hid something under the tree for you.'} ] },
-  { name:'Hana', tier:'3d-aurora', wishes:6984, points:20, list:[ {from:'Linh', orn:'orn-wreath', text:'Thanks for always listening.'}, {from:'Sofía', orn:'orn-star', text:'Merry Christmas from across the ocean!'}, {from:'Secret Santa', orn:'orn-mitten', text:'Guess who this is.'} ] },
-  { name:'Carlos', tier:'3d-golden', wishes:6000, points:12, list:[ {from:'Hana', orn:'orn-gingerbread', text:'You owe me a cookie.'}, {from:'Linh', orn:'orn-bauble', text:'Have a golden new year.'} ] },
-  { name:'Linh', tier:'3d-crystal', wishes:5996, points:9, list:[ {from:'Carlos', orn:'orn-reindeer', text:'Run faster than the reindeer!'}, {from:'Hana', orn:'orn-angel', text:'Wishing you peace and quiet this year.'} ] },
-  { name:'Sofía', tier:'3d-cosmos', wishes:4674, points:14, list:[ {from:'My Tree', orn:'orn-gift', text:'Open this one last.'}, {from:'Linh', orn:'orn-snowflake', text:'Stay cool, stay sweet.'} ] },
+// Public examples are local copy. They never enter the ranking, mailbox or visit API.
+const WISH_EXAMPLES = [
+  ['Maddie', '3d-aurora', [
+    ['Jo', 'I still have the little paper star you folded for me freshman year. It’s on my tree again. Merry Christmas, Mads.'],
+    ['Ben', 'Save me a cinnamon roll this time! See you on the 26th.'],
+    ['Katie', 'I hope the first Christmas in your new place feels like home.']
+  ]],
+  ['bookish.bri', '3d-crystal', [
+    ['Avery', 'I’m wrapping the book you kept picking up and putting back. Act surprised. ❤️'],
+    ['Sam', 'Here’s to another year of sending each other wildly incorrect plot predictions at midnight.'],
+    ['Nora', 'Wishing you a long, quiet morning and a really good last chapter.']
+  ]],
+  ['Ethan', '2d-snowy', [
+    ['Leah', 'Dad found our old sled in the garage. Please tell me you’re coming home if it snows.'],
+    ['Jules', 'Merry Christmas, E. Thanks for making room at your table for me last year.'],
+    ['Coach Ray', 'Proud of you, kid. Get some rest over the break.']
+  ]],
+  ['Grace L.', '2d-cozy', [
+    ['Mia', 'I made your mom’s cookies today. My kitchen smelled like our whole childhood. Miss you.'],
+    ['Zoe', 'Hope you get a few days with absolutely nothing on your calendar. Merry Christmas!']
+  ]],
+  ['noahsketches', '2d-snowy', [
+    ['Dev', 'That sketch of Murphy is still my favorite thing on the fridge. Happy holidays from both of us. 🐾'],
+    ['Liz', 'I hope there’s a new sketchbook under your tree and plenty of time to fill it.']
+  ]],
+  ['Chloe', '2d-cozy', [
+    ['Emma', 'You picked up every time I called this year. I hope you know you can always call me too.'],
+    ['Max', 'Merry Christmas! I put our terrible holiday playlist back together for the drive.']
+  ]],
+  ['LilyReads', '2d-snowy', [
+    ['June', 'May your coffee stay hot and your library holds finally come in, one at a time.'],
+    ['Tess', 'Joining your book club was the best part of moving here. See you in January!']
+  ]],
+  ['Ryan B.', '2d-cozy', [
+    ['Finn', 'Hope you make it home in time for the lights this year. I’ll leave the porch light on.'],
+    ['Ellie', 'Thank you for teaching me how to change a tire in the rain. Hot chocolate is on me.']
+  ]],
+  ['Sophie', '2d-snowy', [
+    ['Lena', 'I hung the tiny blue mitten on the tree for you. You’re still part of Christmas here, even three time zones away.']
+  ]],
+  ['jake.outside', '2d-cozy', [
+    ['Chris', 'One snowy trail, two thermoses, no alarm clocks. Let’s make it happen over break.']
+  ]],
+  ['Ava Rose', '2d-snowy', [
+    ['Aunt Kay', 'First Christmas with the baby! Take a picture with you in it, too. Love you all.']
+  ]],
+  ['midnightpages', '2d-cozy', [
+    ['Harper', 'We’ve never met in person, but your voice notes on my walk home got me through a tough fall. Merry Christmas.']
+  ]],
+  ['Owen', '2d-snowy', [
+    ['Drew', 'I found the old game console. You still owe me a rematch after Christmas dinner.']
+  ]],
+  ['Nina K.', '2d-cozy', [
+    ['Kayla', 'I know the holidays feel different this year. I’m free on Christmas Eve if you want company, even just for a walk.']
+  ]],
+  ['coffee.with.cam', '2d-snowy', [
+    ['Alex', 'Thanks for always saving me the window seat. Wishing you a slow morning and an extra day off.']
+  ]]
 ];
 const ORN = [
   { id:'orn-bauble' }, { id:'orn-bell' },
@@ -151,7 +203,11 @@ if (Q.get('tier') && TIERS.some(x => x.id === Q.get('tier'))) S.tier = Q.get('ti
 if (Q.get('looktab')) S.lookTab = Q.get('looktab');
 if (Q.get('look')) Q.get('look').split(',').forEach(k => { const [slot, id] = k.split(':'); if (slot === 'tree') { if (TIERS.some(x => x.id === id)) S.tier = id; } else if (LOOKS[slot] && LOOKS[slot].opts.some(o => o.id === id)) S.look[slot] = id; });
 if (Q.get('points')) S.points = +Q.get('points');
-if (Q.get('person')) { const p = PEOPLE[+Q.get('person')]; if (p) S.viewing = { name: p.name, tier: p.tier, points: p.points, wishes: p.list.map((w, i) => ({ id: 'v' + i, from: w.from, orn: w.orn, text: w.text, x: 32 + Math.random() * 36, y: 34 + Math.random() * 34, t: Date.now() - 864e5 * (i + 1), read: false })) }; }
+if (Q.has('person')) {
+  const sample=WISH_EXAMPLES[Number(Q.get('person'))];
+  if (sample) S.viewing={name:sample[0],tier:sample[1],points:sample[2].length,
+    wishes:sample[2].map(([from,text],i)=>({id:'v'+i,from,text,orn:ORN[i].id,x:35+i*14,y:32+i*16,t:Date.now()}))};
+}
 }
 if (DEMO && !S.code) { S.code = Array.from({length:8},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join(''); save(); }
 const t = (key, values) => localization.text(key, values);
@@ -737,7 +793,7 @@ function load3D(){
   if (t3Loading) return t3Loading;
   t3Loading = new Promise((res, rej) => {
     const add = (src, cb) => { const el = document.createElement('script'); el.src = src; el.onload = cb; el.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(el); };
-    add('assets/vendor/three.min.js', () => add('assets/tree3d.js?v=2a00b7c05c', res));
+    add('assets/vendor/three.min.js', () => add('assets/tree3d.js?v=f6f1799d8a', res));
   });
   return t3Loading;
 }
@@ -926,13 +982,29 @@ function wishesTab(th){
   </div>`;
 }
 
+function exampleTrees(){
+  if (S.rankTab!=='global') return '';
+  return `<section class="wish-examples" aria-labelledby="examples-title">
+    <h2 id="examples-title">${t('wishExamples')}</h2>
+    ${WISH_EXAMPLES.map(([name,tree,letters])=>`<details class="sample-tree">
+      <summary>
+        <img loading="lazy" src="${treePreview(TIERS.find(x=>x.id===tree))}" alt="">
+        <span class="sample-preview"><bdi lang="en">${esc(name)}</bdi>
+          <span lang="en" dir="ltr">${esc(letters[0][1])}</span></span>
+        <small>${wishCount(letters.length)}</small>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="m4 7 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </summary>
+      <div class="example-letters" lang="en" dir="ltr">${letters.map(([from,note])=>`<blockquote>${esc(note)}<footer>— ${esc(from)}</footer></blockquote>`).join('')}</div>
+    </details>`).join('')}
+  </section>`;
+}
 function rankingTab(th){
   const srv = DEMO ? null : (Net.ranks[S.rankTab] || []);
   const rows = srv
     ? srv.map((r, i) => ({ n: i + 1, name: r.name, wishes: r.wishes, tier: r.tier, code: r.code, me: r.code === S.code }))
-    : PEOPLE.map((p, i) => ({ n: i + 1, i, name: p.name, wishes: p.wishes, tier: p.tier })).concat([{ n: 6, name: S.name, wishes: S.wishes.length, tier: S.tier, me: true }]);
+    : [{ n:1, name:S.name, wishes:S.wishes.length, tier:S.tier, me:true }];
   const list = rows;
-  const mine = rows.findIndex(r => r.me), rankNo = mine >= 0 ? mine + 1 : (srv ? 0 : 6), rankTxt = rankNo ? t('rankNumber',{rank:rankNo}) : '—';
+  const listed=rows.some(row=>row.me);
   return `<div class="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto px-3.5 pt-2 pb-6 sm:px-8">
     <h1 class="font-holiday-serif text-[22px] font-bold" style="color:${th.accent}">${t('rankingTitle')}</h1>
     <div class="mt-2 grid grid-cols-2 gap-2.5">
@@ -941,9 +1013,10 @@ function rankingTab(th){
     </div>
     <p class="mt-2 text-xs text-white/70">${t('rankDesc')}</p>
     <div class="mt-3 grid gap-2">
-      ${list.length ? list.map(r=>`<button type="button" class="x-rank" ${r.me?'data-act="myTree"':(r.code?`data-code="${r.code}"`:`data-person="${r.i}"`)}><span class="n">${r.n}</span><img src="${treePreview(TIERS.find(x=>x.id===r.tier)||tier())}" alt=""><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">${esc(treeName(r.name))}${r.me?' · '+t('myRank'):''}</span><small class="text-[11px] text-white/60">${wishCount(r.wishes)}</small></span>${r.me?`<span class="rounded-full bg-[#F0CE8B]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F3D79B]">${rankTxt}</span>`:''}</button>`).join('') : `<p class="x-card px-4 py-6 text-center text-xs text-white/70">${Net.rankError ? t('netErr') : !DEMO && !Net.ranks[S.rankTab] ? '…' : t('rankEmpty')}</p>`}
+      ${list.length ? list.map(r=>`<button type="button" class="x-rank" ${r.me?'data-act="myTree"':`data-code="${esc(r.code)}"`}><span class="n" aria-label="${esc(t('rankNumber',{rank:r.n}))}">${r.n}</span><img src="${treePreview(TIERS.find(x=>x.id===r.tier)||tier())}" alt=""><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">${esc(treeName(r.name))}</span><small class="text-[11px] text-white/60">${wishCount(r.wishes)}</small></span>${r.me?`<span class="rounded-full bg-[#F0CE8B]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F3D79B]">${t('myRank')}</span>`:''}</button>`).join('') : `<p class="x-card px-4 py-6 text-center text-xs text-white/70">${Net.rankError ? t('netErr') : !DEMO && !Net.ranks[S.rankTab] ? '…' : t('rankEmpty')}</p>`}
     </div>
-    <div class="x-card mt-3"><div class="x-kv"><span>${t('myRank')}</span><b>${rankTxt}</b></div><div class="x-kv"><span>${wishCount(S.wishes.length)}</span></div></div>
+    ${!listed && rows.length ? `<div class="x-card mt-3"><div class="x-kv"><span>${t('myRank')} · —</span><b>${wishCount(S.wishes.length)}</b></div></div>` : ''}
+    ${exampleTrees()}
   </div>`;
 }
 
@@ -979,10 +1052,7 @@ function giftActive(){
 function giftSheet(){
   const gift=BRAND.readingGift;
   const name=S.viewing?.name && S.viewing.name!=='My Tree' ? S.viewing.name : BRAND.name;
-  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
-  const action=mobile ? `<a class="gift-open" href="${esc(gift.url)}" rel="noreferrer">${t('giftOpen')} ↗</a>`
-    : `<button class="gift-open" type="button" data-act="giftQR" aria-expanded="false" aria-controls="gift-qr">${t('giftScan')} <span aria-hidden="true">⌄</span></button>
-      <div id="gift-qr" hidden></div>`;
+  const action=`<a class="gift-open" href="${esc(gift.url)}" rel="noreferrer">${t('giftOpen')} <span aria-hidden="true">↗</span></a>`;
   return sheet('', '', `
     <img class="gift-hero" src="assets/gen/winter-book.jpg" alt="" width="960" height="320">
     <div class="gift-body">
@@ -994,7 +1064,6 @@ function giftSheet(){
       </div>
       <p class="gift-limit">${t('giftLimit')}</p>
       ${action}
-      <div class="gift-stores" dir="ltr"><a rel="noreferrer" href="${gift.ios}">App Store</a> · <a rel="noreferrer" href="${gift.android}">Google Play</a></div>
       <details class="gift-guide"><summary>${t('giftHow')}</summary>
         <ol>
           <li><div><strong>${t('giftMe')} › ${t('giftCode')}</strong>
@@ -1007,19 +1076,6 @@ function giftSheet(){
       </details>
     </div>`,'gift-sheet');
 }
-function toggleGiftQR(button){
-  const holder=$('#gift-qr');
-  if (!holder || !giftActive()) return;
-  if (!holder.firstChild) {
-    const qr=qrcode(0,'M');
-    qr.addData(BRAND.readingGift.url); qr.make();
-    holder.innerHTML=qr.createSvgTag(4,16);
-  }
-  holder.hidden=!holder.hidden;
-  button.setAttribute('aria-expanded',String(!holder.hidden));
-  if (!holder.hidden) holder.scrollIntoView({block:'nearest'});
-}
-
 function senderName(name){ if (!name) return t('someone'); return name === 'Secret Santa' ? t('secretSanta') : treeName(name); }
 function treeName(name){ return name === 'My Tree' ? t('defaultTree') : name; }
 function wardrobeOption(slot, id, label, art, selected, locked, stars) {
@@ -1200,7 +1256,6 @@ function bind(){
   $$('[data-wish]').forEach(button => {
     button.onclick = () => showLetter(currentLetters().find(w => w.id === button.dataset.wish));
   });
-  $$('[data-person]').forEach(b => b.onclick = () => { const p = PEOPLE[+b.dataset.person]; S.viewing = { name: p.name, tier: p.tier, points: p.points, wishes: p.list.map((w, i) => ({ id: 'v' + Date.now() + i, from: w.from, orn: w.orn, text: w.text, x: 32 + Math.random() * 36, y: 34 + Math.random() * 34, t: Date.now() - 864e5 * (i + 1), read: false })) }; S.visitor = false; S.tab = 'my'; S.modal = null; save(); render(); });
   $$('[data-code]').forEach(b => b.onclick = () => visitTree(b.dataset.code));
   const card = $('#letterCard');
   if (card) {
@@ -1294,7 +1349,6 @@ function act(a, el){
       if (ok && el.isConnected) { el.textContent='✓'; el.setAttribute('aria-label',t('giftCopied')); el.classList.add('copied'); }
     });
   }
-  else if (a==='giftQR') toggleGiftQR(el);
   else if (a === 'openWishes') $('button[data-tab="wishes"]').click();
   else if (a === 'toggleMeta') { S.meta = !S.meta; render(); }
   else if (a === 'danmaku') { S.danmaku = !S.danmaku; save(); render(); }

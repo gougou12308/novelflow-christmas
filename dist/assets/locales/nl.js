@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["nl"] = {
   "giftDays": "7 dagen VIP",
   "giftLimit": "Eén keer per account",
   "giftCopied": "Code gekopieerd",
-  "giftOpen": "Inwisselen in NovelFlow",
+  "giftOpen": "NovelFlow openen of downloaden",
   "giftHow": "Zo werkt het",
   "giftMe": "Ik",
   "giftCode": "Toegangscode",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["nl"] = {
   "openDate": "Alle brieven gaan open",
   "giftCopy": "Kopiëren",
   "goBack": "Terug",
-  "giftScan": "Scan om NovelFlow te openen"
+  "wishExamples": "Kerstwensen · Voorbeeldbomen"
 };

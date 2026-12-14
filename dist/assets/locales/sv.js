@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["sv"] = {
   "giftDays": "7 dagar med VIP",
   "giftLimit": "En gång per konto",
   "giftCopied": "Koden kopierad",
-  "giftOpen": "Lös in i NovelFlow",
+  "giftOpen": "Öppna eller hämta NovelFlow",
   "giftHow": "Så här gör du",
   "giftMe": "Jag",
   "giftCode": "Åtkomstkod",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["sv"] = {
   "openDate": "Alla brev öppnas",
   "giftCopy": "Kopiera",
   "goBack": "Tillbaka",
-  "giftScan": "Skanna för att öppna NovelFlow"
+  "wishExamples": "Julhälsningar · Exempel på granar"
 };

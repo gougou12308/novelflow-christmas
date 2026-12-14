@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["tl"] = {
   "giftDays": "7 araw na VIP",
   "giftLimit": "Isang beses bawat account",
   "giftCopied": "Nakopya ang code",
-  "giftOpen": "Kunin sa NovelFlow",
+  "giftOpen": "Buksan o i-download ang NovelFlow",
   "giftHow": "Paano kunin",
   "giftMe": "Ako",
   "giftCode": "Access Code",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["tl"] = {
   "openDate": "Bubukas ang lahat ng sulat",
   "giftCopy": "Kopyahin",
   "goBack": "Bumalik",
-  "giftScan": "I-scan para buksan ang NovelFlow"
+  "wishExamples": "Mga halimbawang puno at pagbati sa Pasko"
 };

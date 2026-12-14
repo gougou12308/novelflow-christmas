@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["ar"] = {
   "giftDays": "عضوية VIP لمدة 7 أيام",
   "giftLimit": "مرة واحدة لكل حساب",
   "giftCopied": "تم نسخ الرمز",
-  "giftOpen": "افتح NovelFlow لاستلام هديتك",
+  "giftOpen": "افتح NovelFlow أو نزّله",
   "giftHow": "طريقة استلام الهدية",
   "giftMe": "أنا",
   "giftCode": "رمز الدخول",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["ar"] = {
   "openDate": "فتح جميع الرسائل",
   "giftCopy": "نسخ",
   "goBack": "رجوع",
-  "giftScan": "امسح الرمز لفتح NovelFlow"
+  "wishExamples": "أمثلة على أشجار أمنيات الميلاد"
 };

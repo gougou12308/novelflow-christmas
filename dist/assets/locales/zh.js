@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["zh"] = {
   "giftDays": "7 天 VIP",
   "giftLimit": "每个账号限领一次",
   "giftCopied": "已复制权益码",
-  "giftOpen": "去 NovelFlow 领取",
+  "giftOpen": "打开或下载 NovelFlow",
   "giftHow": "如何领取",
   "giftMe": "我的",
   "giftCode": "权益码",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["zh"] = {
   "openDate": "全部开封",
   "giftCopy": "复制",
   "goBack": "返回",
-  "giftScan": "扫码去 NovelFlow 领取"
+  "wishExamples": "圣诞祝福 · 示例树"
 };

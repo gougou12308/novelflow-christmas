@@ -118,6 +118,49 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
       await card.getByText(/helping me move/).waitFor();
     } finally { await page.close(); }
   });
+  await t.test('all 12 toppers have depth and rotate with the tree in the wardrobe and on the home screen',async()=>{
+    const page=await browser.newPage({viewport:{width:990,height:720}});
+    page.setDefaultTimeout(12000);
+    try {
+      await page.goto(url+'&angle=0.01');
+      await page.locator('canvas[data-angle]').waitFor();
+      await page.evaluate(()=>{
+        const add=THREE.Object3D.prototype.add;
+        THREE.Object3D.prototype.add=function(...children){
+          for (const child of children) if (child.name==='tree-topper') window.lastTopper=child;
+          return add.apply(this,children);
+        };
+      });
+      await page.locator('[data-act="dress"].group').click();
+      await page.locator('[data-looktab="topper"]').click();
+      const options=page.locator('[data-look^="topper:"]');
+      assert.equal(await options.count(),12);
+      for (const i of [1,2,3,4,5,6,7,8,9,10,11,0]){
+        await page.evaluate(()=>window.lastTopper=null);
+        await options.nth(i).click();
+        await page.waitForFunction(()=>{
+          const cap=window.lastTopper;
+          if (!cap?.isMesh || !cap.parent?.parent) return false;
+          cap.geometry.computeBoundingBox();
+          const {min,max}=cap.geometry.boundingBox;
+          return max.z-min.z>.035;
+        });
+      }
+      for (const stage of ['.ward-tree','#tree']) {
+        const canvas=page.locator(stage+' canvas[data-angle]');
+        const box=await canvas.boundingBox(),x=box.x+.28*box.width,y=box.y+.36*box.height;
+        const before=Number(await canvas.getAttribute('data-angle'));
+        await page.mouse.move(x,y); await page.mouse.down(); await page.mouse.move(x+110,y,{steps:4});
+        await page.waitForFunction(start=>{
+          const m=window.lastTopper.matrixWorld.elements;
+          const a=Number(document.querySelector('canvas[data-angle]').dataset.angle);
+          return a-start>.8 && Math.abs(m[0]-Math.cos(a))<.002 && Math.abs(m[8]-Math.sin(a))<.002;
+        },before);
+        await page.mouse.up();
+        if (stage==='.ward-tree') await page.locator('.ward-done').click();
+      }
+    } finally {await page.close();}
+  });
   await t.test('static preview when WebGL is unavailable',async()=>{
     const page=await browser.newPage({viewport:{width:375,height:667}});
     page.setDefaultTimeout(12000);

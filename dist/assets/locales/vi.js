@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["vi"] = {
   "giftDays": "7 ngày VIP",
   "giftLimit": "Mỗi tài khoản nhận một lần",
   "giftCopied": "Đã sao chép mã",
-  "giftOpen": "Mở NovelFlow để nhận quà",
+  "giftOpen": "Mở hoặc tải NovelFlow",
   "giftHow": "Cách nhận quà",
   "giftMe": "Tôi",
   "giftCode": "Mã truy cập",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["vi"] = {
   "openDate": "Mở tất cả thư",
   "giftCopy": "Sao chép",
   "goBack": "Quay lại",
-  "giftScan": "Quét mã để mở NovelFlow"
+  "wishExamples": "Lời chúc Giáng sinh · Cây mẫu"
 };

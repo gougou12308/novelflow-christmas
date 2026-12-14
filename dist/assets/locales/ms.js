@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["ms"] = {
   "giftDays": "VIP 7 hari",
   "giftLimit": "Sekali bagi setiap akaun",
   "giftCopied": "Kod disalin",
-  "giftOpen": "Tebus di NovelFlow",
+  "giftOpen": "Buka atau muat turun NovelFlow",
   "giftHow": "Cara menebus",
   "giftMe": "Saya",
   "giftCode": "Kod akses",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["ms"] = {
   "openDate": "Semua surat dibuka",
   "giftCopy": "Salin",
   "goBack": "Kembali",
-  "giftScan": "Imbas untuk membuka NovelFlow"
+  "wishExamples": "Ucapan Krismas · Contoh pokok"
 };

@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["id"] = {
   "giftDays": "VIP 7 hari",
   "giftLimit": "Sekali per akun",
   "giftCopied": "Kode disalin",
-  "giftOpen": "Buka NovelFlow untuk menukar",
+  "giftOpen": "Buka atau unduh NovelFlow",
   "giftHow": "Cara menukar",
   "giftMe": "Saya",
   "giftCode": "Kode Akses",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["id"] = {
   "openDate": "Semua surat terbuka",
   "giftCopy": "Salin",
   "goBack": "Kembali",
-  "giftScan": "Pindai untuk membuka NovelFlow"
+  "wishExamples": "Ucapan Natal · Contoh pohon"
 };

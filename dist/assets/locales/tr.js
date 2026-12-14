@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["tr"] = {
   "giftDays": "7 günlük VIP",
   "giftLimit": "Her hesap için bir kez",
   "giftCopied": "Kod kopyalandı",
-  "giftOpen": "NovelFlow’da al",
+  "giftOpen": "NovelFlow’u aç veya indir",
   "giftHow": "Hediye nasıl alınır?",
   "giftMe": "Ben",
   "giftCode": "Erişim kodu",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["tr"] = {
   "openDate": "Tüm mektuplar açılır",
   "giftCopy": "Kopyala",
   "goBack": "Geri",
-  "giftScan": "NovelFlow’u açmak için tarayın"
+  "wishExamples": "Noel dilekleri · Örnek ağaçlar"
 };

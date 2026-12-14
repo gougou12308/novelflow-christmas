@@ -46,6 +46,80 @@
     prism:    { foliage: ['#0f4a4a', '#1a7a72', '#35b0a0', '#8ff0dc'], snow: '#eafff9', frost: .3,  light: '#c2fcf0', halo: '#189aa6', beam: '#c2fcf0', spark: '#c5a2ff', edge: '#83c5c8', paper: ['#e6fffb', '#7fe0d0', '#3aa6a0', '#cdb6ff'], ribbon: '#ffffff', particles: 380 }
   };
 
+  // The ridges meet at a raised point on each face. The two faces share a
+  // decagonal outline so the star has a silhouette at every viewing angle.
+  function facetedStar() {
+    var positions = [], colors = [], rim = [];
+    for (var i=0; i<10; ++i) {
+      var a=i*Math.PI/5, r=i%2 ? .153 : .34;
+      rim.push([Math.sin(a)*r, Math.cos(a)*r, 0]);
+    }
+    for (var j=0; j<10; ++j) {
+      var l=rim[j], r2=rim[(j+1)%10];
+      positions.push(0,0,.122, ...r2, ...l, 0,0,-.122, ...l, ...r2);
+      var gold=new THREE.Color(j%2 ? '#ffcd4a' : '#eb940c');
+      for (var k=0;k<6;k++) colors.push(gold.r,gold.g,gold.b);
+    }
+    var geom=new THREE.BufferGeometry();
+    geom.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geom.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geom.computeVertexNormals();
+    return new THREE.Mesh(geom,new THREE.MeshStandardMaterial({
+      vertexColors:true, metalness:.14, roughness:.42, emissive:0x613300
+    }));
+  }
+
+  // Build a rounded, two-sided ornament from the silhouette of our own art.
+  // Both surfaces meet at the outline, including holes like the wreath centre.
+  function relief(image, depth) {
+    var n=64, stride=n+1, size=stride*stride;
+    var sample=document.createElement('canvas');
+    sample.width=sample.height=stride;
+    var ctx=sample.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(image,0,0,stride,stride);
+    var pixels=ctx.getImageData(0,0,stride,stride).data;
+    var distance=new Float32Array(size);
+    for(var i=0; i<size; i++) {
+      if (i%stride && i%stride<n && i>=stride && i<size-stride && pixels[i*4+3]>92) {
+        distance[i]=1+Math.min(distance[i-1],distance[i-stride]);
+      }
+    }
+    for(var i=size-stride-1; i>=stride; --i) {
+      if(distance[i]) distance[i]=Math.min(distance[i],1+distance[i+1],1+distance[i+stride]);
+    }
+    var pos=[], uv=[], indices=[];
+    for(var face=0; face<2; face++) {
+      for(var y=0; y<=n; y++) for(var x=0; x<=n; x++) {
+        var j=y*stride+x, u=x/n, v=1-y/n;
+        var f=Math.min(1,distance[j]/19);
+        var z=depth*Math.sqrt(f*(2-f));
+        pos.push((u-.5)*.74,(v-.5)*.74,face?-z:z);
+        // At grazing angles transparent texels would cut holes through the rim.
+        // Pull boundary UVs inside the artwork before closing the two faces.
+        if (!distance[j]) {
+          var best=0;
+          for (var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){
+            var near=j+dy*stride+dx;
+            if (pixels[4*near+3]>best && distance[near]) {
+              best=pixels[4*near+3]; u=(x+dx)/n; v=1-(y+dy)/n;
+            }
+          }
+        }
+        uv.push(u,v);
+        if(x===n || y===n || !(distance[j]+distance[j+1]+distance[j+stride]+distance[j+stride+1]))continue;
+        var a=face*size+j,b=a+1,c=a+stride,d=c+1;
+        if(face) indices.push(a,b,c,b,d,c);
+        else indices.push(a,c,b,b,c,d);
+      }
+    }
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    return g;
+  }
+
   function create(opts) {
     var canvas = opts.canvas, renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.preserveDrawingBuffer }); } catch (e) { return null; }
@@ -144,7 +218,12 @@
       tree.traverse(function (o) {
         if (o.isInstancedMesh && o.dispose) o.dispose();
         if (o.material && o.material.map && o.userData.ownTex) { o.material.map.dispose(); o.material.dispose(); }
-        if (o.geometry && o.userData.ownGeo) o.geometry.dispose();
+        if (o.userData.ownMaterial) {
+          o.userData.disposed=true;
+          if (o.material.map) o.material.map.dispose();
+          o.material.dispose();
+        }
+        if (o.geometry && (o.userData.ownGeo || o.geometry.userData.ownGeo)) o.geometry.dispose();
       });
       tree = null; ornaments = []; tips = []; lights = [];
     }
@@ -190,6 +269,9 @@
         for (br = 0; br < v; br++) {
           var ang = ti * 2.39996 + (br / v) * TAU + (rand() - .5) * .2;
           var A = M * (.84 + rand() * .2), N = y + (rand() - .5) * .28 + Math.sin(ang * 3 + ti) * .06, D = .1 + rand() * .2;
+          if (ti===TIERS-1 && curLook.topper!==null) {
+            N=Math.min(N,4.46); D=Math.min(D,.145);
+          }
           var I = function (g) { return new THREE.Vector3(Math.cos(ang) * A * g, N + g * g * D - Math.sin(g * Math.PI) * .11, Math.sin(ang) * A * g); };
           var col = fol[Math.floor(rand() * fol.length)].clone().offsetHSL((rand() - .5) * .03, 0, (rand() - .5) * .05);
           var fr = Math.min(1, style.frost * (.55 + rand() * .9));
@@ -216,15 +298,37 @@
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.frustumCulled = false;
       t.add(mesh);
 
-      // One topper layer, in front of the twinkles. Static previews add it separately.
+      // A mesh in the tree's frame rotates with both the drag and idle spin.
       if (curLook.topper !== null) {
-        var star = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: loader.load('assets/gen/' + (curLook.topper || 'orn-star') + '.webp'),
-          transparent: true, depthTest: false, depthWrite: false
-        }));
-        star.renderOrder = 10;
-        star.position.set(0, 4.86, 0); star.scale.set(.74, .74, 1);
-        star.userData.ownTex = true; t.add(star);
+        var asset=curLook.topper || 'orn-star', cap;
+        if (asset==='orn-star') cap=facetedStar();
+        else {
+          var tex=loader.load('assets/gen/'+asset+'.webp',function (map) {
+            if (dead || cap.userData.disposed) return;
+            // A file:// preview may disallow reading pixels. Keep a rotating
+            // textured plane in that case, never an always-facing sprite.
+            try {
+              var depth=asset==='orn-bauble' ? .225 : asset==='orn-snowflake' ? .068 : .14;
+              var g=relief(map.image,depth);
+              cap.geometry.dispose(); cap.geometry=g;
+              cap.material.alphaTest=0; cap.material.side=THREE.FrontSide; cap.material.needsUpdate=true;
+            } catch (error) { if(error.name!=='SecurityError') throw error; }
+          });
+          tex.encoding=THREE.sRGBEncoding;
+          cap=new THREE.Mesh(new THREE.PlaneGeometry(.74,.74),new THREE.MeshLambertMaterial({
+            map:tex, side:THREE.DoubleSide, alphaTest:.2, emissive:0x090704
+          }));
+        }
+        if (asset==='orn-star') {
+          var stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.039,.23,10),
+            new THREE.MeshStandardMaterial({color:0xdf9d2b,roughness:.45}));
+          stem.position.y=4.615; stem.userData.ownGeo=true; stem.userData.ownMaterial=true;
+          t.add(stem);
+        }
+        cap.name='tree-topper';
+        cap.position.set(0,4.86,0);
+        cap.userData.ownMaterial=true; cap.userData.ownGeo=true;
+        t.add(cap);
       }
 
       /* 星芒粒子：贴着树表 + 少量飘在外圈 */

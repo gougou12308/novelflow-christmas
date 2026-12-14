@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["no"] = {
   "giftDays": "7 dager med VIP",
   "giftLimit": "Én gang per konto",
   "giftCopied": "Koden er kopiert",
-  "giftOpen": "Løs inn i NovelFlow",
+  "giftOpen": "Åpne eller last ned NovelFlow",
   "giftHow": "Slik gjør du",
   "giftMe": "Meg",
   "giftCode": "Tilgangskode",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["no"] = {
   "openDate": "Alle brev åpnes",
   "giftCopy": "Kopier",
   "goBack": "Tilbake",
-  "giftScan": "Skann for å åpne NovelFlow"
+  "wishExamples": "Julehilsener · Eksempler på trær"
 };

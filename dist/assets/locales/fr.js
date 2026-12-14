@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["fr"] = {
   "giftDays": "7 jours de VIP",
   "giftLimit": "Une fois par compte",
   "giftCopied": "Code copié",
-  "giftOpen": "Récupérer sur NovelFlow",
+  "giftOpen": "Ouvrir ou télécharger NovelFlow",
   "giftHow": "Comment en profiter",
   "giftMe": "Moi",
   "giftCode": "Code d’accès",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["fr"] = {
   "openDate": "Ouverture de toutes les lettres",
   "giftCopy": "Copier",
   "goBack": "Retour",
-  "giftScan": "Scannez pour ouvrir NovelFlow"
+  "wishExamples": "Vœux de Noël · Exemples de sapins"
 };

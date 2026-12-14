@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["it"] = {
   "giftDays": "7 giorni di VIP",
   "giftLimit": "Una volta per account",
   "giftCopied": "Codice copiato",
-  "giftOpen": "Riscatta su NovelFlow",
+  "giftOpen": "Apri o scarica NovelFlow",
   "giftHow": "Come riscattare",
   "giftMe": "Io",
   "giftCode": "Codice di accesso",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["it"] = {
   "openDate": "Apertura di tutte le lettere",
   "giftCopy": "Copia",
   "goBack": "Indietro",
-  "giftScan": "Scansiona per aprire NovelFlow"
+  "wishExamples": "Auguri di Natale · Alberi di esempio"
 };

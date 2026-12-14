@@ -341,7 +341,41 @@ test('welfare trees and guest account sign-in through both product pages', async
       }
     } finally {await page.close();}
   });
-  await t.test('reading gift supports mobile copy, desktop QR and expiry, without sharing identity',async ()=>{
+  await t.test('example wishes stay out of both products’ real rankings, inboxes and friend circles',async()=>{
+    for (const product of ['novelflow','earnnovel']) {
+      const page=await pageForDevice();
+      try {
+        await page.goto(origin+'/'+product+'.html?lang=en');
+        await act(page,'settings').waitFor();
+        const before=await me(page);
+        const response=page.waitForResponse(r=>r.url().includes('/ranking?'));
+        await page.locator('[data-tab="ranking"]').click();
+        const actual=(await (await response).json()).rows;
+        const examples=page.locator('.sample-tree');
+        await page.locator('.sample-tree summary').first().waitFor();
+        assert.equal(await examples.count(),15);
+        assert.match(await page.locator('#examples-title').innerText(),/Sample trees/);
+        assert.equal(await page.locator('.x-rank').count(),actual.length);
+        const letters=await examples.evaluateAll(rows=>rows.map(row=>({
+          n:row.querySelectorAll('blockquote').length,count:row.querySelector('small').innerText,
+          name:row.querySelector('bdi').innerText,body:row.querySelector('blockquote').textContent
+        })));
+        assert.equal(new Set(letters.map(x=>x.name)).size,15);
+        for (const {n,count,body} of letters) {
+          assert.ok(n>=1&&n<=3 && count===(n===1?'1 wish':n+' wishes'));
+          assert.ok(body.length>32 && !/[\u4e00-\u9fff]/.test(body));
+        }
+        await examples.first().locator('summary').click();
+        await examples.first().locator('blockquote').first().waitFor();
+        await page.locator('[data-ranktab="circle"]').click();
+        assert.equal(await examples.count(),0);
+        const after=await me(page);
+        assert.deepEqual(after.wishes,before.wishes);
+        assert.equal(after.stars,before.stars);
+      } finally {await page.close();}
+    }
+  });
+  await t.test('gift opens one attributed link on desktop and mobile without sharing identity',async ()=>{
     const desktop=await pageForDevice();
     const phone=await browser.newPage({viewport:{width:320,height:568},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4)'});
     phone.setDefaultTimeout(6000);
@@ -350,21 +384,21 @@ test('welfare trees and guest account sign-in through both product pages', async
         await page.clock.setFixedTime(new Date('2026-12-16T10:00:00Z'));
         await page.goto(origin+'/?offline=1&lang=th');
         await act(page,'gift').click();
-        const links=await page.locator('.gift-stores a').evaluateAll(a=>a.map(x=>x.hostname));
-        assert.deepEqual(links,['apps.apple.com','play.google.com']);
+        const destination='https://social.novelplatform.vip/s/JN9af8';
+        assert.equal(await page.locator('.gift-sheet a').count(),1);
+        assert.equal(await page.locator('#gift-qr, [data-act="giftQR"]').count(),0);
+        assert.equal(await page.locator('a.gift-open').getAttribute('href'),destination);
         if (page===phone) {
           await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin});
           await act(page,'giftCopy').click();
           await page.locator('.gift-code .copied').waitFor();
           assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'CHRISTMAS');
-          const url=new URL(await page.locator('a.gift-open').getAttribute('href'));
-          assert.equal(url.hostname,'novelflow.onelink.me');
-          assert.equal(url.searchParams.get('af_dp'),'novelflow://');
-          assert.doesNotMatch(url.search,/cid|CHRISTMAS1|access_code/i);
-        } else {
-          await act(page,'giftQR').click();
-          await page.locator('#gift-qr svg').waitFor();
         }
+        // Assert a single click navigates; CI must not send live attribution events.
+        await page.route(destination,r=>r.fulfill({contentType:'text/html',body:'<main>App</main>'}));
+        await page.locator('a.gift-open').click();
+        await page.waitForURL(destination);
+        await page.goBack();
         await page.clock.setFixedTime(new Date('2027-01-01T00:00:00Z'));
         await page.reload();await act(page,'settings').waitFor();
         assert.equal(await act(page,'gift').count(),0);

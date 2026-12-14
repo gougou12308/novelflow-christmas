@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["pl"] = {
   "giftDays": "7 dni VIP",
   "giftLimit": "Raz na konto",
   "giftCopied": "Skopiowano kod",
-  "giftOpen": "Odbierz w NovelFlow",
+  "giftOpen": "Otwórz lub pobierz NovelFlow",
   "giftHow": "Jak odebrać prezent",
   "giftMe": "Ja",
   "giftCode": "Kod dostępu",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["pl"] = {
   "openDate": "Otwarcie wszystkich listów",
   "giftCopy": "Kopiuj",
   "goBack": "Wstecz",
-  "giftScan": "Zeskanuj, aby otworzyć NovelFlow"
+  "wishExamples": "Życzenia świąteczne · Przykładowe choinki"
 };

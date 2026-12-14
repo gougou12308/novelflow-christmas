@@ -255,7 +255,7 @@ window.christmasLocale.catalogs["en"] = {
   "giftDays": "7 days of VIP",
   "giftLimit": "Once per account",
   "giftCopied": "Code copied",
-  "giftOpen": "Open NovelFlow to redeem",
+  "giftOpen": "Open or download NovelFlow",
   "giftHow": "How to redeem",
   "giftMe": "Me",
   "giftCode": "Access Code",
@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["en"] = {
   "openDate": "All letters open",
   "giftCopy": "Copy",
   "goBack": "Back",
-  "giftScan": "Scan to open NovelFlow"
+  "wishExamples": "Christmas wishes · Sample trees"
 };

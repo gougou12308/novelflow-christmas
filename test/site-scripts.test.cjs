@@ -77,3 +77,9 @@ test('all entry points show the same English tab title even before JavaScript lo
     assert.match(source,/name="google" content="notranslate"/);
   }
 });
+
+test('the dynamically loaded tree engine is cache-busted with its current digest',()=>{
+  const activity=fs.readFileSync(path.join(root,'assets/activity.js'),'utf8');
+  const digest=createHash('sha256').update(fs.readFileSync(path.join(root,'assets/tree3d.js'))).digest('hex').slice(0,10);
+  assert.ok(activity.includes('assets/tree3d.js?v='+digest));
+});
