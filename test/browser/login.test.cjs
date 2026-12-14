@@ -187,8 +187,18 @@ test('three welfare brands and sign-in via two configured upstream providers', a
         const longLetter = 'Warm wishes '.repeat(15) + '🎄';
         await act(visitor,'sendWish').click();
         await visitor.locator('#wishText').fill(longLetter);
+        await visitor.locator('#wishFrom').fill('Do not reveal');
         await visitor.locator('#anonBtn').click();
+        assert.equal(await visitor.locator('#signatureField').isVisible(),false);
+        await visitor.locator('#signedBtn').click();
+        assert.equal(await visitor.locator('#wishFrom').inputValue(),'Do not reveal');
+        await visitor.locator('#anonBtn').click();
+        const send=visitor.waitForRequest(req=>req.url().endsWith('/wishes')&&req.method()==='POST');
         await act(visitor,'submitWish').click();
+        const posted=(await send).postDataJSON();
+        assert.equal(posted.anon,true);
+        assert.equal(posted.from,'Secret Santa');
+        assert.doesNotMatch(JSON.stringify(posted),/Do not reveal/);
         await visitor.locator('.x-postcard').waitFor();
         await visitor.getByText('Your note is on the tree. Each friend adds one star.',{exact:true}).waitFor();
         await act(visitor,'close').click();

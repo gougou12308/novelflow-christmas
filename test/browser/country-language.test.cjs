@@ -45,6 +45,26 @@ test('all three editions open all TG locales, allow manual switching, and locali
       }
       await page.locator('[data-act="share"]').first().click();
       await page.locator('#shareUnlock').waitFor();
+      await page.locator('[data-act="visitor"]').click();
+      await page.locator('[data-act="appInvite"]').click();
+      const invite=page.locator('.app-invite');
+      const expected={novelflow:'NovelFlow',earnnovel:'EarnNovel',novelvio:'Novelvio'}[brand];
+      const detail=await invite.innerText();
+      assert.ok(detail.includes(expected),country+' invitation');
+      assert.doesNotMatch(detail.replaceAll(expected,''),/EarnNovel|NovelFlow|Novelvio|undefined|\{\w+\}/i);
+      assert.equal(await invite.locator('a').count(),brand==='novelvio'?1:2);
+      assert.ok(await invite.evaluate(e=>e.scrollWidth<=e.clientWidth+1),country+' stores');
+      await page.locator('.x-sheet .x-x').click();
+      await page.locator('[data-act="sendWish"]').click();
+      await page.locator('#anonBtn').click();
+      assert.equal(await page.locator('#signatureField').isVisible(),false);
+      assert.equal(await page.locator('#anonBtn').getAttribute('aria-pressed'),'true');
+      await page.locator('#signedBtn').click();
+      assert.ok(await page.locator('label[for="wishFrom"]').isVisible());
+      await page.locator('.x-sheet .x-x').click();
+      await page.locator('[data-act="backMine"]').click();
+      await page.locator('[data-act="share"]').first().click();
+      await page.locator('#shareUnlock').waitFor();
       assert.equal(await page.locator('#friend-code,[data-save-code],[data-copy-friend]').count(),0);
       if (brand==='novelflow') assert.equal(await page.locator('.app-invite').count(),0);
       else assert.ok(await page.locator('.app-invite').innerText());

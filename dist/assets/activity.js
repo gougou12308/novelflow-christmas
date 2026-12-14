@@ -1144,8 +1144,11 @@ function modal(){
       <span class="x-lab">${t('yourWish')}</span><textarea class="x-in" id="wishText" maxlength="200" placeholder="${t('yourWishPh')}"></textarea>
       ${self
         ? `<div class="x-card mt-2"><div class="x-kv"><span>${t('selfFrom')}</span><b>${esc(treeName(S.name))}</b></div></div>`
-        : `<span class="x-lab">${t('yourName')}</span><input class="x-in" id="wishFrom" maxlength="24" placeholder="${t('yourName')}">
-      <div class="mt-2 grid grid-cols-2 gap-2"><button type="button" class="x-btn x-btn--sm x-btn--ghost" id="anonBtn">${t('anonymous')}</button><button type="button" class="x-btn x-btn--sm x-btn--ghost is-on" id="signedBtn" style="border-color:#F0CE8B">${t('signed')}</button></div>`}
+        : `<div class="mt-2 grid grid-cols-2 gap-2">
+          <button type="button" class="x-btn x-btn--sm x-btn--ghost" id="anonBtn">${t('anonymous')}</button>
+          <button type="button" class="x-btn x-btn--sm x-btn--ghost" id="signedBtn">${t('signed')}</button>
+        </div>
+        <div id="signatureField"><label class="x-lab" for="wishFrom">${t('yourName')}</label><input class="x-in" id="wishFrom" maxlength="24" autocomplete="off"></div>`}
       <div class="x-sticky"><button class="x-btn" data-act="submitWish">${t('submitWish')}</button></div>`);
   }
   if (m.type === 'appInvite'){
@@ -1308,7 +1311,21 @@ function bind(){
   $$('[data-app]').forEach(a => a.addEventListener('click', offerShareConfirmation));
   $$('[data-close]').forEach(b => b.onclick = e => { if (e.target===b || b.classList.contains('x-x')) act('close'); });
   const an = $('#anonBtn'), sg = $('#signedBtn');
-  if (an) { an.onclick = () => { pick.anon = true; an.style.borderColor='#F0CE8B'; sg.style.borderColor=''; }; sg.onclick = () => { pick.anon = false; sg.style.borderColor='#F0CE8B'; an.style.borderColor=''; }; }
+  if (an) {
+    const setAnonymous = anonymous => {
+      pick.anon = anonymous;
+      $('#signatureField').hidden = anonymous;
+      $('#wishFrom').disabled = anonymous;
+      $('#wishFrom').required = !anonymous;
+      for (const [button,selected] of [[an,anonymous],[sg,!anonymous]]) {
+        button.setAttribute('aria-pressed',String(selected));
+        button.style.borderColor=selected?'#F0CE8B':'';
+      }
+    };
+    setAnonymous(pick.anon);
+    an.onclick=()=>setAnonymous(true);
+    sg.onclick=()=>setAnonymous(false);
+  }
   $$('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act, b));
   if (S.modal && S.modal.type === 'share' && S.posterView) drawPoster();
   if (S.tab === 'my' && S.danmaku) danmaku();
