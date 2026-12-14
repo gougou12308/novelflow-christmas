@@ -189,6 +189,17 @@
   main > nav { padding-bottom: env(safe-area-inset-bottom); }
   .x-x { width: 44px; height: 44px; }
 }
+/* Home shortcuts share a touch target, including the label below each icon. */
+.home-tools-bottom button {
+  min-width: 56px; min-height: 50px; justify-content: center;
+  line-height: 1.25; overflow-wrap: anywhere;
+}
+.home-tools-bottom svg { flex: none; width: 24px; height: 24px; }
+.home-tools-bottom span { font-size: 13px; }
+@media (min-width:760px) and (min-height:701px) {
+  .home-tools-bottom { max-width: 132px; }
+  .home-tools-bottom button { max-width: 100%; gap: 2px; }
+}
 @media (max-height:700px), (max-width:759px) {
   .home-space { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; }
   .home-scene { grid-row: 1; }
@@ -197,10 +208,8 @@
     flex-direction: row; justify-content: center; gap: 8px; padding: 0 12px;
   }
   .home-tools-bottom button {
-    min-height: 44px; min-width: 44px; justify-content: center; flex-direction: row;
-    padding: 0 8px; gap: 6px; line-height: 1.25; overflow-wrap: anywhere;
+    min-width: 48px; min-height: 48px; flex-direction: row; padding: 0 8px; gap: 6px;
   }
-  .home-tools-bottom svg { flex: none; }
   .home-tools-bottom span { margin-top: 0; }
   .home-tools-bottom button + button { flex-shrink: 0; max-width: 42%; }
   .home-space [data-act="toggleMeta"], .home-space [data-act="toggleMeta"] + div { max-width: 40vw; }

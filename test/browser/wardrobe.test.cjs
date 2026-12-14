@@ -31,6 +31,18 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
       const errors=[]; page.on('pageerror',e=>errors.push(e.message));
       try {
         await page.goto(url);
+        const shortcuts = page.locator('.home-tools-bottom button');
+        assert.equal(await shortcuts.count(),2);
+        assert.ok(await shortcuts.evaluateAll(buttons=>buttons.every(b=>{
+          const box=b.getBoundingClientRect(), icon=b.querySelector('svg').getBoundingClientRect();
+          return box.width>=48 && box.height>=48 && icon.width>=24 && icon.height>=24 &&
+            parseFloat(getComputedStyle(b.querySelector('span')).fontSize)>=13;
+        })));
+        const notes = page.locator('[data-act="danmaku"]');
+        await notes.click();
+        assert.equal(await notes.innerText(),'弹幕关');
+        await notes.click();
+        assert.equal(await notes.innerText(),'弹幕开');
         await page.locator('[data-act="dress"].group').click();
         const preview = page.locator('.ward-tree');
         // A canvas can exist even when its animation crashed before drawing a frame.
