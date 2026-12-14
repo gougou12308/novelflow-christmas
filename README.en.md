@@ -43,7 +43,9 @@ Opening the share panel or cancelling the system share sheet earns nothing. The 
 
 **NovelFlow.** An owner can paste their existing NovelFlow friend code into the share panel. Friends can copy it and enter it on the app’s new-user welcome page or under *Me*. The activity’s eight-character tree code is for visiting or recovering a tree. Previously shared Christmas links still open the original NovelFlow tree.
 
-**EarnNovel.** Friends can leave a wish or follow the invitation to the App Store or Google Play, register, and take part in EarnNovel’s reading tasks. Each edition has its own trees, visitor identities, rankings, share links and posters. Stars unlock decorations. The Christmas website offers no VIP days, coins or cash.
+**NovelFlow Christmas gift.** Open the gift box on the tree page and copy `CHRISTMAS`. In NovelFlow, go to *Me → Access Code*, paste the code and tap *Confirm* to redeem seven days of VIP once per account. The app confirms redemption. The gift code is separate from the friend code and tree code, and sharing or opening a letter won’t use the gift.
+
+**EarnNovel.** Friends can leave a wish or follow the invitation to the App Store or Google Play, register, and take part in EarnNovel’s reading tasks. Each edition has its own trees, visitor identities, rankings, share links and posters. Stars unlock decorations. EarnNovel does not show the reading gift.
 
 <a name="start"></a>
 

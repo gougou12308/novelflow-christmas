@@ -169,11 +169,16 @@ function untilChristmas() {
 function countdownText() {
   const minutes = Math.ceil(untilChristmas() / 60000);
   if (minutes <= 0) return t('christmasOpen');
-  return t('countdown', {d:Math.floor(minutes / 1440), h:Math.floor(minutes / 60) % 24, m:minutes % 60});
+  const parts=[['day',Math.floor(minutes/1440)],['hour',Math.floor(minutes/60)%24],['minute',minutes%60]];
+  const unitDisplay=S.lang==='en'?'narrow':'short';
+  const duration=parts.filter(([,n])=>n>0).slice(0,2).map(([unit,n])=>
+    new Intl.NumberFormat(localTag(),{style:'unit',unit,unitDisplay}).format(n)).join(' ');
+  return t('countdown',{duration});
 }
 function updateClock() {
   const label = $('#countdown');
   if (label) label.textContent = countdownText();
+  $$('.peek-time').forEach(el=>{ el.outerHTML=peekTiming(); });
   const hint = $('#shareUnlock');
   if (hint && untilChristmas() <= 0) hint.textContent = t('christmasOpen');
 }
@@ -190,7 +195,19 @@ async function copy(text, ok) {
   toast(ok);
   return true;
 }
-const timeAgo = ts => { const m=Math.floor((Date.now()-ts)/6e4); if(m<60) return m+'m'; const h=Math.floor(m/60); if(h<24) return h+'h'; return Math.floor(h/24)+'d'; };
+const localTag = () => document.documentElement.lang;
+function relativeTime(ms) {
+  const fmt = new Intl.RelativeTimeFormat(localTag(),{numeric:'auto'});
+  if (ms<=0 && ms>-60000) return fmt.format(0,'second');
+  const minutes = Math.abs(Math.ceil(ms/60000));
+  const [count,unit] = minutes<60 ? [minutes,'minute'] : minutes<1440 ? [Math.floor(minutes/60),'hour'] : [Math.floor(minutes/1440),'day'];
+  return fmt.format(Math.sign(ms)*count,unit);
+}
+const timeAgo = ts => relativeTime(Math.min(0,ts-Date.now()-Net.clockOffset));
+function wishCount(n){
+  if (S.lang==='en' && n===1) return '1 wish';
+  return t('rowWishes',{n:n.toLocaleString(localTag())});
+}
 
 /* ================= 图标 ================= */
 const ICON = {
@@ -556,6 +573,10 @@ async function apiBoot(){
 }
 function netPoll(){
   if (document.visibilityState === 'visible') updateClock();
+  if (!giftActive() && (S.modal?.type==='gift' || $('[data-act="gift"]'))) {
+    if (S.modal?.type==='gift') S.modal=S.modal.previous;
+    render();
+  }
   const boundary = !S.revealed && (untilChristmas() <= 0 || (S.peek && utcDay() !== S.peek.day));
   const canSync = () => !S.modal || S.modal.type==='wish' || (boundary && S.modal.type==='share');
   if (DEMO && boundary) {
@@ -584,9 +605,11 @@ function peekMessage(){
 }
 function peekTiming(){
   if (!S.peek || S.revealed) return '';
-  const when = Math.min(S.peek.resetAt, S.revealAt);
-  const time = new Date(when).toLocaleString(S.lang,{dateStyle:'medium',timeStyle:'short'});
-  return '<div class="peek-time">'+t(when === S.revealAt ? 'opensAt' : 'peekReset',{when:time})+'</div>';
+  const date = new Date(S.revealAt).toLocaleDateString(localTag(),{month:'long',day:'numeric',timeZone:'UTC'});
+  const wait = S.peek.resetAt - Date.now() - Net.clockOffset;
+  const next = peekStatus()==='used' && S.peek.resetAt<S.revealAt && wait>0
+    ? `<div>${t('nextPeek')} · ${relativeTime(wait)}</div>` : '';
+  return `<div class="peek-time">${next}${t('openDate')} · <bdi>${date}</bdi></div>`;
 }
 function peekAction(letter){
   if (peekStatus() === 'locked') return `<button class="x-btn peek-action mt-2" data-act="share">${ICON.upload}<span>${t('unlockCta')}</span></button>`;
@@ -755,7 +778,6 @@ function sync3D(){
 let stopSnow;
 function render(){
   if (stopSnow) { stopSnow(); stopSnow = null; }
-  document.title = BRAND.name + ' · ' + t('pageTitle');
   const th = sceneTh(); const owner = !S.visitor && !S.viewing;
   const root = $('#root');
   const mailbox = root.querySelector('[data-mailbox]');
@@ -815,16 +837,19 @@ function myTab(th, owner){
   return `<div class="activity-home relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col sm:px-8">
     <div class="home-space relative min-h-0 flex-1 w-full">
       <div class="pointer-events-none absolute inset-x-3.5 sm:inset-x-0 top-0.5 z-30 flex items-start justify-between gap-3">
-        <div class="pointer-events-auto max-w-[52%] sm:max-w-sm">
+        <div class="home-info pointer-events-auto max-w-[52%] sm:max-w-sm">
           <button type="button" data-act="toggleMeta" class="inline-flex max-w-full items-center gap-1 text-left font-holiday-serif text-lg sm:text-2xl font-bold drop-shadow" style="color:${th.accent}"><span class="truncate">${esc(treeTitle(name, owner))}</span><span class="text-xs text-white/60">${S.meta?'▴':'▾'}</span></button>
-          ${S.meta?`<div class="mt-0.5 space-y-0.5 text-[11px] sm:text-xs text-white/85 drop-shadow"><div id="countdown">${countdownText()}</div><div class="font-semibold" style="color:${th.accent}">${t('stats',{wishes:v.wishes.length,pts:v.points})}</div></div>`:''}
+          ${S.meta?`<div class="mt-0.5 space-y-0.5 text-[11px] sm:text-xs text-white/85 drop-shadow"><div id="countdown">${countdownText()}</div>${owner?`<button class="home-wishes font-semibold" type="button" data-act="openWishes" style="color:${th.accent}">${wishCount(v.wishes.length)} <span aria-hidden="true">›</span></button>`:`<div class="home-wishes font-semibold" style="color:${th.accent}">${wishCount(v.wishes.length)}</div>`}</div>`:''}
         </div>
       </div>
-      ${owner?`<div class="home-share absolute right-3.5 sm:right-0 top-0.5 z-30 flex flex-col items-center gap-2">
+      <div class="home-share absolute right-3.5 sm:right-0 top-0.5 z-30 flex flex-col items-center gap-2">
+        ${owner?`
         <button type="button" data-act="share" aria-label="${t('shareFriends')}" class="group flex flex-col items-center text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] transition hover:scale-105 active:scale-95">
           <span class="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-white/20 bg-black/35 text-[#F6E2B5] backdrop-blur">${ICON.upload}</span>
-          <span class="mt-0.5 max-w-[84px] truncate text-[11px] font-semibold leading-tight text-[#F6E2B5]">${t('shareFriends')}</span></button>
-      </div>`:''}
+          <span class="mt-0.5 max-w-[84px] truncate text-[11px] font-semibold leading-tight text-[#F6E2B5]">${t('shareFriends')}</span></button>`:''}
+        ${giftActive()?`<button type="button" class="gift-trigger" data-act="gift" aria-label="${t('giftTitle')}" aria-haspopup="dialog">
+          <img src="assets/gen/orn-gift.webp" alt=""><span>${t('giftDays')}</span></button>`:''}
+      </div>
       ${S.danmaku?`<div class="x-danmaku" id="danmaku"></div>`:''}
       <div class="home-scene relative z-20 h-full w-full">
         <div class="x-stage">
@@ -849,10 +874,7 @@ function myTab(th, owner){
       ${owner?`
         <button type="button" data-act="${S.profileSet ? 'writeWish' : 'create'}" class="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F6E2B8] to-[#DFB66C] text-sm sm:text-[15px] font-bold text-[#1A140B] shadow-[0_6px_24px_rgba(223,182,108,0.32)] transition hover:brightness-105 active:scale-[0.98]"><span>${S.profileSet ? '✍️' : '🎄'}</span><span>${t(S.profileSet ? 'writeWishCta' : 'createTreeBtn')}</span></button>
         <div class="mt-2 flex justify-center"><button type="button" data-act="share" class="x-btn x-btn--sm x-btn--ghost" style="width:auto;padding:0 18px">${ICON.upload}<span>${t('inviteCta2')}</span></button></div>
-        <button type="button" data-act="dress" class="mt-2 w-full text-center">
-          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5 text-[11px] sm:text-xs font-medium text-white/85"><span>🌲 ${t('currentStyle',{name:t('tree.'+th.id)})}</span><span class="font-semibold" style="color:${th.accent}">★ ${t('currentStars',{pts:S.points})}</span></div>
-          <p class="mt-1 text-center text-[10px] sm:text-[11px] leading-snug text-[#F3D9A4]/80">${t('starEarnTip')}</p>
-        </button>`:`
+`:`
         <button type="button" data-act="sendWish" class="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F6E2B8] to-[#DFB66C] text-sm sm:text-[15px] font-bold text-[#1A140B] shadow-[0_6px_24px_rgba(223,182,108,0.32)] transition hover:brightness-105 active:scale-[0.98]"><span>🎁</span><span>${esc(v.name === 'My Tree' ? t('sendWishTitle') : t('sendWishCta',{name:v.name}))}</span></button>
         ${S.viewing?.fromWelfare ? `<button type="button" class="invite-details" data-act="recover">${t('recoverOwn')}</button>` : ''}
         <button type="button" class="invite-details" data-act="appInvite">${BRAND.visitorTitle(t)}</button>
@@ -919,9 +941,9 @@ function rankingTab(th){
     </div>
     <p class="mt-2 text-xs text-white/70">${t('rankDesc')}</p>
     <div class="mt-3 grid gap-2">
-      ${list.length ? list.map(r=>`<button type="button" class="x-rank" ${r.me?'data-act="myTree"':(r.code?`data-code="${r.code}"`:`data-person="${r.i}"`)}><span class="n">${r.n}</span><img src="${treePreview(TIERS.find(x=>x.id===r.tier)||tier())}" alt=""><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">${esc(r.name)}${r.me?' · '+t('myRank'):''}</span><small class="text-[11px] text-white/60">${t('rowWishes',{n:r.wishes})}</small></span>${r.me?`<span class="rounded-full bg-[#F0CE8B]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F3D79B]">${rankTxt}</span>`:''}</button>`).join('') : `<p class="x-card px-4 py-6 text-center text-xs text-white/70">${Net.rankError ? t('netErr') : !DEMO && !Net.ranks[S.rankTab] ? '…' : t('rankEmpty')}</p>`}
+      ${list.length ? list.map(r=>`<button type="button" class="x-rank" ${r.me?'data-act="myTree"':(r.code?`data-code="${r.code}"`:`data-person="${r.i}"`)}><span class="n">${r.n}</span><img src="${treePreview(TIERS.find(x=>x.id===r.tier)||tier())}" alt=""><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">${esc(treeName(r.name))}${r.me?' · '+t('myRank'):''}</span><small class="text-[11px] text-white/60">${wishCount(r.wishes)}</small></span>${r.me?`<span class="rounded-full bg-[#F0CE8B]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F3D79B]">${rankTxt}</span>`:''}</button>`).join('') : `<p class="x-card px-4 py-6 text-center text-xs text-white/70">${Net.rankError ? t('netErr') : !DEMO && !Net.ranks[S.rankTab] ? '…' : t('rankEmpty')}</p>`}
     </div>
-    <div class="x-card mt-3"><div class="x-kv"><span>${t('myRank')}</span><b>${rankTxt}</b></div><div class="x-kv"><span>${t('stats',{wishes:S.wishes.length,pts:S.points})}</span><b>${t('currentStars',{pts:S.points})}</b></div></div>
+    <div class="x-card mt-3"><div class="x-kv"><span>${t('myRank')}</span><b>${rankTxt}</b></div><div class="x-kv"><span>${wishCount(S.wishes.length)}</span></div></div>
   </div>`;
 }
 
@@ -939,12 +961,65 @@ function bottomNav(th){
 }
 
 /* ================= 弹层 ================= */
-function sheet(title, sub, body){
-  return `<div class="x-overlay" data-close><div class="x-sheet relative" onclick="event.stopPropagation()"><button class="x-x" data-close aria-label="${t('close')}">✕</button>${title?`<h2 style="color:${sceneTh().accent}">${title}</h2>`:''}${sub?`<p class="sub">${sub}</p>`:''}${body}</div></div>`;
+function sheet(title, sub, body, variant=''){
+  return `<div class="x-overlay" data-close><div class="x-sheet relative ${variant}" role="dialog" aria-modal="true" onclick="event.stopPropagation()"><button class="x-x" data-close aria-label="${t('close')}">✕</button>${title?`<h2 style="color:${sceneTh().accent}">${title}</h2>`:''}${sub?`<p class="sub">${sub}</p>`:''}${body}</div></div>`;
 }
 function languageSelect(){
-  return `<select id="activityLanguage" class="x-in" aria-label="${t('lang')}">${Object.entries(localization.names).map(([code, name])=>`<option lang="${code}" value="${code}" ${S.lang===code?'selected':''}>${name}</option>`).join('')}</select>`;
+  const names=Object.entries(localization.names);
+  names.sort(([a],[b])=>Number(b===S.lang)-Number(a===S.lang));
+  return `<div id="activityLanguage" role="group" aria-label="${t('lang')}">${names.map(([code,name])=>`
+    <button type="button" dir="auto" lang="${code==='tl'?'fil':code}" data-language="${code}" aria-pressed="${S.lang===code}">
+      <span>${name}</span>${S.lang===code?'<span aria-hidden="true">✓</span>':''}
+    </button>`).join('')}</div>`;
 }
+
+function giftActive(){
+  return !!BRAND.readingGift && Date.now()+Net.clockOffset < BRAND.readingGift.endsAt;
+}
+function giftSheet(){
+  const gift=BRAND.readingGift;
+  const name=S.viewing?.name && S.viewing.name!=='My Tree' ? S.viewing.name : BRAND.name;
+  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  const action=mobile ? `<a class="gift-open" href="${esc(gift.url)}" rel="noreferrer">${t('giftOpen')} ↗</a>`
+    : `<button class="gift-open" type="button" data-act="giftQR" aria-expanded="false" aria-controls="gift-qr">${t('giftScan')} <span aria-hidden="true">⌄</span></button>
+      <div id="gift-qr" hidden></div>`;
+  return sheet('', '', `
+    <img class="gift-hero" src="assets/gen/winter-book.jpg" alt="" width="960" height="320">
+    <div class="gift-body">
+      <h2 id="gift-heading">${t('giftTitle')}</h2>
+      <p>${t('giftStory')}</p>
+      <div class="gift-offer"><strong>${t('giftDays')}</strong><span>${t('from',{name:'<bdi>'+esc(name)+'</bdi>'})}</span></div>
+      <div class="gift-code"><code dir="ltr" translate="no">${gift.code}</code>
+        <button type="button" data-act="giftCopy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg>${t('giftCopy')}</button>
+      </div>
+      <p class="gift-limit">${t('giftLimit')}</p>
+      ${action}
+      <div class="gift-stores" dir="ltr"><a rel="noreferrer" href="${gift.ios}">App Store</a> · <a rel="noreferrer" href="${gift.android}">Google Play</a></div>
+      <details class="gift-guide"><summary>${t('giftHow')}</summary>
+        <ol>
+          <li><div><strong>${t('giftMe')} › ${t('giftCode')}</strong>
+            <div class="guide-ui"><span>🎁　${t('giftCode')}</span><span>›</span></div></div></li>
+          <li><div><strong>${t('giftPaste')}</strong>
+            <div class="guide-ui"><code dir="ltr">${gift.code}</code><span class="guide-confirm">${t('giftConfirm')}</span></div></div></li>
+          <li><div><strong>${t('giftSuccess')}</strong>
+            <div class="guide-ui guide-vip">✓　${t('giftDays')}</div></div></li>
+        </ol>
+      </details>
+    </div>`,'gift-sheet');
+}
+function toggleGiftQR(button){
+  const holder=$('#gift-qr');
+  if (!holder || !giftActive()) return;
+  if (!holder.firstChild) {
+    const qr=qrcode(0,'M');
+    qr.addData(BRAND.readingGift.url); qr.make();
+    holder.innerHTML=qr.createSvgTag(4,16);
+  }
+  holder.hidden=!holder.hidden;
+  button.setAttribute('aria-expanded',String(!holder.hidden));
+  if (!holder.hidden) holder.scrollIntoView({block:'nearest'});
+}
+
 function senderName(name){ if (!name) return t('someone'); return name === 'Secret Santa' ? t('secretSanta') : treeName(name); }
 function treeName(name){ return name === 'My Tree' ? t('defaultTree') : name; }
 function wardrobeOption(slot, id, label, art, selected, locked, stars) {
@@ -962,7 +1037,9 @@ function wardrobeScreen(th, tabs, tab, grid) {
   const preview = trying();
   return `<main class="wardrobe" data-ward-slot="${tab}" style="--night:${th.bg};--glimmer:${th.sp2}">
     <section class="ward-preview" aria-label="${esc(name)}">
-      <div class="ward-brand">${ICON.brand}<span>${BRAND.name}</span></div>
+      <div class="ward-brand"><button class="ward-return" type="button" data-act="close" aria-label="${t('goBack')}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>${ICON.brand}<span>${BRAND.name}</span></div>
       <div class="ward-tree">
         ${treeImage(tree,true,name)}
         ${S.force2d ? '' : '<div id="tree3dSlot"></div>'}
@@ -1038,6 +1115,7 @@ function modal(){
       : t(m.first ? 'wishFirst' : 'wishAgain', {name:m.recipient});
     return sheet(t('wishSuccessTitle'), '', `<div class="x-postcard"><div>${esc(m.text)}</div><div class="from">— ${esc(senderName(m.from))}</div></div>
       <p class="sub mt-3">${m.self ? t('ownWishSent') : esc(receipt)}</p>
+      ${!m.self && giftActive()?`<button type="button" class="wish-gift" data-act="gift"><img width="32" height="32" src="assets/gen/orn-gift.webp" alt="">${t('giftTitle')} · ${t('giftDays')} ›</button>`:''}
       <div class="x-card">${S.profileSet?'':`<b class="text-sm" style="color:${th.accent}">${t('wishSuccessInvite')}</b>`}<button class="x-btn mt-2" data-act="${S.profileSet?'backMine':'create'}">${t(S.profileSet?'backMine':'createTreeBtn')}</button></div>
       <button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="close">${t('stayOnTree')}</button>`);
   }
@@ -1051,7 +1129,7 @@ function modal(){
     }
     const open = canReadLetter(w);
     return sheet(open ? title : t('wishLockedTitle'), '', `
-      <div class="x-postcard" id="letterCard" dir="auto">${open?esc(w.text):`<div class="text-sm" dir="${document.documentElement.dir||'ltr'}">🔒 ${peekMessage()}${peekTiming()}${S.revealAt && S.peek?.resetAt!==S.revealAt ? '<br>' + t('opensAt',{when:new Date(S.revealAt).toLocaleString(S.lang,{dateStyle:'medium',timeStyle:'short'})}) : ''}</div>`}</div>
+      <div class="x-postcard" id="letterCard" dir="auto">${open?esc(w.text):`<div class="text-sm" dir="${document.documentElement.dir||'ltr'}">🔒 ${peekMessage()}${peekTiming()}</div>`}</div>
       ${letters.length > 1 ? `<nav class="letter-pages"><button data-letter="-1" aria-label="${t('prevLetter')}" ${index===0?'disabled':''}>‹</button><span dir="ltr">${index+1} / ${letters.length}</span><button data-letter="1" aria-label="${t('nextLetter')}" ${index===letters.length-1?'disabled':''}>›</button></nav>` : ''}
       ${open?'':peekAction(true)}
       <button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="close">${t('ok')}</button>`);
@@ -1083,19 +1161,19 @@ function modal(){
     }
     return wardrobeScreen(th, tabs, tab, grid);
   }
-  if (m.type === 'language') return sheet(t('lang'), '', languageSelect());
+  if (m.type === 'gift') return giftActive()?giftSheet():'';
+  if (m.type === 'language') return sheet(t('lang'), '', languageSelect(), 'language-sheet');
   if (m.type === 'settings'){
     return sheet(t('settings'), t('treeCodeTip'), `
       ${loginControls(true)}
-      <div class="x-card"><div class="x-kv"><span>${t('treeCode')}</span><b>${fmtCode(S.code)}</b></div><div class="x-kv"><span>${t('stats',{wishes:S.wishes.length,pts:S.points})}</span></div></div>
+      <div class="x-card"><div class="x-kv"><span>${t('treeCode')}</span><b>${fmtCode(S.code)}</b></div><div class="x-kv"><span>${wishCount(S.wishes.length)}</span></div></div>
       <div class="mt-2 grid grid-cols-2 gap-2"><button class="x-btn x-btn--sm x-btn--ghost" data-act="copyCode">${t('copyCode')}</button><button class="x-btn x-btn--sm x-btn--ghost" data-act="remind">${t('calendar')}</button></div>
       <button class="x-btn x-btn--ghost mt-2" data-act="create">${t(S.profileSet ? 'editTree' : 'createTreeBtn')}</button>
       <button class="x-btn x-btn--ghost mt-2" data-act="showKey">${t('showKey')}</button>
       <input class="x-in mt-2" id="ownerKey" aria-label="${t('recoveryKey')}" readonly hidden>
       <button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="recover">${t('findMyTree')}</button>
       <label class="x-lab" for="visitCode">${t('visitFriend')}</label><input class="x-in" id="visitCode" maxlength="12" placeholder="ABCD-EFGH"><button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="visitCode">${t('visitFriend')}</button>
-      <span class="x-lab">${t('lang')}</span>
-      ${languageSelect()}`);
+      <button type="button" class="language-row" data-act="lang">${ICON.globe} ${t('lang')} <b>${localization.names[S.lang]} ›</b></button>`);
   }
   if (m.type === 'recover'){
     return sheet(t('findMyTree'), t(S.profileSet?'switchTreeHelp':'recoveryHelp'), `
@@ -1155,20 +1233,33 @@ function bind(){
   $$('[data-looktab]').forEach(b => b.onclick = () => { S.lookTab = b.dataset.looktab; save(); render(); });
   $$('[data-look]').forEach(b => b.onclick = () => saveLook(...b.dataset.look.split(':')));
   $$('[data-orn]').forEach(b => b.onclick = () => { pick.orn = b.dataset.orn; $$('[data-orn]').forEach(y=>y.classList.toggle('is-on', y===b)); });
-  const select = $('#activityLanguage');
-  if (select) select.onchange = async () => {
-    select.disabled = true;
-    try {
-      await localization.activate(select.value);
-      S.lang = select.value; localization.remember(S.lang); save();
-      const url = new URL(location.href);
-      url.searchParams.delete('country');
-      url.searchParams.set('lang', S.lang);
-      history.replaceState(history.state, '', url);
-      if (S.modal?.type === 'language') S.modal = null;
-      render();
-    } catch (_) { select.disabled=false; select.value=S.lang; toast(t('netErr')); }
-  };
+  const picker = $('#activityLanguage');
+  if (picker) {
+    picker.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    picker.onclick = async event => {
+      const button=event.target.closest('[data-language]');
+      if (!button || picker.hasAttribute('aria-busy')) return;
+      const lang=button.dataset.language;
+      picker.setAttribute('aria-busy','true');
+      try {
+        await localization.activate(lang);
+        S.lang=lang; localization.remember(lang); save();
+        const url=new URL(location.href);
+        url.searchParams.delete('country');
+        url.searchParams.set('lang',lang);
+        history.replaceState(history.state,'',url);
+        if (S.modal?.type==='language') S.modal=S.modal.previous;
+        render();
+        $('[data-act="lang"]')?.focus({preventScroll:true});
+      } catch (_) { picker.removeAttribute('aria-busy'); toast(t('netErr')); }
+    };
+  }
+  const giftSheetEl=$('.gift-sheet');
+  if (giftSheetEl) {
+    giftSheetEl.setAttribute('aria-labelledby','gift-heading');
+    giftSheetEl.querySelector('.x-x').focus({preventScroll:true});
+    $('.gift-guide').ontoggle=e=>{if(e.target.open) e.target.scrollIntoView({block:'nearest'});};
+  }
   $$('[data-login-product]').forEach(button=>button.onclick=()=>startLogin(button.dataset.loginProduct,button));
   const leave=$('[data-login-leave]');
   if (leave) leave.onclick=async()=>{
@@ -1196,7 +1287,15 @@ function act(a, el){
   if (a === 'brand') { leaveInvite(); S.modal = null; save(); render(); }
   else if (a === 'settings') { S.modal = { type:'settings' }; render(); }
   else if (a === 'music') toggleMusic();
-  else if (a === 'lang') { S.modal = {type:'language'}; render(); }
+  else if (a === 'lang') { S.modal={type:'language',previous:S.modal}; render(); }
+  else if (a==='gift' && giftActive()) { S.modal={type:'gift',previous:S.modal}; render(); }
+  else if (a==='giftCopy' && giftActive()) {
+    copy(BRAND.readingGift.code,t('giftCopied')).then(ok=>{
+      if (ok && el.isConnected) { el.textContent='✓'; el.setAttribute('aria-label',t('giftCopied')); el.classList.add('copied'); }
+    });
+  }
+  else if (a==='giftQR') toggleGiftQR(el);
+  else if (a === 'openWishes') $('button[data-tab="wishes"]').click();
   else if (a === 'toggleMeta') { S.meta = !S.meta; render(); }
   else if (a === 'danmaku') { S.danmaku = !S.danmaku; save(); render(); }
   else if (a === 'dress' || a === 'customize') { S.modal = { type:'dress' }; render(); }
@@ -1215,7 +1314,12 @@ function act(a, el){
   else if (a === 'saveCreate') saveCreatedTree(el);
   else if (a === 'endTrial') { delete S.modal.trial; render(); }
   else if (a === 'close') {
-    S.modal = null; S.posterView = false; render();
+    const closed=S.modal;
+    S.modal = closed?.previous || null; S.posterView = false; render();
+    if (['language','gift'].includes(closed?.type)) {
+      const selector=closed.type==='gift'?'[data-act="gift"]':'[data-act="lang"]';
+      ($('.x-sheet '+selector)||$(selector))?.focus({preventScroll:true});
+    }
     if (Net.on && !S.revealed && (untilChristmas() <= 0 || S.peek?.day!==utcDay())) netPoll();
   }
   else if (a === 'submitWish') submitWish(el);
@@ -1324,12 +1428,11 @@ async function start(){
     const retry = document.createElement('button'); retry.className='x-btn'; retry.textContent='↻'; retry.setAttribute('aria-label','Retry'); retry.onclick=start; $('#root').append(retry);
     return;
   }
-  document.title = BRAND.name + ' · ' + t('pageTitle');
   await apiBoot();
 }
 start();
 window.addEventListener('pageshow', event=>{ if (event.persisted && !DEMO) location.reload(); });
 document.addEventListener('visibilitychange', netPoll);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && dressing()) act('close'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (dressing() || ['language','gift'].includes(S.modal?.type))) act('close'); });
 setInterval(netPoll, 30000);
 })();

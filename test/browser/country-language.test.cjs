@@ -29,6 +29,20 @@ test('both editions open all TG locales, allow manual switching, and localize de
           (share.right<=meta.left || share.left>=meta.right);
       });
       assert.ok(fits, brand+' '+country+' home controls');
+      assert.equal(await page.title(),'Christmas Tree');
+      assert.equal(await page.locator('html').getAttribute('translate'),'no');
+      assert.doesNotMatch(await page.locator('.home-wishes').innerText(),/★|undefined|\{n\}/);
+      assert.equal(await page.locator('.gift-trigger').count(), brand==='novelflow'?1:0);
+      if (brand==='novelflow'){
+        await page.locator('.gift-trigger').click();
+        assert.equal(await page.locator('.gift-code code').innerText(),'CHRISTMAS');
+        assert.match(await page.locator('.gift-offer strong').innerText(),/7/);
+        await page.locator('.gift-guide summary').click();
+        assert.equal(await page.locator('.gift-guide[open] li').count(),3);
+        assert.doesNotMatch(await page.locator('.gift-body').innerText(),/undefined|\{\w+\}/);
+        assert.ok(await page.locator('.gift-sheet').evaluate(e=>e.scrollWidth<=e.clientWidth+1),country+' gift');
+        await page.locator('.gift-sheet .x-x').click();
+      }
       await page.locator('[data-act="share"]').first().click();
       await page.locator('.app-invite').waitFor();
       assert.ok(await page.locator('.app-invite').innerText());
@@ -61,14 +75,20 @@ test('both editions open all TG locales, allow manual switching, and localize de
         return e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().bottom<=innerHeight+1;
       })),brand+' '+country+' trial');
       await page.locator('.ward-back').click();
-      await page.locator('.ward-done').click();
+      assert.ok(await page.locator('.ward-return').evaluate(b=>b.clientWidth>=40 && b.getBoundingClientRect().top>=0));
+      await page.locator('.ward-return').click();
+      await page.locator('.home-wishes').click();
+      await page.locator('.x-wish').first().waitFor();
+      await page.locator('[data-tab="my"]').click();
       await page.evaluate(()=>localStorage.clear());
     }
     await page.locator('[data-act="lang"]').click();
     const picker=page.locator('#activityLanguage');
-    assert.equal(await picker.locator('option').count(),23);
-    await picker.selectOption('ar');
+    assert.equal(await picker.locator('[data-language]').count(),23);
+    assert.equal(await picker.locator('[aria-pressed="true"]').count(),1);
+    await picker.locator('[data-language="ar"]').click();
     await page.waitForFunction(()=>document.documentElement.dir==='rtl' && !document.querySelector('#activityLanguage'));
+    assert.equal(await page.title(),'Christmas Tree');
     await page.reload();await page.locator('[data-act="settings"]').waitFor();
     assert.equal(await page.locator('html').getAttribute('lang'),'ar');
     await page.locator('[data-tab="my"]').click();

@@ -1,6 +1,12 @@
 'use strict';
 window.christmasBrand = {
   id:'novelflow', name:'NovelFlow',
+  readingGift: {
+    code:'CHRISTMAS', endsAt:Date.parse('2026-12-31T13:35:32Z'),
+    url:'https://novelflow.onelink.me/fOLw?af_dp=novelflow%3A%2F%2F&deep_link_value=novelflow%3A%2F%2F&deep_link_sub1=novelflow%3A%2F%2F&af_xp=custom&pid=novelflow_web&af_channel=christmas_tree&c=christmas_gift_2026',
+    ios:'https://apps.apple.com/app/id1627205148',
+    android:'https://play.google.com/store/apps/details?id=com.rnovel.android.app'
+  },
   visitorTitle(t) { return t('novelInvitation'); },
   shareText(t, code) { return code ? t('friendCodeMessage',{code}) : ''; },
   invitation({owner,code,t,esc}) {

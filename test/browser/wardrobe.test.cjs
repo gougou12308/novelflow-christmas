@@ -129,9 +129,9 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
         };
       });
       await page.goto(url);
-      await page.locator('.home-actions').getByText('2D 树型预览').waitFor();
+      await page.locator('.home-actions').getByText('静态树型预览').waitFor();
       await page.locator('[data-act="dress"].group').click();
-      await page.getByText('2D 树型预览').waitFor();
+      await page.getByText('静态树型预览').waitFor();
       await page.waitForFunction(()=>document.querySelector('.tree-still')?.naturalWidth>0);
       assert.ok(await page.locator('.tree-still').isVisible());
       await page.locator('[data-looktab="topper"]').click();

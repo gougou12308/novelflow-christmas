@@ -156,9 +156,16 @@ test('welfare trees and guest account sign-in through both product pages', async
         assert.equal((await open(tab,join)).code,owner.code);
         const publicLink = pageUrl+'&view=visitor&code='+owner.code;
         await open(visitor,publicLink+'&cid='+cid);
+        assert.equal(await visitor.locator('.gift-trigger').count(),product==='novelflow'?1:0);
+        assert.equal(await visitor.title(),'Christmas Tree');
         await act(visitor,'sendWish').click();await visitor.locator('#wishText').fill('December letter');await visitor.locator('#wishFrom').fill('Holly');
         await act(visitor,'submitWish').click();await visitor.locator('.x-postcard').waitFor();
         await visitor.getByText('Your note added a star to the tree!',{exact:true}).waitFor();
+        if (product==='novelflow') {
+          await visitor.locator('.wish-gift').click();
+          await visitor.locator('.gift-sheet .x-x').click();
+          await visitor.locator('.x-postcard').waitFor();
+        } else assert.equal(await visitor.locator('.wish-gift').count(),0);
         await act(visitor,'close').click();
         await visitor.locator('#tree [data-wish]').first().click();
         await visitor.getByText('Only the tree owner can open this letter.').waitFor();
@@ -333,6 +340,36 @@ test('welfare trees and guest account sign-in through both product pages', async
         assert.equal(link,origin+(product==='earnnovel'?'/earnnovel.html':'/')+'?view=visitor&code='+state.state.code);
       }
     } finally {await page.close();}
+  });
+  await t.test('reading gift supports mobile copy, desktop QR and expiry, without sharing identity',async ()=>{
+    const desktop=await pageForDevice();
+    const phone=await browser.newPage({viewport:{width:320,height:568},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4)'});
+    phone.setDefaultTimeout(6000);
+    try {
+      for (const page of [phone,desktop]) {
+        await page.clock.setFixedTime(new Date('2026-12-16T10:00:00Z'));
+        await page.goto(origin+'/?offline=1&lang=th');
+        await act(page,'gift').click();
+        const links=await page.locator('.gift-stores a').evaluateAll(a=>a.map(x=>x.hostname));
+        assert.deepEqual(links,['apps.apple.com','play.google.com']);
+        if (page===phone) {
+          await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin});
+          await act(page,'giftCopy').click();
+          await page.locator('.gift-code .copied').waitFor();
+          assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'CHRISTMAS');
+          const url=new URL(await page.locator('a.gift-open').getAttribute('href'));
+          assert.equal(url.hostname,'novelflow.onelink.me');
+          assert.equal(url.searchParams.get('af_dp'),'novelflow://');
+          assert.doesNotMatch(url.search,/cid|CHRISTMAS1|access_code/i);
+        } else {
+          await act(page,'giftQR').click();
+          await page.locator('#gift-qr svg').waitFor();
+        }
+        await page.clock.setFixedTime(new Date('2027-01-01T00:00:00Z'));
+        await page.reload();await act(page,'settings').waitFor();
+        assert.equal(await act(page,'gift').count(),0);
+      }
+    } finally {await desktop.close();await phone.close();}
   });
   await t.test('countdown advances and an open sealed card refreshes at midnight UTC', async () => {
     const page = await pageForDevice();

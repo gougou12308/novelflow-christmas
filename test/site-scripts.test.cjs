@@ -68,3 +68,12 @@ test('a sharing QR can be generated locally for the public invitation', () => {
   assert.ok(qr.getModuleCount() >= 21);
   assert.equal(qr.isDark(0,0), true);
 });
+
+test('all entry points show the same English tab title even before JavaScript loads',()=>{
+  for (const entry of ['index.html','novelflow.html','earnnovel.html']) {
+    const source=fs.readFileSync(path.join(root,entry),'utf8');
+    assert.match(source,/<title>Christmas Tree<\/title>/);
+    assert.match(source,/<html lang="en" translate="no">/);
+    assert.match(source,/name="google" content="notranslate"/);
+  }
+});
