@@ -102,63 +102,22 @@ const LOOKS = {
     { id:'ocean', bg:'#041226', top:['#030d1c',.9,.45], nav:'#061830', navBorder:'rgba(120,180,255,.18)', accent:'#7fb8ff', sp1:'#1f4a8a', sp2:'#06162e', card:'rgba(255,255,255,.06)', diamond:'#7fb8ff' } ] },
 };
 // Editorial entries are shown in the global list only. Numeric ranks and accounts come from the API.
-const WISH_EXAMPLES = [
-  ['Maddie', '3d-aurora', [
-    ['Jo', 'I still have the little paper star you folded for me freshman year. It’s on my tree again. Merry Christmas, Mads.'],
-    ['Ben', 'Save me a cinnamon roll this time! See you on the 26th.'],
-    ['Katie', 'I hope the first Christmas in your new place feels like home.']
-  ]],
-  ['bookish.bri', '3d-crystal', [
-    ['Avery', 'I’m wrapping the book you kept picking up and putting back. Act surprised. ❤️'],
-    ['Sam', 'Here’s to another year of sending each other wildly incorrect plot predictions at midnight.'],
-    ['Nora', 'Wishing you a long, quiet morning and a really good last chapter.']
-  ]],
-  ['Ethan', '2d-snowy', [
-    ['Leah', 'Dad found our old sled in the garage. Please tell me you’re coming home if it snows.'],
-    ['Jules', 'Merry Christmas, E. Thanks for making room at your table for me last year.'],
-    ['Coach Ray', 'Proud of you, kid. Get some rest over the break.']
-  ]],
-  ['Grace L.', '2d-cozy', [
-    ['Mia', 'I made your mom’s cookies today. My kitchen smelled like our whole childhood. Miss you.'],
-    ['Zoe', 'Hope you get a few days with absolutely nothing on your calendar. Merry Christmas!']
-  ]],
-  ['noahsketches', '2d-snowy', [
-    ['Dev', 'That sketch of Murphy is still my favorite thing on the fridge. Happy holidays from both of us. 🐾'],
-    ['Liz', 'I hope there’s a new sketchbook under your tree and plenty of time to fill it.']
-  ]],
-  ['Chloe', '2d-cozy', [
-    ['Emma', 'You picked up every time I called this year. I hope you know you can always call me too.'],
-    ['Max', 'Merry Christmas! I put our terrible holiday playlist back together for the drive.']
-  ]],
-  ['LilyReads', '2d-snowy', [
-    ['June', 'May your coffee stay hot and your library holds finally come in, one at a time.'],
-    ['Tess', 'Joining your book club was the best part of moving here. See you in January!']
-  ]],
-  ['Ryan B.', '2d-cozy', [
-    ['Finn', 'Hope you make it home in time for the lights this year. I’ll leave the porch light on.'],
-    ['Ellie', 'Thank you for teaching me how to change a tire in the rain. Hot chocolate is on me.']
-  ]],
-  ['Sophie', '2d-snowy', [
-    ['Lena', 'I hung the tiny blue mitten on the tree for you. You’re still part of Christmas here, even three time zones away.']
-  ]],
-  ['jake.outside', '2d-cozy', [
-    ['Chris', 'One snowy trail, two thermoses, no alarm clocks. Let’s make it happen over break.']
-  ]],
-  ['Ava Rose', '2d-snowy', [
-    ['Aunt Kay', 'First Christmas with the baby! Take a picture with you in it, too. Love you all.']
-  ]],
-  ['midnightpages', '2d-cozy', [
-    ['Harper', 'We’ve never met in person, but your voice notes on my walk home got me through a tough fall. Merry Christmas.']
-  ]],
-  ['Owen', '2d-snowy', [
-    ['Drew', 'I found the old game console. You still owe me a rematch after Christmas dinner.']
-  ]],
-  ['Nina K.', '2d-cozy', [
-    ['Kayla', 'I know the holidays feel different this year. I’m free on Christmas Eve if you want company, even just for a walk.']
-  ]],
-  ['coffee.with.cam', '2d-snowy', [
-    ['Alex', 'Thanks for always saving me the window seat. Wishing you a slow morning and an extra day off.']
-  ]]
+const FEATURED_TREES = [
+  {name:'Maddie', wishes:3, featured:true},
+  {name:'bookish.bri', wishes:3, featured:true},
+  {name:'Ethan', wishes:3, featured:true},
+  {name:'Grace L.', wishes:2, featured:true},
+  {name:'noahsketches', wishes:2, featured:true},
+  {name:'Chloe', wishes:2, featured:true},
+  {name:'LilyReads', wishes:2, featured:true},
+  {name:'Ryan B.', wishes:2, featured:true},
+  {name:'Sophie', wishes:1, featured:true},
+  {name:'jake.outside', wishes:1, featured:true},
+  {name:'Ava Rose', wishes:1, featured:true},
+  {name:'midnightpages', wishes:1, featured:true},
+  {name:'Owen', wishes:1, featured:true},
+  {name:'Nina K.', wishes:1, featured:true},
+  {name:'coffee.with.cam', wishes:1, featured:true},
 ];
 const ORN = [
   { id:'orn-bauble' }, { id:'orn-bell' },
@@ -204,11 +163,6 @@ if (Q.get('tier') && TIERS.some(x => x.id === Q.get('tier'))) S.tier = Q.get('ti
 if (Q.get('looktab')) S.lookTab = Q.get('looktab');
 if (Q.get('look')) Q.get('look').split(',').forEach(k => { const [slot, id] = k.split(':'); if (slot === 'tree') { if (TIERS.some(x => x.id === id)) S.tier = id; } else if (LOOKS[slot] && LOOKS[slot].opts.some(o => o.id === id)) S.look[slot] = id; });
 if (Q.get('points')) S.points = +Q.get('points');
-if (Q.has('person')) {
-  const sample=WISH_EXAMPLES[Number(Q.get('person'))];
-  if (sample) S.viewing={name:sample[0],tier:sample[1],points:sample[2].length,
-    wishes:sample[2].map(([from,text],i)=>({id:'v'+i,from,text,orn:ORN[i].id,x:35+i*14,y:32+i*16,t:Date.now()}))};
-}
 }
 if (DEMO && !S.code) { S.code = Array.from({length:8},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join(''); save(); }
 const t = (key, values) => localization.text(key, values);
@@ -404,7 +358,7 @@ async function submitWish(button) {
       applyServer(result.state);
       if (tree) {
         tree.points = result.ownerStars;
-        if (!tree.wishes.some(w => w.id === wish.id)) tree.wishes.unshift({...wish, text:'', x:50, y:50});
+        if (!tree.wishes.some(w => w.id === wish.id)) tree.wishes.unshift({id:wish.id, orn:wish.orn, x:50, y:50});
       }
     }
     if (S.modal !== modal) return;
@@ -483,7 +437,7 @@ async function saveCreatedTree(button){
     toast(e.message === 'tier_locked' ? t('lockedNeed',{pts:TIERS.find(item=>item.id===pick.tier).cost}) : t('netErr'));
   }
 }
-const treeFromServer = t => ({ name: t.name, friendCode:t.friendCode || '', code: t.code, tier: t.tier, look: t.look || null, points: t.stars, wishes: (t.wishes || []).map(w => ({ id: w.id, from: w.from, orn: w.orn, text: '', x: 30 + Math.random() * 40, y: 34 + Math.random() * 34, t: w.t, read: false })) });
+const treeFromServer = t => ({ name: t.name, friendCode:t.friendCode || '', code: t.code, tier: t.tier, look: t.look || null, points: t.stars, wishes: (t.wishes || []).map(w => ({ id: w.id, orn: w.orn, x: 30 + Math.random() * 40, y: 34 + Math.random() * 34 })) });
 
 function loginControls(settings) {
   if (DEMO || !Net.on || welfareTree) return '';
@@ -897,8 +851,15 @@ function topBar(th){
 }
 
 /* ---------- 我的树 ---------- */
+function ornament(w,is3D,owner){
+  const style=is3D?'left:0;top:0;opacity:0':`left:${w.x}%;top:${w.y}%`;
+  const attrs=`class="x-orn${is3D?' x-orn--3d':w.isNew?' is-new':''}" data-ornament="${esc(w.id)}" style="${style}"`;
+  const img=`<img src="assets/gen/${esc(w.orn)}.webp" alt="">`;
+  if (!owner) return `<span ${attrs} aria-hidden="true">${img}</span>`;
+  return `<button type="button" ${attrs} data-wish="${esc(w.id)}">${img}<span class="tag">${esc(senderName(w.from))}</span></button>`;
+}
 function myTab(th, owner){
-  const v = viewTree(), name = v.name, is3D = !S.force2d, rot = canRotate(), viewing = !!S.viewing, showTags = owner || viewing;
+  const v = viewTree(), name = v.name, is3D = !S.force2d, rot = canRotate(), viewing = !!S.viewing;
   return `<div class="activity-home relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col sm:px-8">
     <div class="home-space relative min-h-0 flex-1 w-full">
       <div class="pointer-events-none absolute inset-x-3.5 sm:inset-x-0 top-0.5 z-30 flex items-start justify-between gap-3">
@@ -920,9 +881,7 @@ function myTab(th, owner){
         <div class="x-stage">
           <div class="x-tree ${is3D?'x-tree--3d':''}" id="tree">
             ${is3D ? `${treeImage(th,true)}<div id="tree3dSlot" class="absolute inset-0"></div>` : treeImage(th)}
-            ${v.wishes.map(w=> is3D
-              ? `<button type="button" class="x-orn x-orn--3d" data-wish="${w.id}" style="left:0;top:0;opacity:0"><img src="assets/gen/${w.orn}.webp" alt="">${showTags?`<span class="tag">${esc(senderName(w.from))}</span>`:''}</button>`
-              : `<button type="button" class="x-orn ${w.isNew?'is-new':''}" data-wish="${w.id}" style="left:${w.x}%;top:${w.y}%"><img src="assets/gen/${w.orn}.webp" alt="">${showTags?`<span class="tag">${esc(senderName(w.from))}</span>`:''}</button>`).join('')}
+            ${v.wishes.map(w=>ornament(w,is3D,owner)).join('')}
           </div>
         </div>
       </div>
@@ -960,7 +919,7 @@ function canReadLetter(wish) {
   return !S.visitor && !S.viewing && (sentMailbox() || wish.mine || S.revealed || wish.readable);
 }
 function showLetter(wish) {
-  if (!wish) return;
+  if (!wish || S.visitor || S.viewing) return;
   if (canReadLetter(wish)) wish.read = true;
   S.modal = {type:'wish', id:wish.id};
   save();
@@ -996,35 +955,27 @@ const featuredMark = `<svg aria-hidden="true" width="20" height="20" viewBox="0 
   <path fill="currentColor" stroke="none" d="M12 17 8.8 14a2 2 0 1 1 3.2-2.4 2 2 0 1 1 3.2 2.4Z"/>
 </svg>`;
 function rankItem(row){
-  const {name,tier:style,wishes,letters}=row;
-  const lead=letters
+  const lead=row.featured
     ? `<span class="rank-mark" role="img" aria-label="${esc(t('wishExamples'))}">${featuredMark}</span>`
     : `<span class="n" aria-label="${esc(t('rankNumber',{rank:row.n}))}">${row.n}</span>`;
-  const content=`${lead}
-    <img src="${treePreview(TIERS.find(x=>x.id===style)||tier())}" alt="">
-    <span class="rank-body">
-      <bdi${letters?' lang="en"':''}>${esc(treeName(name))}</bdi>
-      <span class="rank-meta"><small>${wishCount(wishes)}</small>${letters?`<span class="rank-snippet" lang="en" dir="ltr">${esc(letters[0][1])}</span>`:''}</span>
-    </span>
+  return `<div class="x-rank${row.featured?' sample-tree':''}">
+    ${lead}
+    <span class="rank-body"><bdi${row.featured?' lang="en"':''}>${esc(treeName(row.name))}</bdi></span>
     ${row.me?`<span class="rank-mine">${t('myRank')}</span>`:''}
-    <svg class="rank-arrow" aria-hidden="true" width="17" height="17" viewBox="0 0 18 18"><path d="m4 7 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-  if (!letters) return `<button type="button" class="x-rank" ${row.me?'data-act="myTree"':`data-code="${esc(row.code)}"`}>${content}</button>`;
-  return `<details class="sample-tree">
-    <summary class="x-rank">${content}</summary>
-    <div class="example-letters" lang="en" dir="ltr">${letters.map(([from,note])=>`<blockquote>${esc(note)}<footer>— ${esc(from)}</footer></blockquote>`).join('')}</div>
-  </details>`;
+    <small class="rank-meta">${wishCount(row.wishes)}</small>
+  </div>`;
 }
 function rankingTab(th){
   const srv = DEMO ? null : Net.ranks[S.rankTab];
   const loading = Net.on && !srv && !Net.rankError;
   const rows = DEMO
-    ? [{ n:1, name:S.name, wishes:S.wishes.length, tier:S.tier, me:true }]
-    : (srv||[]).map((r,i)=>({n:i+1, name:r.name, wishes:r.wishes, tier:r.tier, code:r.code, me:r.code===S.code}));
+    ? [{ n:1, name:S.name, wishes:S.wishes.length, me:true }]
+    : (srv||[]).map((r,i)=>({n:i+1, name:r.name, wishes:r.wishes, me:r.me===true}));
   const listed=rows.some(row=>row.me);
   // Stable sort keeps server tie-breaks and puts real trees first on equal counts.
   const featured=S.rankTab==='global' && !loading;
   const list=featured
-    ? rows.concat(WISH_EXAMPLES.map(([name,tier,letters])=>({name,tier,letters,wishes:letters.length})))
+    ? rows.concat(FEATURED_TREES)
         .sort((a,b)=>b.wishes-a.wishes)
     : rows;
   return `<div class="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto px-3.5 pt-2 pb-6 sm:px-8">
@@ -1203,10 +1154,7 @@ function modal(){
     const letters = currentLetters(), index = letters.findIndex(w => w.id === m.id);
     const w = letters[index]; if (!w) return '';
     const title = sentMailbox() ? t('to',{name:esc(treeName(w.to))}) : t('from',{name:esc(senderName(w.from))});
-    if (S.visitor || S.viewing) {
-      return sheet(title, '', `<div class="x-card">${t('privateWish')}</div>
-        <button class="x-btn mt-2" data-act="close">${t('ok')}</button>`);
-    }
+    if (S.visitor || S.viewing) return '';
     const open = canReadLetter(w);
     return sheet(open ? title : t('wishLockedTitle'), '', `
       <div class="x-postcard" id="letterCard" dir="auto">${open?esc(w.text):`<div class="text-sm" dir="${document.documentElement.dir||'ltr'}">🔒 ${peekMessage()}${peekTiming()}</div>`}</div>
@@ -1273,14 +1221,13 @@ function modal(){
 }
 
 function bind(){
-  tagEls = {}; $$('#tree .x-orn--3d').forEach(b => { tagEls[b.dataset.wish] = b; });
+  tagEls = {}; $$('#tree .x-orn--3d').forEach(b => { tagEls[b.dataset.ornament] = b; });
   $$('button[data-tab]').forEach(b => b.onclick = () => { leaveInvite(); S.tab = b.dataset.tab; save(); render(); refreshRanking(); });
   $$('[data-wishtab]').forEach(b => b.onclick = () => { S.wishTab = b.dataset.wishtab; save(); render(); });
   $$('[data-ranktab]').forEach(b => b.onclick = () => { S.rankTab = b.dataset.ranktab; Net.rankError = false; save(); render(); refreshRanking(); });
   $$('[data-wish]').forEach(button => {
     button.onclick = () => showLetter(currentLetters().find(w => w.id === button.dataset.wish));
   });
-  $$('[data-code]').forEach(b => b.onclick = () => visitTree(b.dataset.code));
   const card = $('#letterCard');
   if (card) {
     const turn = step => {
@@ -1488,7 +1435,7 @@ function sparkles(){
 }
 function danmaku(){
   const box = $('#danmaku'); if(!box) return; box.innerHTML='';
-  const lines = viewTree().wishes.slice(0,20).map(w => t('hungOrnament',{name:senderName(w.from),ornament:ornName(w.orn)}));
+  const lines = viewTree().wishes.slice(0,20).map(w => t('hungOrnament',{name:senderName(S.visitor || S.viewing ? '' : w.from),ornament:ornName(w.orn)}));
   lines.forEach((l,i) => { const el = document.createElement('div'); el.className='x-dm'; el.style.top = (i*38 % 120)+'px'; el.style.animationDelay = (i*2.4)+'s'; el.textContent = '🎁 '+l; box.appendChild(el); el.addEventListener('animationend', () => el.remove(), {once:true}); });
 }
 function drawSnow(){

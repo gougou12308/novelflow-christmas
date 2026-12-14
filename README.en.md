@@ -41,7 +41,7 @@
 
 Opening the share panel or cancelling the system share sheet earns nothing. The site accepts a successful system share callback. After copying a link, saving a poster or opening a social app, return and confirm that you shared. This does not verify delivery. The same tree shares one daily allowance across devices. Letters already unlocked in the previous version stay readable.
 
-**Decorating and rankings.** All 12 toppers turn with the tree. The global list includes 15 curated trees marked with a gold envelope. Tap one to read its featured wishes. Trees appear by wish count, with user trees first on ties. Curated trees have no rank and stay out of friend circles, star totals and campaign metrics.
+**Decorating and rankings.** All 12 toppers turn with the tree. The global list includes 15 curated trees marked with a gold envelope. Rows only show a rank or featured marker, the name and the wish count. They never link to a tree or reveal a letter. Trees appear by wish count, with user trees first on ties. Curated trees have no rank and stay out of friend circles, star totals and campaign metrics.
 
 **NovelFlow.** An owner can paste their existing NovelFlow friend code into the share panel. Friends can copy it and enter it on the app’s new-user welcome page or under *Me*. The activity’s eight-character tree code is for visiting or recovering a tree. Previously shared Christmas links still open the original NovelFlow tree.
 

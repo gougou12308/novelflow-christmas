@@ -157,7 +157,7 @@ const S = {
   usePeek: db.prepare('UPDATE daily_peeks SET wish_id=? WHERE owner_id=? AND utc_day=? AND wish_id IS NULL'),
   openLetter: db.prepare('UPDATE wishes SET opened_at=? WHERE owner_id=? AND id=?'),
   stars: db.prepare('SELECT COUNT(DISTINCT sender_id) AS n FROM wishes WHERE owner_id = ? AND sender_id <> owner_id'),
-  publicWishes: db.prepare('SELECT id,from_name,orn,created_at FROM wishes WHERE owner_id=? ORDER BY id DESC LIMIT 200'),
+  publicWishes: db.prepare('SELECT orn FROM wishes WHERE owner_id=? ORDER BY id DESC LIMIT 200'),
   wishesByOwner: db.prepare('SELECT id, sender_id, from_name, orn, text, created_at, opened_at FROM wishes WHERE owner_id = ? ORDER BY id DESC'),
   insWish: db.prepare('INSERT INTO wishes (owner_id, sender_id, from_name, orn, text, created_at) VALUES (?,?,?,?,?,?)'),
   wishPair: db.prepare('SELECT id FROM wishes WHERE owner_id = ? AND sender_id = ? LIMIT 1'),
@@ -176,7 +176,7 @@ const S = {
 };
 
 function rankingQuery(scope) {
-  return db.prepare(`SELECT u.code, u.name, u.tier, COUNT(w.id) AS wishes,
+  return db.prepare(`SELECT u.id = :me AS mine, u.name, COUNT(w.id) AS wishes,
       COUNT(DISTINCT CASE WHEN w.sender_id <> u.id THEN w.sender_id END) AS stars
     FROM users u LEFT JOIN wishes w ON w.owner_id = u.id
     WHERE u.hidden = 0 AND u.activity = :product ${scope}
@@ -241,12 +241,16 @@ setInterval(() => {
 }, 300000).unref();
 
 /* —— 会话 —— */
-function ensureUser(req, res) {
+function sessionUser(req, res) {
   if (res.welfareTree) return res.welfareTree;
   const sid = readCookie(req, sessionCookie(res.product));
-  let u = sid ? S.userBySid.get(sid) : null;
-  if (u && u.activity === res.product) return u;
-  u = createUser(res.product);
+  const u = sid ? S.userBySid.get(sid) : null;
+  return u && u.activity === res.product ? u : null;
+}
+function ensureUser(req, res) {
+  const existing = sessionUser(req, res);
+  if (existing) return existing;
+  const u = createUser(res.product);
   res.__sid = u.sid;
   return u;
 }
@@ -361,9 +365,11 @@ async function route(req, res) {
   if (req.method === 'GET' && p === '/api/ranking') {
     rl('ranking', ip, 120);
     const limit = Math.min(50, Math.max(1, Math.trunc(Number(url.searchParams.get('limit'))) || 20));
-    const rows = url.searchParams.get('scope') === 'circle'
-      ? S.circle.all({me: ensureUser(req, res).id, cap: limit, product})
-      : S.rank.all({cap: limit, product});
+    const circle = url.searchParams.get('scope') === 'circle';
+    const me = circle ? ensureUser(req, res) : sessionUser(req, res);
+    // A rank is not an invitation. Only the owner marker is session-specific.
+    const rows = (circle ? S.circle : S.rank).all({me: me?.id ?? 0, cap: limit, product})
+      .map(({name, wishes, mine}) => ({name, wishes, me: Boolean(mine)}));
     return { status: 200, body: { rows } };
   }
   if (req.method === 'GET' && p.startsWith('/api/tree/')) {
@@ -372,11 +378,10 @@ async function route(req, res) {
     const t = S.treeInActivity.get(code, product);
     if (!t) return { status: 404, body: { error: 'tree_not_found' } };
     const me = ensureUser(req, res);
-    const showNames = Date.now() >= REVEAL_AT;
     return { status: 200, body: { tree: {
       code: t.code, name: t.name, tier: t.tier, look: safeJson(t.look), stars: S.stars.get(t.id).n,
       mine: t.id === me.id, ...(product === 'novelflow' ? {friendCode:t.friend_code} : {}),
-      wishes: S.publicWishes.all(t.id).map(r => ({ id: 'w' + r.id, from: showNames ? r.from_name : '', orn: r.orn, t: r.created_at })),
+      wishes: S.publicWishes.all(t.id).map(({orn}, i) => ({id: 'decoration-' + i, orn})),
     } } };
   }
   if (req.method === 'GET' && p === '/api/me') {

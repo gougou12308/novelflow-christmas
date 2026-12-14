@@ -178,10 +178,12 @@ test('three welfare brands and sign-in via two configured upstream providers', a
           await visitor.locator('.x-postcard').waitFor();
         } else assert.equal(await visitor.locator('.wish-gift').count(),0);
         await act(visitor,'close').click();
-        await visitor.locator('#tree [data-wish]').first().click();
-        await visitor.getByText('Only the tree owner can open this letter.').waitFor();
-        assert.doesNotMatch(await visitor.locator('.x-sheet').innerText(), /December letter|unlock/i);
-        await visitor.locator('.x-x').click();
+        const decoration=visitor.locator('#tree .x-orn').first();
+        await decoration.waitFor({state:'attached'});
+        assert.equal(await visitor.locator('#tree :is([data-wish],button.x-orn,.tag)').count(),0);
+        await decoration.dispatchEvent('click');
+        assert.equal(await visitor.locator('.x-sheet,#letterCard').count(),0);
+        assert.doesNotMatch(await visitor.locator('body').innerText(),/December letter|Holly/);
         const longLetter = 'Warm wishes '.repeat(15) + '🎄';
         await act(visitor,'sendWish').click();
         await visitor.locator('#wishText').fill(longLetter);
@@ -360,7 +362,7 @@ test('three welfare brands and sign-in via two configured upstream providers', a
       }
     } finally {await page.close();}
   });
-  await t.test('featured wishes join the global list on all brands without changing places, inboxes or friend circles',async()=>{
+  await t.test('global and circle rankings are read-only on all brands and reveal no tree codes or letters',async()=>{
     for (const product of ['novelflow','earnnovel','novelvio']) {
       const page=await pageForDevice();
       try {
@@ -371,39 +373,48 @@ test('three welfare brands and sign-in via two configured upstream providers', a
         await page.locator('[data-tab="ranking"]').click();
         const actual=(await (await response).json()).rows;
         const examples=page.locator('.sample-tree');
-        await page.locator('.sample-tree summary').first().waitFor();
+        await examples.first().waitFor();
         assert.equal(await examples.count(),15);
         assert.equal(await page.locator('#examples-title').innerText(),'Featured Wishes');
         const list=page.locator('.rank-list');
         assert.equal(await list.locator('li > .sample-tree').count(),15);
         assert.equal(await list.locator('.x-rank').count(),actual.length+15);
         assert.equal(await list.locator('.sample-tree :is(.n,[data-code],[data-act])').count(),0);
-        assert.equal(await list.locator('summary .rank-mark[aria-label="Featured Wishes"]').count(),15);
+        assert.equal(await list.locator('.sample-tree .rank-mark[aria-label="Featured Wishes"]').count(),15);
         const entries=await list.locator('li').evaluateAll(items=>items.map(item=>({
           count:parseInt(item.querySelector('small').textContent,10),
           place:Number(item.querySelector('.n')?.textContent || 0),
-          code:item.querySelector('button')?.dataset.code || ''
+          mine:!!item.querySelector('.rank-mine')
         })));
-        assert.deepEqual(entries.filter(r=>r.place).map(r=>[r.place,r.code,r.count]),
-          actual.map((r,i)=>[i+1,r.code===before.code?'':r.code,r.wishes]));
+        assert.deepEqual(entries.filter(r=>r.place).map(r=>[r.place,r.mine,r.count]),
+          actual.map((r,i)=>[i+1,r.me,r.wishes]));
         for (let i=1;i<entries.length;i++) {
           const prev=entries[i-1],cur=entries[i];
           assert.ok(prev.count>=cur.count);
           if (prev.count===cur.count && cur.place) assert.ok(prev.place);
         }
-        const letters=await examples.evaluateAll(rows=>rows.map(row=>({
-          n:row.querySelectorAll('blockquote').length,count:row.querySelector('small').innerText,
-          name:row.querySelector('bdi').innerText,body:row.querySelector('blockquote').textContent
-        })));
-        assert.equal(new Set(letters.map(x=>x.name)).size,15);
-        for (const {n,count,body} of letters) {
-          assert.ok(n>=1&&n<=3 && count===(n===1?'1 wish':n+' wishes'));
-          assert.ok(body.length>32 && !/[\u4e00-\u9fff]/.test(body));
-        }
-        await examples.first().locator('summary').click();
-        await examples.first().locator('blockquote').first().waitFor();
+        const curated=entries.filter(r=>!r.place);
+        assert.ok(curated.every(r=>r.count>=1 && r.count<=3));
+        assert.equal(new Set(await examples.locator('bdi').allTextContents()).size,15);
+        const requests=[];
+        page.on('request',r=>{if(r.url().includes('/tree/')) requests.push(r.url());});
+        const readOnly=async rows=>{
+          assert.ok(rows.every(r=>Object.keys(r).sort().join(',')==='me,name,wishes'));
+          assert.equal(await list.locator('details,summary,a,button,blockquote,img,[tabindex],[data-code],[data-act],.rank-snippet').count(),0);
+          if(rows.length) await list.locator('.x-rank:not(.sample-tree)').first().click();
+          assert.equal(await page.locator('.x-sheet,#letterCard,.rank-list [open]').count(),0);
+          assert.deepEqual(requests,[]);
+        };
+        const initial=await list.innerText();
+        await examples.first().click();
+        await readOnly(actual);
+        assert.equal(await list.innerText(),initial);
+        const circle=page.waitForResponse(r=>r.url().includes('/ranking?') && r.url().includes('scope=circle'));
         await page.locator('[data-ranktab="circle"]').click();
+        const friends=(await (await circle).json()).rows;
+        if(friends.length) await list.locator('.x-rank').first().waitFor();
         assert.equal(await examples.count(),0);
+        await readOnly(friends);
         const after=await me(page);
         assert.deepEqual(after.wishes,before.wishes);
         assert.equal(after.stars,before.stars);
@@ -487,7 +498,10 @@ test('three welfare brands and sign-in via two configured upstream providers', a
   await signIn(fresh,'novelflow');await home(fresh);
   assert.equal((await me(fresh)).code,guest.code);
   const publicTree=(await (await b.request.get(origin+'/api/tree/'+guest.code)).json()).tree;
-  assert.equal(publicTree.name,'冬青'); assert.equal(publicTree.wishes[0].id,letter);
+  assert.equal(publicTree.name,'冬青');
+  const privateLetter=(await me(fresh)).wishes[0];
+  assert.equal(privateLetter.id,letter);
+  assert.deepEqual(publicTree.wishes,[{id:'decoration-0',orn:privateLetter.orn}]);
   await signIn(fresh,'earnnovel');await home(fresh);
   const earn=await me(fresh);assert.equal(earn.linkedProduct,'earnnovel');assert.notEqual(earn.uid,guest.uid);
   assert.equal((await me(a)).code,guest.code);

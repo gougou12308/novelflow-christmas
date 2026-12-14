@@ -23,6 +23,16 @@ test('shipped browser scripts parse and local asset references resolve', () => {
   }
 });
 
+test('featured ranking entries ship counts without previews, letters or tree links', () => {
+  const source = fs.readFileSync(path.join(root,'assets/activity.js'),'utf8');
+  const data = source.match(/const FEATURED_TREES = (\[[\s\S]*?\n\]);/);
+  assert.ok(data);
+  const featured = vm.runInNewContext(data[1]);
+  assert.equal(featured.length,15);
+  for (const row of featured) assert.deepEqual(Object.keys(row).sort(),['featured','name','wishes']);
+  assert.doesNotMatch(source,/WISH_EXAMPLES|rank-snippet|example-letters|data-code|I still have the little paper star/);
+});
+
 test('the root page and the original NovelFlow URL ship the same scripts, styles and link previews', () => {
   const read = name => fs.readFileSync(path.join(root,name),'utf8').replace(/<script>[\s\S]*?<\/script>\s*/g,'');
   assert.equal(read('index.html'),read('novelflow.html'));

@@ -70,21 +70,26 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
   await t.test('rank by letter count before limiting; circle uses actual relationships', async () => {
     const outsider = guest();
     const {state:c} = await outsider('session',{});
-    assert.ok(!(await owner('ranking')).rows.some(row => row.code === c.code));
+    const initial = (await owner('ranking')).rows;
+    assert.deepEqual(initial, [
+      {name:'Holly', wishes:2, me:true},
+      {name:'Robin', wishes:0, me:false}
+    ]);
+    assert.ok((await guest()('ranking')).rows.every(row=>row.me===false));
     await outsider('profile',{name:'Outside'});
     for (let n=0; n<3; n++) {
       const own = await outsider('wishes',{code:c.code,text:'Personal note '+n,idem:'own-'+n});
       assert.equal(own.first,false);
       assert.equal(own.ownerStars,0);
     }
-    assert.deepEqual((await owner('ranking?limit=1.7')).rows.map(r=>r.code),[c.code]);
-    assert.deepEqual((await owner('ranking?scope=circle')).rows.map(r=>r.code),[a.code,b.code]);
-    assert.deepEqual((await outsider('ranking?scope=circle')).rows.map(r=>r.code),[c.code]);
+    assert.deepEqual((await owner('ranking?limit=1.7')).rows,[{name:'Outside',wishes:3,me:false}]);
+    assert.deepEqual((await owner('ranking?scope=circle')).rows,initial);
+    assert.deepEqual((await outsider('ranking?scope=circle')).rows,[{name:'Outside',wishes:3,me:true}]);
     const anonymous = guest();
-    const {state:d} = await anonymous('session',{});
+    await anonymous('session',{});
     await anonymous('profile',{name:'Anonymous guest'});
     await anonymous('wishes',{code:c.code,text:'Anonymous note',anon:true});
-    assert.ok(!(await outsider('ranking?scope=circle')).rows.some(r=>r.code === d.code));
+    assert.ok(!(await outsider('ranking?scope=circle')).rows.some(r=>r.name === 'Anonymous guest'));
   });
   await t.test('separate products keep trees, codes, rankings and recovery private to each activity', async () => {
     await owner('claim',{level:1},410);
@@ -103,17 +108,23 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     await en('earnnovel/recover',{code:a.code,recoveryKey},403);
     await en('earnnovel/friend-code',{friendCode:'00xY2'},404);
     await en('earnnovel/claim',{level:1},410);
-    assert.deepEqual((await en('earnnovel/ranking')).rows.map(r=>r.code),[e.code]);
-    assert.ok(!(await owner('ranking')).rows.some(r=>r.code===e.code));
+    assert.deepEqual((await en('earnnovel/ranking')).rows,[{name:'Earn tree',wishes:0,me:true}]);
+    assert.ok(!(await owner('ranking')).rows.some(r=>r.name==='Earn tree'));
     await owner('novelflow/friend-code',{friendCode:''});
     assert.equal((await friend('tree/'+a.code)).tree.friendCode,'');
   });
   const visitor=async()=> (await friend('tree/'+a.code)).tree;
+  async function ornamentsOnly() {
+    const tree=await visitor();
+    assert.ok(tree.wishes.length>0);
+    tree.wishes.forEach((w,i)=>assert.deepEqual(w,{id:'decoration-'+i,orn:w.orn}));
+  }
   setTime(revealAt-1);
   const sealed=(await owner('me')).state;
   assert.equal(sealed.revealAt,revealAt);
   assert.deepEqual(sealed.wishes.map(w=>w.text),['','']);
   assert.equal(sealed.revealed,false);
+  await ornamentsOnly();
   setTime(revealAt);
   const opened=(await owner('me')).state;
   assert.equal(opened.shared,false);
@@ -176,6 +187,8 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
     assert.equal(final.peek.status,'open');
     assert.deepEqual(final.wishes.map(w=>w.text),['New arrival','One more wish',wish.text]);
     assert.equal(final.wishes[0].from,'Snow');
+    await ornamentsOnly();
+    assert.ok((await friend('ranking')).rows.every(r=>Object.keys(r).sort().join(',')==='me,name,wishes'));
     setTime(revealAt-1);
   });
   assert.ok((await visitor()).wishes.every(w=>!w.text));
@@ -232,7 +245,7 @@ test('saved profiles, private recovery, and Christmas reveal for two guests', as
   await t.test('switching this device to a recovered tree preserves the previous tree', async () => {
     const friendKey = (await friend('recovery-key',{})).recoveryKey;
     assert.equal((await friend('recover',{code:a.code,recoveryKey})).state.uid,a.uid);
-    assert.ok((await owner('ranking')).rows.some(row=>row.code===b.code));
+    assert.ok((await owner('ranking')).rows.some(row=>row.name==='Robin' && !row.me));
     const original = (await friend('recover',{code:b.code,recoveryKey:friendKey})).state;
     assert.equal(original.uid,b.uid);
     assert.equal(original.sent.length,2);
