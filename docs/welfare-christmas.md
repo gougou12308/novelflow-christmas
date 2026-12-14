@@ -53,7 +53,7 @@ NovelFlow 和 EarnNovel 的福利社各放一张圣诞树活动卡。点按钮�
 
 [图标 SVG](welfare/christmas-wishes.svg) · [48 px](welfare/christmas-wishes-48.png) · [96 px](welfare/christmas-wishes-96.png) · [144 px](welfare/christmas-wishes-144.png) · [512 px](welfare/christmas-wishes-512.png)
 
-引导文案按网页语言展示。开信时刻为 2026 年 12 月 25 日 00:00 UTC。示意图使用 12 月 25 日，接入时请按访客时区显示实际日期。23 套文案为设计稿，待语言审核。
+引导文案按网页语言展示。开信时刻为 2026 年 12 月 25 日 00:00 UTC。示意图仅作排版参考，第三步使用 JSON 内含每日偷看规则的新文案，接入时请按访客时区显示实际日期。23 套文案为设计稿，待语言审核。
 
 ## 国家与语言
 
