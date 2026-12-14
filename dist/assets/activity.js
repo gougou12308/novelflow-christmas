@@ -101,7 +101,7 @@ const LOOKS = {
     { id:'ember', bg:'#1c0a06', top:['#140603',.9,.45], nav:'#281008', navBorder:'rgba(255,170,120,.18)', accent:'#ffb38a', sp1:'#8a3418', sp2:'#2a0e06', card:'rgba(255,255,255,.06)', diamond:'#ffb38a' },
     { id:'ocean', bg:'#041226', top:['#030d1c',.9,.45], nav:'#061830', navBorder:'rgba(120,180,255,.18)', accent:'#7fb8ff', sp1:'#1f4a8a', sp2:'#06162e', card:'rgba(255,255,255,.06)', diamond:'#7fb8ff' } ] },
 };
-// Public examples are local copy. They never enter the ranking, mailbox or visit API.
+// Editorial entries are shown in the global list only. Numeric ranks and accounts come from the API.
 const WISH_EXAMPLES = [
   ['Maddie', '3d-aurora', [
     ['Jo', 'I still have the little paper star you folded for me freshman year. It’s on my tree again. Merry Christmas, Mads.'],
@@ -991,41 +991,56 @@ function wishesTab(th){
   </div>`;
 }
 
-function exampleTrees(){
-  if (S.rankTab!=='global') return '';
-  return `<section class="wish-examples" aria-labelledby="examples-title">
-    <h2 id="examples-title">${t('wishExamples')}</h2>
-    ${WISH_EXAMPLES.map(([name,tree,letters])=>`<details class="sample-tree">
-      <summary>
-        <img loading="lazy" src="${treePreview(TIERS.find(x=>x.id===tree))}" alt="">
-        <span class="sample-preview"><bdi lang="en">${esc(name)}</bdi>
-          <span lang="en" dir="ltr">${esc(letters[0][1])}</span></span>
-        <small>${wishCount(letters.length)}</small>
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="m4 7 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </summary>
-      <div class="example-letters" lang="en" dir="ltr">${letters.map(([from,note])=>`<blockquote>${esc(note)}<footer>— ${esc(from)}</footer></blockquote>`).join('')}</div>
-    </details>`).join('')}
-  </section>`;
+const featuredMark = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+  <rect x="2" y="5" width="20" height="15" rx="3"/><path d="m3 7 9 6 9-6"/>
+  <path fill="currentColor" stroke="none" d="M12 17 8.8 14a2 2 0 1 1 3.2-2.4 2 2 0 1 1 3.2 2.4Z"/>
+</svg>`;
+function rankItem(row){
+  const {name,tier:style,wishes,letters}=row;
+  const lead=letters
+    ? `<span class="rank-mark" role="img" aria-label="${esc(t('wishExamples'))}">${featuredMark}</span>`
+    : `<span class="n" aria-label="${esc(t('rankNumber',{rank:row.n}))}">${row.n}</span>`;
+  const content=`${lead}
+    <img src="${treePreview(TIERS.find(x=>x.id===style)||tier())}" alt="">
+    <span class="rank-body">
+      <bdi${letters?' lang="en"':''}>${esc(treeName(name))}</bdi>
+      <span class="rank-meta"><small>${wishCount(wishes)}</small>${letters?`<span class="rank-snippet" lang="en" dir="ltr">${esc(letters[0][1])}</span>`:''}</span>
+    </span>
+    ${row.me?`<span class="rank-mine">${t('myRank')}</span>`:''}
+    <svg class="rank-arrow" aria-hidden="true" width="17" height="17" viewBox="0 0 18 18"><path d="m4 7 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  if (!letters) return `<button type="button" class="x-rank" ${row.me?'data-act="myTree"':`data-code="${esc(row.code)}"`}>${content}</button>`;
+  return `<details class="sample-tree">
+    <summary class="x-rank">${content}</summary>
+    <div class="example-letters" lang="en" dir="ltr">${letters.map(([from,note])=>`<blockquote>${esc(note)}<footer>— ${esc(from)}</footer></blockquote>`).join('')}</div>
+  </details>`;
 }
 function rankingTab(th){
-  const srv = DEMO ? null : (Net.ranks[S.rankTab] || []);
-  const rows = srv
-    ? srv.map((r, i) => ({ n: i + 1, name: r.name, wishes: r.wishes, tier: r.tier, code: r.code, me: r.code === S.code }))
-    : [{ n:1, name:S.name, wishes:S.wishes.length, tier:S.tier, me:true }];
-  const list = rows;
+  const srv = DEMO ? null : Net.ranks[S.rankTab];
+  const loading = Net.on && !srv && !Net.rankError;
+  const rows = DEMO
+    ? [{ n:1, name:S.name, wishes:S.wishes.length, tier:S.tier, me:true }]
+    : (srv||[]).map((r,i)=>({n:i+1, name:r.name, wishes:r.wishes, tier:r.tier, code:r.code, me:r.code===S.code}));
   const listed=rows.some(row=>row.me);
+  // Stable sort keeps server tie-breaks and puts real trees first on equal counts.
+  const featured=S.rankTab==='global' && !loading;
+  const list=featured
+    ? rows.concat(WISH_EXAMPLES.map(([name,tier,letters])=>({name,tier,letters,wishes:letters.length})))
+        .sort((a,b)=>b.wishes-a.wishes)
+    : rows;
   return `<div class="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto px-3.5 pt-2 pb-6 sm:px-8">
     <h1 class="font-holiday-serif text-[22px] font-bold" style="color:${th.accent}">${t('rankingTitle')}</h1>
     <div class="mt-2 grid grid-cols-2 gap-2.5">
       <button type="button" data-ranktab="global" class="flex h-11 items-center justify-center rounded-full border ${S.rankTab==='global'?'border-[#E8C987]/50 font-bold text-[#F7E4B8]':'border-white/20 text-white/80'} text-xs sm:text-sm" style="${S.rankTab==='global'?'background:linear-gradient(90deg,#133C2B,#1B523B,#113627)':''}">${t('rankGlobal')}</button>
       <button type="button" data-ranktab="circle" class="flex h-11 items-center justify-center rounded-full border ${S.rankTab==='circle'?'border-[#E8C987]/50 font-bold text-[#F7E4B8]':'border-white/20 text-white/80'} text-xs sm:text-sm" style="${S.rankTab==='circle'?'background:linear-gradient(90deg,#133C2B,#1B523B,#113627)':''}">${t('rankCircle')}</button>
     </div>
-    <p class="mt-2 text-xs text-white/70">${t('rankDesc')}</p>
-    <div class="mt-3 grid gap-2">
-      ${list.length ? list.map(r=>`<button type="button" class="x-rank" ${r.me?'data-act="myTree"':`data-code="${esc(r.code)}"`}><span class="n" aria-label="${esc(t('rankNumber',{rank:r.n}))}">${r.n}</span><img src="${treePreview(TIERS.find(x=>x.id===r.tier)||tier())}" alt=""><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">${esc(treeName(r.name))}</span><small class="text-[11px] text-white/60">${wishCount(r.wishes)}</small></span>${r.me?`<span class="rounded-full bg-[#F0CE8B]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F3D79B]">${t('myRank')}</span>`:''}</button>`).join('') : `<p class="x-card px-4 py-6 text-center text-xs text-white/70">${Net.rankError ? t('netErr') : !DEMO && !Net.ranks[S.rankTab] ? '…' : t('rankEmpty')}</p>`}
+    <div class="rank-key">
+      <span>${t('rankDesc')}</span>
+      ${featured?`<span id="examples-title">${featuredMark}${t('wishExamples')}</span>`:''}
     </div>
+    ${Net.rankError?`<p class="text-xs text-white/70" role="status">${t('netErr')}</p>`:''}
+    ${list.length?`<ul class="rank-list">${list.map(r=>`<li>${rankItem(r)}</li>`).join('')}</ul>`:
+      Net.rankError?'':`<p class="x-card px-4 py-6 text-center text-xs text-white/70" role="status">${loading?'…':t('rankEmpty')}</p>`}
     ${!listed && rows.length ? `<div class="x-card mt-3"><div class="x-kv"><span>${t('myRank')} · —</span><b>${wishCount(S.wishes.length)}</b></div></div>` : ''}
-    ${exampleTrees()}
   </div>`;
 }
 

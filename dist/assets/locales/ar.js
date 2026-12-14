@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["ar"] = {
   "rankingTitle": "الترتيب",
   "rankGlobal": "التصنيف العالمي",
   "rankCircle": "أصدقائي",
-  "rankDesc": "تصنيف حسب الرغبات التي تم تلقيها. اضغط على أي إدخال لرؤية شجرة.",
+  "rankDesc": "الترتيب حسب عدد التهاني المستلمة",
   "rankEmpty": "لا توجد أشجار في الترتيب بعد. ادعُ أصدقاءك لإرسال أول تهنئة.",
   "myRank": "تصنيفنا",
   "rankNumber": "الفوركس #{rank}",

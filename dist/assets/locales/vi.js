@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["vi"] = {
   "rankingTitle": "Bảng xếp hạng",
   "rankGlobal": "Ranking toàn cầu",
   "rankCircle": "Bạn bè của tôi",
-  "rankDesc": "xếp hạng theo mong muốn nhận được. Nhập bất kỳ bản ghi để xem cây của họ.",
+  "rankDesc": "Xếp hạng theo số lời chúc đã nhận",
   "rankEmpty": "Chưa có cây nào trên bảng xếp hạng. Hãy mời bạn bè gửi lời chúc.",
   "myRank": "Ranking của tôi",
   "rankNumber": "Đánh giá #{rank}",

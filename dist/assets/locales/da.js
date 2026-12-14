@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["da"] = {
   "rankingTitle": "Rangliste",
   "rankGlobal": "Global ranking",
   "rankCircle": "Mine venner",
-  "rankDesc": "Rangeret efter ønsker modtaget. Tryk på enhver indgang for at se deres træ.",
+  "rankDesc": "Rangeret efter antal modtagne hilsner",
   "rankEmpty": "Der er ingen træer på listen endnu. Inviter dine venner.",
   "myRank": "Min ranking",
   "rankNumber": "Sæson #{rank}",

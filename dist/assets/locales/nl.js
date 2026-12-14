@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["nl"] = {
   "rankingTitle": "Ranglijst",
   "rankGlobal": "Wereldranglijn",
   "rankCircle": "Mijn vrienden",
-  "rankDesc": "Gerangschikt volgens de ontvangen wensen. Tap elke ingang om hun boom te bekijken.",
+  "rankDesc": "Op aantal ontvangen wensen",
   "rankEmpty": "Er staan nog geen bomen op de ranglijst. Nodig vrienden uit.",
   "myRank": "Mijn ranking",
   "rankNumber": "Rekening #{rank}",

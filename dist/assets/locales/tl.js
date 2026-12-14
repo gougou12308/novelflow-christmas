@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["tl"] = {
   "rankingTitle": "Ranggo",
   "rankGlobal": "Mga Global Ranking",
   "rankCircle": "ang mga kaibigan",
-  "rankDesc": "Paglalarawan sa mga wishes na nakuha. I-take any entry to see their tree.",
+  "rankDesc": "Batay sa dami ng natanggap na pagbati",
   "rankEmpty": "Wala pang puno sa ranggo. Mag-imbita ng mga kaibigan.",
   "myRank": "ang ranking",
   "rankNumber": "Pagkakaroon ng #{rank}",

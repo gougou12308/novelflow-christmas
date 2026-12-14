@@ -360,7 +360,7 @@ test('three welfare brands and sign-in via two configured upstream providers', a
       }
     } finally {await page.close();}
   });
-  await t.test('example wishes stay out of all three real rankings, inboxes and friend circles',async()=>{
+  await t.test('featured wishes join the global list on all brands without changing places, inboxes or friend circles',async()=>{
     for (const product of ['novelflow','earnnovel','novelvio']) {
       const page=await pageForDevice();
       try {
@@ -374,7 +374,23 @@ test('three welfare brands and sign-in via two configured upstream providers', a
         await page.locator('.sample-tree summary').first().waitFor();
         assert.equal(await examples.count(),15);
         assert.equal(await page.locator('#examples-title').innerText(),'Featured Wishes');
-        assert.equal(await page.locator('.x-rank').count(),actual.length);
+        const list=page.locator('.rank-list');
+        assert.equal(await list.locator('li > .sample-tree').count(),15);
+        assert.equal(await list.locator('.x-rank').count(),actual.length+15);
+        assert.equal(await list.locator('.sample-tree :is(.n,[data-code],[data-act])').count(),0);
+        assert.equal(await list.locator('summary .rank-mark[aria-label="Featured Wishes"]').count(),15);
+        const entries=await list.locator('li').evaluateAll(items=>items.map(item=>({
+          count:parseInt(item.querySelector('small').textContent,10),
+          place:Number(item.querySelector('.n')?.textContent || 0),
+          code:item.querySelector('button')?.dataset.code || ''
+        })));
+        assert.deepEqual(entries.filter(r=>r.place).map(r=>[r.place,r.code,r.count]),
+          actual.map((r,i)=>[i+1,r.code===before.code?'':r.code,r.wishes]));
+        for (let i=1;i<entries.length;i++) {
+          const prev=entries[i-1],cur=entries[i];
+          assert.ok(prev.count>=cur.count);
+          if (prev.count===cur.count && cur.place) assert.ok(prev.place);
+        }
         const letters=await examples.evaluateAll(rows=>rows.map(row=>({
           n:row.querySelectorAll('blockquote').length,count:row.querySelector('small').innerText,
           name:row.querySelector('bdi').innerText,body:row.querySelector('blockquote').textContent

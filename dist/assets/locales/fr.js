@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["fr"] = {
   "rankingTitle": "Classement",
   "rankGlobal": "Le classement mondial",
   "rankCircle": "Mes amis",
-  "rankDesc": "Ranger par des souhaits reçus. Tapez n'importe quelle entrée pour voir leur arbre.",
+  "rankDesc": "Par nombre de vœux reçus",
   "rankEmpty": "Le classement est encore vide. Invite tes amis à laisser un vœu.",
   "myRank": "Mon classement",
   "rankNumber": "Résumé #{rank}",

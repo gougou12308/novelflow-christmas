@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["ko"] = {
   "rankingTitle": "순위",
   "rankGlobal": "글로벌 순위",
   "rankCircle": "내 친구들",
-  "rankDesc": "수신된 소원에 따라 순위.그들의 나무를 보려면 모든 입력을 탭합니다.",
+  "rankDesc": "받은 메시지 수 기준",
   "rankEmpty": "아직 순위에 오른 트리가 없어요. 친구를 초대해 보세요.",
   "myRank": "나의 순위",
   "rankNumber": "랭크 #{rank}",

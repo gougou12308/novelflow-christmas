@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["zh"] = {
   "rankingTitle": "排行榜",
   "rankGlobal": "全球榜",
   "rankCircle": "好友圈",
-  "rankDesc": "按收到的祝福数排名，点任意一行可以去看他的树。",
+  "rankDesc": "按收到的祝福数排名",
   "rankEmpty": "还没有人上榜，邀请好友写下第一条祝福吧。",
   "myRank": "我的排名",
   "rankNumber": "第 {rank} 名",

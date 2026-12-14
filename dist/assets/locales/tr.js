@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["tr"] = {
   "rankingTitle": "Sıralama",
   "rankGlobal": "küresel sıralama",
   "rankCircle": "Arkadaşlarım",
-  "rankDesc": "Alınan dileklerine göre sıralanmıştır. ağaçlarını görmek için herhangi bir giriş yaptırın.",
+  "rankDesc": "Alınan dilek sayısına göre sıralama",
   "rankEmpty": "Sıralamada henüz ağaç yok. Arkadaşlarını davet et.",
   "myRank": "Benim sıralamam",
   "rankNumber": "Yorumlar #{rank}",

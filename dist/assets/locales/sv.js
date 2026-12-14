@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["sv"] = {
   "rankingTitle": "Topplista",
   "rankGlobal": "Global ranking",
   "rankCircle": "Mina vänner",
-  "rankDesc": "Rankad efter önskemål som mottagits. Tryck på varje ingång för att se deras träd.",
+  "rankDesc": "Efter antal mottagna hälsningar",
   "rankEmpty": "Det finns inga granar på listan än. Bjud in dina vänner.",
   "myRank": "Min rankning",
   "rankNumber": "Rösta #{rank}",

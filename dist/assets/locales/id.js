@@ -29,7 +29,7 @@ window.christmasLocale.catalogs["id"] = {
   "rankingTitle": "Peringkat",
   "rankGlobal": "Ranking Global",
   "rankCircle": "Teman-teman saya",
-  "rankDesc": "Menurut keinginan yang diterima. ketik setiap entri untuk melihat pohon mereka.",
+  "rankDesc": "Peringkat berdasarkan jumlah ucapan yang diterima",
   "rankEmpty": "Belum ada pohon di peringkat. Ajak teman mengirim ucapan pertama.",
   "myRank": "Ranking saya",
   "rankNumber": "Rencana #{rank}",
