@@ -106,6 +106,8 @@ window.christmasLocale.catalogs["zh"] = {
   "privateWish": "只有树主能拆开这封信。",
   "from": "来自 {name}",
   "previewVisitor": "预览好友视角",
+  "wishFirstDefault": "你的祝福为这棵树点亮了 1 颗星！",
+  "wishAgainDefault": "祝福已挂上树。每位好友只加 1 颗星。",
   "backToOwner": "回到主人视角",
   "remind": "12 月 25 日提醒我",
   "lang": "语言",

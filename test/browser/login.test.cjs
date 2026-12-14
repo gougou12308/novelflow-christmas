@@ -131,6 +131,7 @@ test('welfare trees and guest account sign-in through both product pages', async
         await open(visitor,publicLink+'&cid='+cid);
         await act(visitor,'sendWish').click();await visitor.locator('#wishText').fill('December letter');await visitor.locator('#wishFrom').fill('Holly');
         await act(visitor,'submitWish').click();await visitor.locator('.x-postcard').waitFor();
+        await visitor.getByText('Your note added a star to the tree!',{exact:true}).waitFor();
         await act(visitor,'close').click();
         await visitor.locator('#tree [data-wish]').first().click();
         await visitor.getByText('Only the tree owner can open this letter.').waitFor();
@@ -142,6 +143,7 @@ test('welfare trees and guest account sign-in through both product pages', async
         await visitor.locator('#anonBtn').click();
         await act(visitor,'submitWish').click();
         await visitor.locator('.x-postcard').waitFor();
+        await visitor.getByText('Your note is on the tree. Each friend adds one star.',{exact:true}).waitFor();
         await act(visitor,'close').click();
         await visitor.locator('[data-tab="wishes"]').click();
         await visitor.locator('[data-wishtab="sent"]').click();
@@ -196,6 +198,13 @@ test('welfare trees and guest account sign-in through both product pages', async
         const code = await page.evaluate(()=>history.state.welfareTree);
         const link = base+'?view=visitor&code='+code;
         assert.ok(code);
+        await act(page,'visitor').click();
+        await act(page,'backMine').waitFor();
+        assert.equal(await act(page,'create').count(),0);
+        await act(page,'backMine').click();
+        await act(page,'writeWish').waitFor();
+        assert.equal(await page.evaluate(()=>history.state.welfareTree),code);
+        await act(page,'share').click();
         assert.equal(await page.locator('.x-sheet h2').first().innerText(),'My Christmas Tree');
         const links = await page.locator('a[data-app]').evaluateAll(nodes=>nodes.map(a=>[a.dataset.app,a.href,a.rel,a.target]));
         assert.equal(links.length,4);

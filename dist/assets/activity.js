@@ -29,7 +29,7 @@ const LEVELS = [
 ];
 const levelOf = id => LEVELS.find(l => l.lv === ((TIERS.find(x => x.id === id) || {}).level || 1)) || LEVELS[0];
 const SOCIAL = [
-  { k:'whatsapp', label:'WhatsApp', bg:'#25D366', icon:'<svg viewBox="0 0 24 24" class="h-5 w-5 fill-current"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>' },
+  { k:'whatsapp', label:'WhatsApp', bg:'#25D366', icon:'<svg viewBox="0 0 24 24" class="h-5 w-5 fill-current"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z"/><path fill="#168845" d="M7.1 6.6c.4-.5 1.7-.6 2 0l1.2 2.7c.2.5-.4 1.1-1 1.8.8 1.6 2.1 2.9 3.9 3.6l1.4-1.4c.3-.3.7-.2 1 0l2.3 1.1c.5.3.4 1 .1 1.7-.5 1.2-1.9 1.9-3.3 1.6-3.7-.8-7.4-4.3-8.5-7.8-.3-1.2 0-2.3.9-3.3z"/></svg>' },
   { k:'x', label:'X', bg:'#111111', icon:'<svg viewBox="0 0 24 24" class="h-4 w-4 fill-current"><path d="M18.2 2.25h3.3l-7.2 8.26 8.5 11.24h-6.6l-5.2-6.82-5.9 6.82H1.8l7.7-8.9L1.4 2.25h6.8l4.7 6.2 5.3-6.2z"/></svg>' },
   { k:'facebook', label:'Facebook', bg:'#1877F2', icon:'<svg viewBox="0 0 24 24" class="h-5 w-5 fill-current"><path d="M13.5 22v-8h2.7l.4-3.1h-3.1V8.9c0-.9.25-1.5 1.55-1.5h1.65V4.6c-.3-.04-1.3-.13-2.45-.13-2.42 0-4.08 1.48-4.08 4.2v2.23H7.5V14h2.67v8h3.33z"/></svg>' },
   { k:'threads', label:'Threads', bg:'#000000', icon:'<svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="2"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm0 0c0 2.5 1.5 4 3.5 4 2 0 3.5-1.6 3.5-4.5C23 6.5 19.5 3 12 3S1 6.5 1 12s4.5 9 11 9c2.6 0 4.6-.8 6-2"/></svg>' },
@@ -740,7 +740,7 @@ function myTab(th, owner){
         <button type="button" data-act="sendWish" class="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F6E2B8] to-[#DFB66C] text-sm sm:text-[15px] font-bold text-[#1A140B] shadow-[0_6px_24px_rgba(223,182,108,0.32)] transition hover:brightness-105 active:scale-[0.98]"><span>🎁</span><span>${esc(v.name === 'My Tree' ? t('sendWishTitle') : t('sendWishCta',{name:v.name}))}</span></button>
         ${S.viewing?.fromWelfare ? `<button type="button" class="invite-details" data-act="recover">${t('recoverOwn')}</button>` : ''}
         <button type="button" class="invite-details" data-act="appInvite">${BRAND.visitorTitle(t)}</button>
-        ${viewing && (S.profileSet || !S.viewing.fromLink)
+        ${S.visitor || (viewing && (S.profileSet || !S.viewing.fromLink))
           ? `<button type="button" data-act="backMine" class="mt-2 flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#133C2B] via-[#1B523B] to-[#113627] text-sm sm:text-[15px] font-bold text-[#F7E4B8] shadow-[0_6px_22px_rgba(11,42,30,0.55),inset_0_1px_0_rgba(255,244,214,0.2)] transition hover:brightness-105 active:scale-[0.98]"><span>←</span><span>${t('backMine')}</span></button>`
           : `<button type="button" data-act="create" class="mt-2 flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#133C2B] via-[#1B523B] to-[#113627] text-sm sm:text-[15px] font-bold text-[#F7E4B8] shadow-[0_6px_22px_rgba(11,42,30,0.55),inset_0_1px_0_rgba(255,244,214,0.2)] transition hover:brightness-105 active:scale-[0.98]"><span>🎄</span><span>${t('createTreeBtn')}</span></button>`}`}
     </div>
@@ -909,8 +909,11 @@ function modal(){
     return sheet(BRAND.visitorTitle(t), '', BRAND.invitation({owner:false,code:S.viewing ? S.viewing.friendCode : S.friendCode,t,esc}));
   }
   if (m.type === 'wishOk'){
+    const receipt = m.recipient === 'My Tree'
+      ? t(m.first ? 'wishFirstDefault' : 'wishAgainDefault')
+      : t(m.first ? 'wishFirst' : 'wishAgain', {name:m.recipient});
     return sheet(t('wishSuccessTitle'), '', `<div class="x-postcard"><div>${esc(m.text)}</div><div class="from">— ${esc(senderName(m.from))}</div></div>
-      <p class="sub mt-3">${m.self ? t('ownWishSent') : t(m.first ? 'wishFirst' : 'wishAgain', {name:esc(treeName(m.recipient))})}</p>
+      <p class="sub mt-3">${m.self ? t('ownWishSent') : esc(receipt)}</p>
       <div class="x-card">${S.profileSet?'':`<b class="text-sm" style="color:${th.accent}">${t('wishSuccessInvite')}</b>`}<button class="x-btn mt-2" data-act="${S.profileSet?'backMine':'create'}">${t(S.profileSet?'backMine':'createTreeBtn')}</button></div>
       <button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="close">${t('stayOnTree')}</button>`);
   }
