@@ -96,3 +96,35 @@ test('the dynamically loaded tree engine is cache-busted with its current digest
   const digest=createHash('sha256').update(fs.readFileSync(path.join(root,'assets/tree3d.js'))).digest('hex').slice(0,10);
   assert.ok(activity.includes('assets/tree3d.js?v='+digest));
 });
+
+test('NovelFlow invitations keep both store choices attributed separately from the reading gift', () => {
+  const script = fs.readFileSync(path.join(root,'assets/novelflow.js'),'utf8');
+  const stores = [
+    ['vjx764','AppStore','6b1fb383342b3dc09ec93898','dbd9ff252360945aa020d8ec4184f4fd','https://apps.apple.com/app/id1627205148'],
+    ['Xx17KC','GooglePlay','6b1fb3844c152313b4398f28','76d100c8fdb1f3c5234cc8ad8b55f015','https://play.google.com/store/apps/details?id=com.rnovel.android.app']
+  ];
+  for (const [userAgent,maxTouchPoints,native] of [
+    ['Macintosh',0,-1],['iPhone',5,0],['Macintosh',5,0],['Android',5,1],['Windows',0,-1]
+  ]) {
+    const window = {};
+    vm.runInNewContext(script,{window,navigator:{userAgent,maxTouchPoints},URL,URLSearchParams});
+    const brand = window.christmasBrand;
+    assert.equal(brand.readingGift.url,'https://social.novelplatform.vip/s/JN9af8');
+    assert.equal(brand.invitation({owner:true}),'');
+    const dialog = brand.invitation({owner:false,t:key=>key});
+    const links = [...dialog.matchAll(/href="([^"]+)"/g)].map(m=>m[1].replaceAll('&amp;','&'));
+    assert.equal(links.length,2);
+    stores.forEach(([slug,name,id,group,destination],i)=>{
+      if (native === i) return assert.equal(links[i],'https://social.novelplatform.vip/s/'+slug);
+      const url = new URL(links[i]);
+      assert.equal(url.origin+url.pathname,'https://novelflow.onelink.me/fOLw');
+      const campaign = 'NovelFlow_SocialMedia_web_novelflow-christmas-xujt';
+      assert.deepEqual(Object.fromEntries(url.searchParams),{
+        pid:'SocialMedia',af_channel:'SocialMedia',af_xp:'custom',
+        c:campaign,af_c:campaign,af_c_id:'6b1f9797af4c82cf21be4bc3',
+        af_ad:'NovelFlow-Christmas-Tree-Invite-'+name+'-2026',af_ad_id:id,af_adset_id:group,
+        af_web_dp:destination,af_r:destination,af_param_forwarding:'false'
+      });
+    });
+  }
+});

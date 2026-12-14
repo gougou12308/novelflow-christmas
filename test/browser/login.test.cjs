@@ -511,6 +511,23 @@ test('three welfare brands and sign-in via two configured upstream providers', a
   await b.goto(invite);await act(b,'appInvite').click();
   assert.equal(await b.locator('[data-copy-friend],.code-row').count(),0);
   assert.equal(await b.locator('.app-invite .stores a').count(),2);
+  // Intercept popup navigation before it reaches live attribution.
+  await b.context().route('https://novelflow.onelink.me/**',r=>r.fulfill({contentType:'text/html',body:'<main>Store</main>'}));
+  for (const [label,id,store] of [
+    ['App Store','6b1fb383342b3dc09ec93898','https://apps.apple.com/app/id1627205148'],
+    ['Google Play','6b1fb3844c152313b4398f28','https://play.google.com/store/apps/details?id=com.rnovel.android.app']
+  ]) {
+    const button=b.locator('.app-invite').getByRole('link',{name:label});
+    assert.equal(new URL(await button.getAttribute('href')).hostname,'novelflow.onelink.me');
+    const [popup]=await Promise.all([b.waitForEvent('popup'),button.click()]);
+    await popup.waitForLoadState();
+    const params=new URL(popup.url()).searchParams;
+    assert.equal(params.get('af_ad_id'),id);
+    assert.equal(params.get('af_web_dp'),store);
+    assert.equal(await popup.evaluate(()=>document.referrer),'');
+    await popup.close();
+  }
+  await b.context().unroute('https://novelflow.onelink.me/**');
   await b.locator('.x-x').click();await act(b,'sendWish').click();await b.locator('#wishText').fill('原来的圣诞祝福');await b.locator('#anonBtn').click();
   await act(b,'submitWish').click();await b.locator('.x-postcard').waitFor();
   const letter=(await me(a)).wishes[0].id;

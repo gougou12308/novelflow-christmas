@@ -30,3 +30,14 @@ node api/channels.js 2026-12-14 --languages
 | writers / wishes | 当前页面给别人的树成功留言的人数和信件数。排除自写、失败和幂等重试。 |
 
 各标签页独立记账。福利社专属树记为 `welfare`。打开好友的有效树链接记为 `friend`，新分享链接不带原投放标签。以上不代表广告曝光、平台点击、App 安装或注册。
+
+## NovelFlow 好友邀请的商店归因
+
+访客打开好友的树，点击「好友的 NovelFlow 邀请」后，两个商店按钮各用一个归因 ID。查询时先选渠道 `NovelFlow_SocialMedia_web_novelflow-christmas-xujt`，再按 `af_ad_id` 拆分。VIP 礼盒继续用独立短链 `JN9af8`。
+
+| 按钮 | 本机商店短链 | af_ad_id |
+| --- | --- | --- |
+| App Store | https://social.novelplatform.vip/s/vjx764 | `6b1fb383342b3dc09ec93898` |
+| Google Play | https://social.novelplatform.vip/s/Xx17KC | `6b1fb3844c152313b4398f28` |
+
+短链按设备自动跳转。电脑端或用户选择另一系统的商店时，网页直接使用携带同一按钮归因 ID 的 AppsFlyer OneLink，指定所选商店。这部分点击不会经过社媒短链，核对总量时以 AppsFlyer 对应 ID 为准。按钮只区分入口和商店，不传树码、CID 或邀请人身份。实际安装和激活以归因平台回传为准。
