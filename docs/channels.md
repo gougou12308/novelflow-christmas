@@ -5,7 +5,7 @@
 | NovelFlow | https://christmas.novelflow.top/fb | https://christmas.novelflow.top/ig | https://christmas.novelflow.top/tg |
 | EarnNovel | https://christmas.novelflow.top/?join=earnnovel&src=fb | https://christmas.novelflow.top/?join=earnnovel&src=ig | https://christmas.novelflow.top/?join=earnnovel&src=tg |
 
-站外正文开头直接邀请朋友挂祝福，配图和文案不写产品名。链接使用现有域名，自动预览可能显示默认产品信息。发帖时移除预览卡，单独上传对应渠道的无品牌海报。EarnNovel 入口须保留 `join=earnnovel`，若只传 `src`，会进入默认产品 NovelFlow。
+站外正文开头直接邀请朋友挂祝福，配图和文案不写产品名。链接预览使用通用圣诞祝福卡。平台仍可能显示域名或缓存旧卡。需要指定配图时，移除预览卡并上传对应渠道的无品牌海报。EarnNovel 入口须保留 `join=earnnovel`，若只传 `src`，会进入默认产品 NovelFlow。
 
 以上链接自动匹配语言。指定语言时使用 [NovelFlow 英语](https://christmas.novelflow.top/fb?lang=en)、[NovelFlow 印尼语](https://christmas.novelflow.top/ig?lang=id) 或 [EarnNovel 葡语](https://christmas.novelflow.top/?join=earnnovel&src=ig&lang=pt) 这样的链接。23 个语言选项和国家规则见[福利社配置](welfare-christmas.md)。社媒链接不要填 CID 或个人树码。
 

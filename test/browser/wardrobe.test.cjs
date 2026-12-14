@@ -64,7 +64,7 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
     const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
     page.setDefaultTimeout(8000);
     try {
-      await page.goto(url+'&tab=wishes&shared=1');
+      await page.goto(url+'&tab=wishes&opened=1');
       await page.locator('.x-wish').first().tap();
       const card=page.locator('#letterCard');
       const cdp=await page.context().newCDPSession(page);
@@ -89,7 +89,7 @@ test('wardrobe preview and controls stay usable across screen sizes', async t =>
       await page.locator('[data-tab="my"]').tap();
       await page.locator('[data-tab="wishes"]').tap();
       await page.locator('[data-wishtab="received"]').tap();
-      await page.goto(url+'&tab=wishes&country=EG');
+      await page.goto(url+'&tab=wishes&opened=1&country=EG');
       await page.locator('.x-wish').first().tap();
       await swipe(1);
       await card.getByText(/helping me move/).waitFor();

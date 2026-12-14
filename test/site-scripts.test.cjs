@@ -28,17 +28,20 @@ test('the root page and the original NovelFlow URL ship the same scripts, styles
   assert.equal(read('index.html'),read('novelflow.html'));
 });
 
-test('social crawlers get the right brand and an absolute JPEG on every entry page', () => {
+test('social previews are neutral even before the EarnNovel short-link redirect', () => {
   for (const [page,brand] of [['index','NovelFlow'],['novelflow','NovelFlow'],['earnnovel','EarnNovel']]) {
     const head = fs.readFileSync(path.join(root,page+'.html'),'utf8').split('</head>')[0];
     const meta = key => head.match(new RegExp('(?:name|property)="'+key+'" content="([^"]+)"'))?.[1];
     assert.equal(meta('referrer'),'no-referrer');
-    assert.equal(meta('og:site_name'),brand);
+    assert.equal(meta('og:site_name'),'Christmas Wishes');
+    assert.doesNotMatch(meta('og:title')+meta('og:description'),/novelflow|earnnovel/i);
+    assert.equal(meta('og:image:width'),'1200');
+    assert.equal(meta('og:image:height'),'630');
     assert.equal(meta('twitter:title'),meta('og:title'));
     assert.equal(meta('twitter:card'),'summary_large_image');
     assert.equal(meta('twitter:image'),meta('og:image'));
     const image = new URL(meta('og:image'));
-    assert.equal(image.href,'https://christmas.novelflow.top/assets/gen/'+brand.toLowerCase()+'-christmas.jpg');
+    assert.equal(image.href,'https://christmas.novelflow.top/assets/gen/wishes-'+(brand==='EarnNovel'?'red':'blue')+'.jpg');
     const bytes = fs.readFileSync(path.join(root,image.pathname));
     assert.equal(bytes.readUInt16BE(0),0xffd8);
     assert.ok(bytes.length < 1024*1024);

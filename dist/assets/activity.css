@@ -110,3 +110,9 @@ html[dir=rtl] .home-share { right: auto; left: 14px; }
 html[dir=rtl] .letter-pages button { transform: scaleX(-1); }
 html[dir=rtl] .app-invite input, #ownerKey, #findCode, #findKey, #visitCode { direction: ltr; }
 #activityLanguage { width:100%; font:inherit; color-scheme:dark; }
+
+.peek-hint{font-size:13px;line-height:1.45;text-align:center;margin-top:10px;color:#ffedc6;overflow-wrap:anywhere}
+.peek-time{font-size:12px;margin-top:5px;opacity:.84}
+.x-sheet .peek-action,.peek-action,.x-sheet [data-act="nativeShare"],.x-sheet [data-act="copyLink"]{height:auto;min-height:44px;line-height:1.3;padding:9px 15px;overflow-wrap:anywhere;white-space:normal}
+.peek-action[hidden]{display:none}
+.peek-action svg{flex:none}

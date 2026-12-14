@@ -34,8 +34,12 @@
 | Tree owner | Pick a name and tree style. Send friends a link or a poster with a QR code. Return in the same browser, or recover the tree on a new device using the public tree code and the private recovery key from Settings. |
 | Friends | Visit the tree, choose an ornament and leave a signed or anonymous letter. A friend can write several letters. Their first letter adds one star to the tree. |
 | Tree owner | Unlock new tree styles at 0, 3, 8, 15 and 25 stars. Preview a style above the controls on a phone or beside them on a desktop. Browsers without WebGL use a still image. |
-| Christmas morning | Letters open on December 25, 2026 at 00:00 UTC (08:00 in Beijing). Owners can unlock letters early through social sharing. Visitors see the ornaments and signatures only. |
+| A wish arrives | A new ornament appears. The sender and message stay hidden. |
+| One daily peek | Share your tree once per UTC day, then choose one letter and tap **Peek**. Reread opened letters anytime. More shares earn no extra peeks. Unused peeks expire at 00:00 UTC. |
+| Christmas morning | On December 25, 2026 at 00:00 UTC, every remaining letter opens for its owner. Visitors never see private messages. Anonymous wishes stay anonymous. |
 | Read letters | Open **Wishes** and choose **Received** or **Sent**. Swipe across the card or use the arrows to turn the page. You can reread letters you sent at any time. |
+
+Opening the share panel or cancelling the system share sheet earns nothing. The site accepts a successful system share callback. After copying a link, saving a poster or opening a social app, return and confirm that you shared. This does not verify delivery. The same tree shares one daily allowance across devices. Letters already unlocked in the previous version stay readable.
 
 **NovelFlow.** An owner can paste their existing NovelFlow friend code into the share panel. Friends can copy it and enter it on the app’s new-user welcome page or under *Me*. The activity’s eight-character tree code is for visiting or recovering a tree. Previously shared Christmas links still open the original NovelFlow tree.
 
@@ -87,7 +91,7 @@ Each app’s welfare center displays an activity card in the app’s language. O
 | [API server](api/server.js) · [Login handler](api/login.js) | Node.js and SQLite. The API prefixes are `/api/novelflow/` and `/api/earnnovel/`. Older, unprefixed endpoints serve NovelFlow. |
 | [API tests](test) · [Browser tests](test/browser) | Account linking, anonymous and repeat wishes, private recovery, the opening time and layouts at different screen sizes. |
 
-Common endpoints include `session`, `me`, `profile`, `tree/:code`, `wishes`, `share`, `ranking` and `recover`. Only NovelFlow supports `POST friend-code` to save or clear a friend code. The old `claim` endpoint is retired.
+Common endpoints include `session`, `me`, `profile`, `tree/:code`, `wishes`, `share`, `peek`, `ranking` and `recover`. Only NovelFlow supports `POST friend-code` to save or clear a friend code. The old `claim` endpoint is retired.
 
 The Christmas site runs under `/opt/christmas/` with the `christmas-web.service` unit. Back up the current release before replacing it, then verify both public entry pages and `/api/health`.
 

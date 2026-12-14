@@ -31,6 +31,7 @@ const sessionCookie = product => product === 'earnnovel' ? 'xmas_earn_sid' : 'xm
 const MAX_BODY = 16 * 1024;
 const NAME_MAX = 24;
 const TEXT_MAX = 200;
+const DAY_MS = 86400000;
 const REVEAL_AT = Date.parse('2026-12-25T00:00:00Z');
 
 /* —— 业务常量（服务端权威）—— */
@@ -90,6 +91,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS ix_wishes_owner ON wishes(owner_id);
   CREATE INDEX IF NOT EXISTS ix_wishes_sender ON wishes(sender_id, owner_id);
   CREATE INDEX IF NOT EXISTS ix_users_inviter ON users(inviter_id);
+  CREATE TABLE IF NOT EXISTS daily_peeks (
+    owner_id INTEGER NOT NULL REFERENCES users(id),
+    utc_day INTEGER NOT NULL,
+    method TEXT NOT NULL,
+    shared_at INTEGER NOT NULL,
+    wish_id INTEGER UNIQUE REFERENCES wishes(id),
+    PRIMARY KEY(owner_id, utc_day)
+  );
   CREATE TABLE IF NOT EXISTS claims (
     user_id INTEGER NOT NULL,
     level INTEGER NOT NULL,
@@ -110,6 +119,12 @@ try { if (!db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'hi
 
 // Existing public Christmas links belonged to NovelFlow. Preserve their tree IDs and cookies.
 tx(() => {
+  // The previous share flag unlocked every existing letter. Snapshot those rights
+  // exactly once. A restart must never expose newer letters on the same tree.
+  if (!db.prepare('PRAGMA table_info(wishes)').all().some(c => c.name === 'opened_at')) {
+    db.exec('ALTER TABLE wishes ADD COLUMN opened_at INTEGER');
+    db.prepare('UPDATE wishes SET opened_at=? WHERE owner_id IN (SELECT id FROM users WHERE shared=1)').run(Date.now());
+  }
   const columns = db.prepare('PRAGMA table_info(users)').all().map(c => c.name);
   if (!columns.includes('activity')) {
     db.exec("ALTER TABLE users ADD COLUMN activity TEXT NOT NULL DEFAULT 'novelflow'");
@@ -136,9 +151,14 @@ const S = {
   setInviter: db.prepare('UPDATE users SET inviter_id = ? WHERE id = ? AND inviter_id IS NULL'),
   setHidden: db.prepare('UPDATE users SET hidden = ? WHERE id = ?'),
   setProfile: db.prepare('UPDATE users SET name = ?, tier = ?, look = ?, profile_set = MAX(profile_set, ?) WHERE id = ?'),
-  setShared: db.prepare('UPDATE users SET shared = 1 WHERE id = ?'),
+  peekByDay: db.prepare('SELECT wish_id FROM daily_peeks WHERE owner_id=? AND utc_day=?'),
+  grantPeek: db.prepare('INSERT INTO daily_peeks(owner_id,utc_day,method,shared_at) VALUES(?,?,?,?) ON CONFLICT(owner_id,utc_day) DO NOTHING'),
+  peekLetter: db.prepare('SELECT opened_at, sender_id FROM wishes WHERE owner_id=? AND id=?'),
+  usePeek: db.prepare('UPDATE daily_peeks SET wish_id=? WHERE owner_id=? AND utc_day=? AND wish_id IS NULL'),
+  openLetter: db.prepare('UPDATE wishes SET opened_at=? WHERE owner_id=? AND id=?'),
   stars: db.prepare('SELECT COUNT(DISTINCT sender_id) AS n FROM wishes WHERE owner_id = ? AND sender_id <> owner_id'),
-  wishesByOwner: db.prepare('SELECT id, sender_id, from_name, orn, text, created_at FROM wishes WHERE owner_id = ? ORDER BY id DESC LIMIT 200'),
+  publicWishes: db.prepare('SELECT id,from_name,orn,created_at FROM wishes WHERE owner_id=? ORDER BY id DESC LIMIT 200'),
+  wishesByOwner: db.prepare('SELECT id, sender_id, from_name, orn, text, created_at, opened_at FROM wishes WHERE owner_id = ? ORDER BY id DESC'),
   insWish: db.prepare('INSERT INTO wishes (owner_id, sender_id, from_name, orn, text, created_at) VALUES (?,?,?,?,?,?)'),
   wishPair: db.prepare('SELECT id FROM wishes WHERE owner_id = ? AND sender_id = ? LIMIT 1'),
   wishesBySender: db.prepare('SELECT w.id, w.orn, w.text, w.created_at, u.name AS to_name FROM wishes w JOIN users u ON u.id = w.owner_id WHERE w.sender_id = ? ORDER BY w.id DESC LIMIT 200'),
@@ -247,16 +267,25 @@ function recoveryKey(u) {
 
 function stateOf(u) {
   const serverTime = Date.now();
-  const open = !!u.shared || serverTime >= REVEAL_AT;
-  const wishes = S.wishesByOwner.all(u.id).map(r => ({
-    id: 'w' + r.id, from: r.from_name, orn: r.orn,
-    text: (open || r.sender_id === u.id) ? r.text : '',
-    t: r.created_at, mine: r.sender_id === u.id,
-  }));
+  const open = serverTime >= REVEAL_AT;
+  const day = Math.floor(serverTime / DAY_MS);
+  const daily = S.peekByDay.get(u.id, day);
+  const peek = {
+    day, resetAt: (day + 1) * DAY_MS,
+    status: open ? 'open' : !daily ? 'locked' : daily.wish_id == null ? 'ready' : 'used'
+  };
+  const wishes = S.wishesByOwner.all(u.id).map(r => {
+    const mine = r.sender_id === u.id;
+    const readable = open || mine || r.opened_at != null;
+    return {
+      id: 'w' + r.id, from: readable ? r.from_name : '', orn: r.orn,
+      text: readable ? r.text : '', t: r.created_at, mine, readable
+    };
+  });
   const inv = u.inviter_id ? S.userById.get(u.inviter_id) : null;
   return {
     uid: u.id, linkedProduct: login.identity(u.id), activity:u.activity, loginProducts:login.products.filter(p=>p===u.activity), code: u.code, name: u.name, tier: u.tier, look: safeJson(u.look),
-    shared: !!u.shared, revealed: open, revealAt: REVEAL_AT, serverTime,
+    peek, shared: false, revealed: open, revealAt: REVEAL_AT, serverTime,
     ...(u.activity === 'novelflow' ? {friendCode:u.friend_code} : {}),
     stars: S.stars.get(u.id).n, wishes, profileSet: !!u.profile_set || !!S.welfareById.get(u.id), inviter: inv ? inv.code : null,
     sent: S.wishesBySender.all(u.id).map(r => ({ id: 's' + r.id, to: r.to_name, orn: r.orn, text: r.text, t: r.created_at })),
@@ -343,10 +372,11 @@ async function route(req, res) {
     const t = S.treeInActivity.get(code, product);
     if (!t) return { status: 404, body: { error: 'tree_not_found' } };
     const me = ensureUser(req, res);
+    const showNames = Date.now() >= REVEAL_AT;
     return { status: 200, body: { tree: {
       code: t.code, name: t.name, tier: t.tier, look: safeJson(t.look), stars: S.stars.get(t.id).n,
       mine: t.id === me.id, ...(product === 'novelflow' ? {friendCode:t.friend_code} : {}),
-      wishes: S.wishesByOwner.all(t.id).map(r => ({ id: 'w' + r.id, from: r.from_name, orn: r.orn, t: r.created_at })),
+      wishes: S.publicWishes.all(t.id).map(r => ({ id: 'w' + r.id, from: showNames ? r.from_name : '', orn: r.orn, t: r.created_at })),
     } } };
   }
   if (req.method === 'GET' && p === '/api/me') {
@@ -474,10 +504,30 @@ async function route(req, res) {
     return { status: 200, body: { ok: true, same: false, state: stateOf(S.userById.get(t.id)) } };
   }
 
-  if (p === '/api/share') {
-    rl('share', ip, 20);
-    S.setShared.run(me.id);
-    return { status: 200, body: { ok: true, state: stateOf(S.userById.get(me.id)) } };
+  if (p === '/api/share' || p === '/api/peek') {
+    rl(p, ip, 40);
+    if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw fail(415,'json_required');
+    if (body.code !== me.code) throw fail(409, 'tree_changed');
+    tx(() => {
+      const now = Date.now();
+      const day = Math.floor(now / DAY_MS);
+      if (now >= REVEAL_AT) return;
+      // Reject actions replayed after midnight rather than spending tomorrow's credit.
+      if (body.day !== day) throw fail(409,'day_changed');
+      if (p === '/api/share') {
+        if (!['native','confirmed'].includes(body.method)) throw fail(400,'share_method_required');
+        S.grantPeek.run(me.id,day,body.method,now);
+        return;
+      }
+      if (typeof body.id !== 'string' || !/^w[1-9]\d{0,14}$/.test(body.id)) throw fail(400,'invalid_letter');
+      const id = Number(body.id.slice(1));
+      const letter = S.peekLetter.get(me.id,id);
+      if (!letter) throw fail(404,'letter_not_found');
+      if (letter.sender_id === me.id || letter.opened_at != null) return;
+      if (!S.usePeek.run(id,me.id,day).changes) throw fail(409,'peek_unavailable');
+      S.openLetter.run(now,me.id,id);
+    });
+    return {status:200, body:{ok:true,state:stateOf(me)}};
   }
 
   if (p === '/api/claim') return {status:410, body:{error:'activity_rewards_closed'}};

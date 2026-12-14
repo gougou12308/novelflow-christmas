@@ -9,6 +9,8 @@ test('both editions open all TG locales, allow manual switching, and localize de
   const browser=await chromium.launch({channel:'chrome',args:['--disable-webgl']});
   t.after(()=>browser.close());
   const page=await browser.newPage({locale:'en-US',viewport:{width:375,height:812}});
+  page.setDefaultTimeout(7000);
+  await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const markets={US:'en',ID:'id',BR:'pt-BR',TH:'th',VN:'vi',MX:'es',EG:'ar',DK:'da',DE:'de',FR:'fr',IN:'hi',IT:'it',JP:'ja',KR:'ko',MY:'ms',NL:'nl',NO:'no',PL:'pl',SE:'sv',PH:'fil',TR:'tr',CN:'zh-CN',TW:'zh-TW'};
   for(const brand of ['novelflow','earnnovel']){
@@ -30,7 +32,26 @@ test('both editions open all TG locales, allow manual switching, and localize de
       await page.locator('[data-act="share"]').first().click();
       await page.locator('.app-invite').waitFor();
       assert.ok(await page.locator('.app-invite').innerText());
+      const hint=await page.locator('#shareUnlock').innerText();
+      assert.ok(hint && !/undefined|\{\w+\}/.test(hint), country);
+      assert.equal(await page.locator('.x-sheet').evaluate(s=>s.scrollWidth<=s.clientWidth+1),true,brand+' '+country+' share');
+      assert.equal(await page.locator('[data-act="confirmShare"]').isVisible(),false);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,brand+' '+country);
+      // Use only the demo tree, a test share callback and fresh browser storage.
+      await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async()=>{}}));
+      await page.locator('[data-act="nativeShare"]').click();
+      await page.locator('.x-wish').first().click();
+      const preview=page.locator('.x-sheet [data-act="peek"]');
+      await preview.waitFor();
+      assert.match(await page.locator('#letterCard').innerText(),/🔒/);
+      assert.ok(await preview.evaluate(b=>b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1),country+' peek');
+      await preview.click();
+      assert.match(await page.locator('#letterCard').innerText(),/Merry Christmas/);
+      await page.locator('[data-letter="1"]').click();
+      assert.match(await page.locator('#letterCard').innerText(),/🔒/);
+      assert.equal(await preview.count(),0);
+      assert.doesNotMatch(await page.locator('.x-sheet').innerText(),/undefined|\{when\}/);
+      await page.evaluate(()=>localStorage.clear());
     }
     await page.locator('.x-sheet .x-x').click();
     await page.locator('[data-act="lang"]').click();
@@ -40,6 +61,7 @@ test('both editions open all TG locales, allow manual switching, and localize de
     await page.waitForFunction(()=>document.documentElement.dir==='rtl' && !document.querySelector('#activityLanguage'));
     await page.reload();await page.locator('[data-act="settings"]').waitFor();
     assert.equal(await page.locator('html').getAttribute('lang'),'ar');
+    await page.locator('[data-tab="my"]').click();
     await page.locator('[data-act="dress"]').first().click();
     await page.getByRole('button',{name:'إنهاء التزيين'}).waitFor();
     await page.locator('[data-looktab="topper"]').click();

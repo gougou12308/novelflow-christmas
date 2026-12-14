@@ -115,7 +115,7 @@ const ORN = [
   { id:'orn-wreath' }, { id:'orn-snowflake' },
   { id:'orn-angel' }, { id:'orn-reindeer' },
 ];
-const DEFAULTS = { name:'miren', code:'', tier:'2d-snowy', points:0, lang:'en', danmaku:true, music:true, tab:'my', visitor:false, wishTab:'received', rankTab:'global', peeked:0, pushed:false, shared:false, friendCode:'', posterView:false, look:{ topper:'star', lights:null, gifts:null, ribbon:'none', scene:null }, lookTab:'tree', viewing:null, meta:true,
+const DEFAULTS = { name:'miren', code:'', tier:'2d-snowy', points:0, lang:'en', danmaku:true, music:true, tab:'my', visitor:false, wishTab:'received', rankTab:'global', peek:null, pushed:false, friendCode:'', posterView:false, look:{ topper:'star', lights:null, gifts:null, ribbon:'none', scene:null }, lookTab:'tree', viewing:null, meta:true,
   wishes:[
     { id:'w1', from:'Linh', orn:'orn-bell', text:'Merry Christmas! May every wish you made this year come true.', x:36, y:40, t:Date.now()-864e5*3 },
     { id:'w2', from:'Secret Santa', orn:'orn-star', text:'Thank you for helping me move last month. This tree needed you.', x:62, y:33, t:Date.now()-864e5*2 },
@@ -143,7 +143,8 @@ if (DEMO) {
 if (Q.get('view') === 'visitor') S.visitor = true;
 if (Q.get('tab')) S.tab = Q.get('tab');
 if (Q.get('modal')) S.modal = { type: Q.get('modal') }; if (Q.get('self') && S.modal) S.modal.self = true;
-if (Q.get('shared') === '1') { S.shared = true; S.revealed = true; }
+S.revealAt = Date.UTC(2026,11,25);
+S.revealed = Q.get('opened') === '1' || Date.now() >= S.revealAt;
 if (Q.get('tier') && TIERS.some(x => x.id === Q.get('tier'))) S.tier = Q.get('tier');
 if (Q.get('looktab')) S.lookTab = Q.get('looktab');
 if (Q.get('look')) Q.get('look').split(',').forEach(k => { const [slot, id] = k.split(':'); if (slot === 'tree') { if (TIERS.some(x => x.id === id)) S.tier = id; } else if (LOOKS[slot] && LOOKS[slot].opts.some(o => o.id === id)) S.look[slot] = id; });
@@ -185,6 +186,7 @@ async function copy(text, ok) {
     if (!copied) return toast(t('copyFailed'));
   }
   toast(ok);
+  return true;
 }
 const timeAgo = ts => { const m=Math.floor((Date.now()-ts)/6e4); if(m<60) return m+'m'; const h=Math.floor(m/60); if(h<24) return h+'h'; return Math.floor(h/24)+'d'; };
 
@@ -227,25 +229,28 @@ const apiReq = (p, body) => fetch('/api/' + PRODUCT + p, { method: body ? 'POST'
 const newIdem = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 function stateSignature(st){
   return JSON.stringify([st.code, st.profileSet, st.name, st.tier, st.look, st.stars, st.wishes[0]?.id, st.wishes.length,
-    st.sent?.[0]?.id, st.sent?.length, st.friendCode, st.shared, st.revealed]);
+    st.sent?.[0]?.id, st.sent?.length, st.friendCode, st.peek, st.revealed, st.wishes.filter(w=>w.readable).map(w=>w.id)]);
 }
 function applyServer(st){
   if (!st) return;
   if (S.code !== st.code) S.wishes = [];
   Net.linkedProduct = st.linkedProduct; Net.loginProducts = st.loginProducts;
   S.code = st.code; S.points = st.stars; S.friendCode = st.friendCode || '';
-  S.shared = !!st.shared; S.revealed = !!st.revealed; S.revealAt = st.revealAt;
+  S.peek = st.peek; S.revealed = !!st.revealed; S.revealAt = st.revealAt;
   Net.clockOffset = st.serverTime - Date.now();
   clearTimeout(Net.revealTimer);
   if (!st.revealed && st.revealAt > st.serverTime) {
-    Net.revealTimer = setTimeout(netPoll, Math.min(st.revealAt - st.serverTime + 100, 2147483647));
+    Net.revealTimer = setTimeout(netPoll, Math.min(Math.min(st.revealAt, st.peek?.resetAt || Infinity) - st.serverTime + 100, 2147483647));
   }
   S.profileSet = !!st.profileSet; S.name = st.name; S.tier = st.tier;
   S.look = Object.assign({}, LOOK0, st.look || {});
   if (st.sent) S.sent = st.sent;
-  const old = S.wishes.slice(), byId = new Map((st.wishes || []).map(w => [w.id, w]));
-  const merged = old.filter(w => byId.has(w.id)).map(w => Object.assign({}, byId.get(w.id), { text: byId.get(w.id).text || '', x: w.x, y: w.y, read: w.read, isNew: w.isNew }));
-  (st.wishes || []).forEach(w => { if (!old.some(o => o.id === w.id)) merged.push({ id: w.id, from: w.from, orn: w.orn, text: w.text || '', x: 30 + Math.random() * 40, y: 34 + Math.random() * 34, t: w.t, read: false, mine: !!w.mine }); });
+  const previous = new Map(S.wishes.map(w=>[w.id,w]));
+  const merged = (st.wishes || []).map(w => {
+    const old = previous.get(w.id);
+    return {...w, text:w.text || '', x:old?.x ?? 30+Math.random()*40, y:old?.y ?? 34+Math.random()*34,
+      read:!!old?.read, isNew:old?.isNew};
+  });
   S.wishes = merged.sort((a,b) => b.t-a.t || b.id.localeCompare(a.id, 'en', {numeric:true}));
   if (S.modal?.type === 'wish' && !sentMailbox()) {
     const visible = S.wishes.find(w => w.id === S.modal.id);
@@ -535,10 +540,16 @@ async function apiBoot(){
 }
 function netPoll(){
   if (document.visibilityState === 'visible') updateClock();
-  if (!Net.on || Net.savingLook || document.visibilityState !== 'visible' || (S.modal && S.modal.type !== 'wish') || S.viewing) return;
+  const boundary = !S.revealed && (untilChristmas() <= 0 || (S.peek && utcDay() !== S.peek.day));
+  const canSync = () => !S.modal || S.modal.type==='wish' || (boundary && S.modal.type==='share');
+  if (DEMO && boundary) {
+    S.revealed = untilChristmas() <= 0;
+    S.peek = null; render();
+  }
+  if (!Net.on || Net.savingLook || document.visibilityState !== 'visible' || !canSync() || S.viewing) return;
   const before = Net.sig;
   apiReq('/me').then(r => {
-    if (!Net.on || Net.savingLook || before !== Net.sig || (S.modal && S.modal.type !== 'wish') || S.viewing) return;
+    if (!Net.on || Net.savingLook || before !== Net.sig || !canSync() || S.viewing) return;
     if (stateSignature(r.state) !== Net.sig) { applyServer(r.state); render(); }
   }).catch(() => {});
 }
@@ -546,16 +557,83 @@ function netPoll(){
 const pick = { tier: '2d-snowy', orn: 'orn-bauble', anon: false };
 
 /* ================= 分享与提前拆信 ================= */
-async function markShared(){
-  if (S.shared || Net.sharing) return;
-  Net.sharing = true;
-  try {
-    if (Net.on) applyServer((await apiReq('/share', {idem:newIdem()})).state);
-    else { S.shared = true; S.revealed = true; save(); }
-    render(); toast(t('unlockedToast'));
-  } catch (_) { toast(t('netErr')); }
-  finally { Net.sharing = false; }
+const utcDay = () => Math.floor((Date.now() + Net.clockOffset) / 86400000);
+function peekStatus(){
+  if (S.revealed) return 'open';
+  return S.peek?.day === utcDay() ? S.peek.status : 'locked';
 }
+function peekMessage(){
+  const key = {locked:'unlockByShare', ready:'unlockedToast', used:'peekUsed', open:'christmasOpen'}[peekStatus()];
+  return t(key);
+}
+function peekTiming(){
+  if (!S.peek || S.revealed) return '';
+  const when = Math.min(S.peek.resetAt, S.revealAt);
+  const time = new Date(when).toLocaleString(S.lang,{dateStyle:'medium',timeStyle:'short'});
+  return '<div class="peek-time">'+t(when === S.revealAt ? 'opensAt' : 'peekReset',{when:time})+'</div>';
+}
+function peekAction(letter){
+  if (peekStatus() === 'locked') return `<button class="x-btn peek-action mt-2" data-act="share">${ICON.upload}<span>${t('unlockCta')}</span></button>`;
+  if (letter && peekStatus() === 'ready') return `<button class="x-btn peek-action mt-2" data-act="peek">💌 ${t('peekThis')}</button>`;
+  return '';
+}
+// External apps do not report delivery. Offer confirmation only after an actual
+// handoff (outbound link, successful copy or poster download), never on open.
+function offerShareConfirmation(){
+  if (S.modal?.type !== 'share' || peekStatus() !== 'locked') return;
+  S.modal.handoffDay = utcDay();
+  const button = $('[data-act="confirmShare"]');
+  if (button) { button.hidden = false; button.scrollIntoView({block:'nearest'}); }
+}
+function shareHint(){
+  return `<div class="peek-hint" aria-live="polite">
+    <div id="shareUnlock">${peekMessage()}</div>
+    ${peekTiming()}
+    <button class="x-btn peek-action mt-2" data-act="confirmShare" ${S.modal.handoffDay===utcDay()&&peekStatus()==='locked'?'':'hidden'}>${t('confirmShare')}</button>
+  </div>`;
+}
+async function dailyAction(action,extra,day){
+  if (Net.dailyBusy || S.visitor || S.viewing || !S.modal) return;
+  const modal = S.modal, code = S.code;
+  Net.dailyBusy = true;
+  try {
+    if (Net.on) {
+      const {state} = await apiReq('/'+action, {code, day, ...extra});
+      if (code !== S.code) return;
+      applyServer(state);
+    } else if (DEMO && day === utcDay()) {
+      if (action === 'share' && peekStatus()==='locked') S.peek={day,resetAt:(day+1)*86400000,status:'ready'};
+      if (action === 'peek' && peekStatus()==='ready') {
+        const w = S.wishes.find(w=>w.id===extra.id);
+        if (w && !canReadLetter(w)) { w.readable=true; S.peek.status='used'; }
+      }
+      save();
+    } else return;
+    if (action === 'share' && S.modal === modal) {
+      S.posterView = false;
+      if (modal.letterId) S.modal={type:'wish',id:modal.letterId};
+      else if (S.wishes.some(w=>!w.mine && !w.readable)) {
+        S.tab='wishes'; S.wishTab='received'; S.modal=null;
+      }
+    }
+    render();
+    if (action === 'share') toast(peekMessage());
+  } catch (err) {
+    if (err.message==='tree_changed') return location.reload();
+    if (['day_changed','peek_unavailable','letter_not_found'].includes(err.message)) {
+      try {
+        const {state}=await apiReq('/me');
+        if (state.code !== code) return location.reload();
+        applyServer(state); render(); toast(peekMessage()); return;
+      } catch (_) {}
+    }
+    toast(t('netErr'));
+  } finally { Net.dailyBusy=false; }
+}
+async function shareCopy(text, label){
+  if (await copy(text,label)) offerShareConfirmation();
+}
+
 function treeTitle(name, owner){
   return name === 'My Tree' ? t(owner ? 'myChristmasTree' : 'defaultTree') : t('ownersTree',{name});
 }
@@ -564,7 +642,7 @@ function shareTitle(){
 }
 function shareMsg(){
   const intro = S.name === 'My Tree' ? t('sharePageDesc') : t('shareInviteText',{name:S.name});
-  return [intro, '🎄', BRAND.shareText(t,S.friendCode)].filter(Boolean).join(' ');
+  return intro + ' 🎄';
 }
 function socialUrl(k, url, msg){
   const e = encodeURIComponent, full = msg + ' ' + url;
@@ -580,12 +658,13 @@ function savePoster(){
   a.download = 'christmas-tree-' + S.code + '.png';
   a.href = canvas.toDataURL('image/png');
   a.click();
+  offerShareConfirmation();
 }
 async function nativeShare(withPoster){
-  const url = shareUrl(), msg = shareMsg();
+  const url = shareUrl(), msg = shareMsg(), code=S.code, modal=S.modal;
   try {
     if (navigator.share) {
-      const data = { title: BRAND.name + ' · ' + shareTitle(), text:msg, url };
+      const data = { title: shareTitle(), text:msg, url };
       if (withPoster) {
         const canvas = $('#poster');
         if (!canvas) return;
@@ -595,11 +674,12 @@ async function nativeShare(withPoster){
         if (!navigator.canShare?.(data)) return savePoster();
       }
       await navigator.share(data);
-      return markShared();
+      if (code===S.code && modal===S.modal && peekStatus()==='locked') return dailyAction('share',{method:'native'},utcDay());
+      return;
     }
   } catch (e) { if (e?.name === 'AbortError') return; }
   if (withPoster) return savePoster();
-  copy(msg + ' ' + url, t('copiedText'));
+  shareCopy(msg + ' ' + url, t('copiedText'));
 }
 
 // Pre-rendered from each 3D style. Cards and posters can be displayed before WebGL loads.
@@ -769,7 +849,7 @@ function currentLetters() {
   return sentMailbox() ? S.sent : viewTree().wishes;
 }
 function canReadLetter(wish) {
-  return !S.visitor && !S.viewing && (sentMailbox() || wish.mine || S.revealed || S.shared);
+  return !S.visitor && !S.viewing && (sentMailbox() || wish.mine || S.revealed || wish.readable);
 }
 function showLetter(wish) {
   if (!wish) return;
@@ -788,7 +868,7 @@ function wishesTab(th){
       <button type="button" data-wishtab="received" class="flex h-11 items-center justify-center rounded-full border ${S.wishTab==='received'?'border-[#E8C987]/50 font-bold text-[#F7E4B8]':'border-white/20 text-white/80'} text-xs sm:text-sm" style="${S.wishTab==='received'?'background:linear-gradient(90deg,#133C2B,#1B523B,#113627)':''}">${t('tabReceived',{count:S.wishes.length})}</button>
       <button type="button" data-wishtab="sent" class="flex h-11 items-center justify-center rounded-full border ${S.wishTab==='sent'?'border-[#E8C987]/50 font-bold text-[#F7E4B8]':'border-white/20 text-white/80'} text-xs sm:text-sm" style="${S.wishTab==='sent'?'background:linear-gradient(90deg,#133C2B,#1B523B,#113627)':''}">${t('tabSent',{count:S.sent.length})}</button>
     </div>
-    ${!hasSealedLetters ? '' : `<div class="x-card mt-3"><b class="text-sm" style="color:${th.accent}">🔒 ${t('wishLockedTitle')}</b><div class="mt-1 text-[11px] text-white/70">${t('wishLockedDesc')}</div><button class="x-btn x-btn--sm mt-2" data-act="share">${ICON.upload}<span>${t('unlockCta')}</span></button></div>`}
+    ${!hasSealedLetters ? '' : `<div class="x-card mt-3"><b class="text-sm" style="color:${th.accent}">🔒 ${t('wishLockedTitle')}</b><div class="peek-hint">${peekMessage()}${peekTiming()}</div>${peekAction(false)}</div>`}
     <div class="mt-3 grid grid-cols-1 gap-2">
       ${list.map(w=>`<button type="button" class="x-wish" data-wish="${esc(w.id)}">
         <img src="assets/gen/${w.orn}.webp" alt="">
@@ -831,7 +911,7 @@ function bottomNav(th){
     <div class="mx-auto grid h-14 sm:h-15 w-full max-w-xl grid-cols-3 px-2">
       ${items.map(([id,label,icon])=>{ const on=S.tab===id; return `<button type="button" data-tab="${id}" class="relative flex flex-col items-center justify-center gap-0.5 text-xs tracking-wide transition ${on?'font-semibold':'font-normal text-white/60 hover:text-white/90'}" style="${on?`color:${th.accent}`:''}">
         ${on?`<span class="absolute -top-[4px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45 shadow-[0_0_8px_#FBBF24]" style="background:${th.diamond}"></span>`:''}
-        <div class="relative">${icon}${id==='wishes'&&S.wishes.some(w=>!w.peeked&&!w.read)?`<span class="absolute -right-2.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white shadow">${S.wishes.filter(w=>!w.peeked&&!w.read).length}</span>`:''}</div>
+        <div class="relative">${icon}${id==='wishes'&&S.wishes.some(w=>!w.read)?`<span class="absolute -right-2.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white shadow">${S.wishes.filter(w=>!w.read).length}</span>`:''}</div>
         <span class="text-[11px] sm:text-xs">${label}</span></button>`; }).join('')}
     </div>
   </nav>`;
@@ -844,7 +924,7 @@ function sheet(title, sub, body){
 function languageSelect(){
   return `<select id="activityLanguage" class="x-in" aria-label="${t('lang')}">${Object.entries(localization.names).map(([code, name])=>`<option lang="${code}" value="${code}" ${S.lang===code?'selected':''}>${name}</option>`).join('')}</select>`;
 }
-function senderName(name){ return name === 'Secret Santa' ? t('secretSanta') : treeName(name); }
+function senderName(name){ if (!name) return t('someone'); return name === 'Secret Santa' ? t('secretSanta') : treeName(name); }
 function treeName(name){ return name === 'My Tree' ? t('defaultTree') : name; }
 function wardrobeOption(slot, id, label, art, selected, locked, stars) {
   const status = selected ? t('inUseTag') : locked ? t('lockedNeed',{pts:stars}) : t('unlockedTag');
@@ -882,6 +962,7 @@ function modal(){
     const url = shareUrl(), bare = url.replace(/^https?:\/\//i, ''), msg = shareMsg();
     if (S.posterView) return sheet(t('posterBtn'), '', `
       <div class="flex justify-center rounded-2xl border border-white/10 bg-black/40 p-2.5"><canvas id="poster" width="720" height="960" class="max-h-[54dvh] w-auto rounded-xl"></canvas></div>
+      ${shareHint()}
       <div class="x-sticky"><button class="x-btn" data-act="savePoster" disabled>⬇ ${t('savePosterBtn')}</button>${navigator.share && navigator.canShare ? `<button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="sharePoster" disabled>${t('shareActionBtn')}</button>` : ''}<button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="backShare">← ${t('backToShareBtn')}</button></div>`);
     return sheet('', '', `
       <div class="flex flex-col items-center pt-1">
@@ -891,8 +972,9 @@ function modal(){
         <div class="mt-4 flex h-11 w-full items-center gap-2.5 rounded-xl border border-white/15 bg-black/35 px-3.5"><span class="text-white/60">🔗</span><span class="min-w-0 flex-1 truncate text-[13px] text-white/90">${esc(bare)}</span></div>
         <div class="mt-3 flex w-full items-center gap-2.5">
           <button class="x-btn x-btn--red flex-1" data-act="copyLink">${t('copyLink')}</button>
-          <button class="x-btn x-btn--ghost shrink-0" style="width:auto;padding:0 18px" data-act="nativeShare">${t('shareActionBtn')}</button>
+          <button class="x-btn x-btn--ghost" style="max-width:48%;width:auto;padding:6px 14px;min-width:0" data-act="nativeShare">${t('shareActionBtn')}</button>
         </div>
+        ${shareHint()}
         <div class="mt-4 w-full border-t border-white/10 pt-4">
           <div class="grid grid-cols-5 gap-1">
             ${SOCIAL.map(x=>`<a class="x-social" data-app="${x.k}" target="_blank" rel="noopener noreferrer" href="${esc(socialUrl(x.k,url,msg))}"><span class="x-social__dot" style="background:${x.bg}">${x.icon}</span><span class="text-[10px] text-white/75">${x.label}</span></a>`).join('')}
@@ -901,7 +983,6 @@ function modal(){
         </div>
         <div class="x-card mt-3 w-full">
           <div class="x-kv"><span>${t('treeCode')}</span><b>${fmtCode(S.code)}</b></div>
-          <p id="shareUnlock" class="mt-2 text-center text-[10px] text-white/60">${untilChristmas() <= 0 ? t('christmasOpen') : t(S.shared ? 'unlockedToast' : 'unlockByShare')}</p>
         </div>
         ${BRAND.invitation({owner:true,code:S.friendCode,t,esc})}
         ${loginControls(false)}
@@ -942,9 +1023,9 @@ function modal(){
     }
     const open = canReadLetter(w);
     return sheet(open ? title : t('wishLockedTitle'), '', `
-      <div class="x-postcard" id="letterCard" dir="auto">${open?esc(w.text):`<div class="text-sm">🔒 ${t('wishLockedDesc')}${S.revealAt ? '<br>' + t('opensAt', {when:new Date(S.revealAt).toLocaleString(S.lang, {dateStyle:'medium',timeStyle:'short'})}) : ''}</div>`}</div>
+      <div class="x-postcard" id="letterCard" dir="auto">${open?esc(w.text):`<div class="text-sm" dir="${document.documentElement.dir||'ltr'}">🔒 ${peekMessage()}${peekTiming()}${S.revealAt && S.peek?.resetAt!==S.revealAt ? '<br>' + t('opensAt',{when:new Date(S.revealAt).toLocaleString(S.lang,{dateStyle:'medium',timeStyle:'short'})}) : ''}</div>`}</div>
       ${letters.length > 1 ? `<nav class="letter-pages"><button data-letter="-1" aria-label="${t('prevLetter')}" ${index===0?'disabled':''}>‹</button><span dir="ltr">${index+1} / ${letters.length}</span><button data-letter="1" aria-label="${t('nextLetter')}" ${index===letters.length-1?'disabled':''}>›</button></nav>` : ''}
-      ${open?'':`<button class="x-btn mt-2" data-act="share">${ICON.upload}<span>${t('unlockCta')}</span></button>`}
+      ${open?'':peekAction(true)}
       <button class="x-btn x-btn--sm x-btn--ghost mt-2" data-act="close">${t('ok')}</button>`);
   }
   if (m.type === 'dress' || m.type === 'customize'){
@@ -1067,7 +1148,7 @@ function bind(){
     try { await apiReq('/login/leave',{});try { localStorage.removeItem(KEY); } catch (_) {} returnFromLogin(PAGE+'?lang='+S.lang); }
     catch (_) { leave.disabled=false;toast(t('netErr')); }
   };
-  $$('[data-app]').forEach(a => a.addEventListener('click', markShared));
+  $$('[data-app]').forEach(a => a.addEventListener('click', offerShareConfirmation));
   $$('[data-close]').forEach(b => b.onclick = e => { if (e.target===b || b.classList.contains('x-x')) act('close'); });
   const an = $('#anonBtn'), sg = $('#signedBtn');
   if (an) { an.onclick = () => { pick.anon = true; an.style.borderColor='#F0CE8B'; sg.style.borderColor=''; }; sg.onclick = () => { pick.anon = false; sg.style.borderColor='#F0CE8B'; an.style.borderColor=''; }; }
@@ -1094,7 +1175,9 @@ function act(a, el){
   else if (a === 'writeWish') { pick.orn = ORN[0].id; pick.anon = false; S.modal = { type:'sendWish', self:true }; render(); }
   else if (a === 'myTree' || a === 'backMine') { leaveInvite(); S.modal = null; save(); render(); }
   else if (a === 'appInvite') { S.modal = {type:'appInvite'}; render(); }
-  else if (a === 'share') { S.posterView = false; S.modal = { type:'share' }; render(); }
+  else if (a === 'share') { S.posterView = false; S.modal = { type:'share',letterId:S.modal?.type==='wish'?S.modal.id:null }; render(); }
+  else if (a === 'confirmShare' && S.modal?.handoffDay===utcDay()) dailyAction('share',{method:'confirmed'},S.modal.handoffDay);
+  else if (a === 'peek' && S.modal?.type==='wish' && peekStatus()==='ready') dailyAction('peek',{id:S.modal.id},S.peek.day);
   else if (a === 'poster') { S.posterView = true; render(); }
   else if (a === 'backShare') { S.posterView = false; render(); }
   else if (a === 'sharePoster') { nativeShare(true); }
@@ -1104,12 +1187,12 @@ function act(a, el){
   else if (a === 'saveCreate') saveCreatedTree(el);
   else if (a === 'close') {
     S.modal = null; S.posterView = false; render();
-    if (Net.on && !S.revealed && untilChristmas() <= 0) netPoll();
+    if (Net.on && !S.revealed && (untilChristmas() <= 0 || S.peek?.day!==utcDay())) netPoll();
   }
   else if (a === 'submitWish') submitWish(el);
   else if (a === 'visitor') { S.visitor = true; S.modal = null; S.posterView = false; S.tab = 'my'; save(); render(); }
-  else if (a === 'copyLink') copy(shareUrl(), t('copiedLink'));
-  else if (a === 'copyText') copy(shareMsg() + ' ' + shareUrl(), t('copiedText'));
+  else if (a === 'copyLink') shareCopy(shareUrl(), t('copiedLink'));
+  else if (a === 'copyText') shareCopy(shareMsg() + ' ' + shareUrl(), t('copiedText'));
   else if (a === 'copyCode') copy(S.code, t('treeCodeCopied'));
   else if (a === 'nativeShare') nativeShare(false);
   else if (a === 'savePoster') savePoster();
@@ -1133,7 +1216,7 @@ function drawPoster(){
     x.textAlign='center'; x.fillStyle=th.accent; x.font='700 46px "Cormorant Garamond", Georgia, serif'; x.fillText(treeTitle(S.name, true), 360, 820, 670);
     x.fillStyle='rgba(255,255,255,.85)'; x.font='500 22px system-ui, sans-serif'; x.fillText(t('scanWish'), 360, 862, 660);
     x.fillStyle='rgba(255,255,255,.6)'; x.font='500 18px system-ui, sans-serif'; x.fillText(t('treeCode')+' '+fmtCode(S.code), 360, 900, 660);
-    x.fillStyle='rgba(255,255,255,.7)'; x.font='600 18px system-ui, sans-serif'; x.fillText(BRAND.name, 360, 936);
+    x.fillStyle='rgba(255,255,255,.7)'; x.font='600 18px system-ui, sans-serif'; x.fillText('✦  ✦  ✦', 360, 936);
     try {
       const qr = qrcode(0, 'M'); qr.addData(shareUrl()); qr.make();
       const modules = qr.getModuleCount(), size = 4, pad = 4, side = (modules + 2*pad)*size;

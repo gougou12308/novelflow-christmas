@@ -52,7 +52,10 @@ test('welfare trees and guest account sign-in through both product pages', async
   }).listen(0,'127.0.0.1');
   await once(site,'listening');
   const origin='http://127.0.0.1:'+site.address().port;
-  const api=spawn(process.execPath,[path.resolve(__dirname,'../../api/server.js')],{env:{
+  // Keep pre-Christmas behavior testable after the event without changing production time.
+  const preload=path.join(temp,'calendar.cjs');
+  await fs.writeFile(preload, "const real=Date.now.bind(Date),start=real(); Date.now=()=>Date.UTC(2026,11,15,12)+real()-start;");
+  const api=spawn(process.execPath,['--require',preload,path.resolve(__dirname,'../../api/server.js')],{env:{
     ...process.env,NODE_ENV:'test',HOST:'127.0.0.1',PORT:String(port),DB_PATH:path.join(temp,'test.sqlite'),
     LOG_FILE:path.join(temp,'api.log'),XMAS_PUBLIC_ORIGIN:origin,
     XMAS_NOVELFLOW_LOGIN_URL:issuer+'/novelflow',XMAS_NOVELFLOW_LOGIN_KEY:keys.novelflow,
@@ -169,17 +172,31 @@ test('welfare trees and guest account sign-in through both product pages', async
         const base = origin+'/api/'+product;
         const headers = {'X-Christmas-Tree':owner.code};
         assert.equal((await visitor.request.get(base+'/me',{headers})).status(),403);
-        await device.request.post(base+'/share',{headers,data:{}});
+        const beforePeek=(await (await device.request.get(base+'/me',{headers})).json()).state;
+        assert.equal(beforePeek.peek.status,'locked');
+        assert.ok(beforePeek.wishes.every(w=>!w.text && !w.from));
+        const grant=await device.request.post(base+'/share',{headers,data:{code:owner.code,day:beforePeek.peek.day,method:'confirmed'}});
+        assert.equal((await grant.json()).state.peek.status,'ready');
         const returned = await open(device,join);
-        assert.deepEqual(returned.wishes.map(w=>w.text),[longLetter,'December letter']);
+        assert.deepEqual(returned.wishes.map(w=>w.text),['','']);
         assert.equal(returned.stars,1);
         await device.locator('[data-tab="wishes"]').click();
         await device.locator('[data-wishtab="received"]').click();
         await device.locator('.x-wish').first().click();
-        assert.equal(await device.locator('#letterCard').textContent(),longLetter);
-        assert.doesNotMatch(await device.locator('[data-mailbox]').innerText(),/🔒/);
+        assert.match(await device.locator('#letterCard').textContent(),/🔒/);
         await device.locator('[data-letter="1"]').click();
-        assert.equal(await device.locator('#letterCard').textContent(),'December letter');
+        await device.locator('[data-letter="-1"]').click();
+        await act(device,'peek').click();
+        await device.locator('#letterCard').getByText(longLetter).waitFor();
+        await device.locator('[data-letter="1"]').click();
+        assert.match(await device.locator('#letterCard').textContent(),/🔒/);
+        assert.equal(await act(device,'peek').count(),0);
+        assert.doesNotMatch(await device.locator('body').innerText(),/December letter/);
+        await device.locator('[data-letter="-1"]').click();
+        assert.equal(await device.locator('#letterCard').textContent(),longLetter);
+        const persistent=await open(device,join);
+        assert.equal(persistent.peek.status,'used');
+        assert.deepEqual(persistent.wishes.map(w=>w.text),[longLetter,'']);
         assert.equal((await open(device,pageUrl)).code,guest.code);
         const recovery = await (await tab.request.post(base+'/recovery-key',{headers,data:{}})).json();
         await act(visitor,'recover').click();
@@ -223,7 +240,7 @@ test('welfare trees and guest account sign-in through both product pages', async
           assert.equal(social.protocol,'https:');
           assert.equal(target,'_blank');
           assert.ok(rel.includes('noreferrer'));
-          assert.doesNotMatch(decodeURIComponent(href),/My Tree|cid=|welfare=|join=|country=/);
+          assert.doesNotMatch(decodeURIComponent(href),/My Tree|cid=|welfare=|join=|country=|NovelFlow|EarnNovel/);
           if (app==='facebook') assert.equal(social.searchParams.get('u'),link);
           else if (app==='x') assert.equal(social.searchParams.get('url'),link);
           else assert.ok(social.searchParams.get('text').endsWith(link));
@@ -246,7 +263,7 @@ test('welfare trees and guest account sign-in through both product pages', async
           navigator.share = async data=>{window.lastShare=data;};
         });
         const [shared] = await Promise.all([page.waitForResponse(r=>r.url().endsWith('/share')),act(page,'sharePoster').click()]);
-        assert.equal((await shared.json()).state.shared,true);
+        assert.equal((await shared.json()).state.peek.status,'ready');
         assert.equal(shareCalls.length,1);
         assert.equal(await page.evaluate(()=>window.lastShare.files[0].type),'image/png');
         assert.equal(await page.evaluate(()=>window.lastShare.url),link);
@@ -367,8 +384,16 @@ test('welfare trees and guest account sign-in through both product pages', async
   await earnVisitor.locator('.x-x').click();await act(earnVisitor,'sendWish').click();
   await earnVisitor.locator('#wishText').fill('Earn 来信');await earnVisitor.locator('#wishFrom').fill('小王');await act(earnVisitor,'submitWish').click();
   await earnVisitor.locator('.x-postcard').waitFor();
-  await fresh.request.post(origin+'/api/earnnovel/share',{data:{}});await fresh.reload();
+  await fresh.reload();
   await fresh.locator('[data-tab="wishes"]').click();await fresh.locator('[data-wish]').first().click();
+  const sheet=fresh.locator('.x-sheet');
+  await sheet.locator('[data-act="share"]').click();
+  assert.equal(await act(fresh,'confirmShare').isVisible(),false);
+  await fresh.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{}}}));
+  await act(fresh,'copyLink').click();
+  assert.equal((await me(fresh)).peek.status,'locked');
+  await act(fresh,'confirmShare').click();
+  await act(fresh,'peek').click();
   await fresh.locator('#letterCard').getByText('Earn 来信',{exact:true}).waitFor();
 
 
@@ -381,5 +406,9 @@ test('welfare trees and guest account sign-in through both product pages', async
   cancel=false;await signIn(b,'novelflow');await b.locator('[data-login-choice="account"]').click();await home(b);
   assert.equal((await me(b)).uid,guest.uid);
   assert.equal((await (await a.request.get(origin+'/api/tree/'+other.code)).json()).tree.name,'小雪');
-  await b.request.post(origin+'/api/share',{data:{}});assert.equal((await me(b)).wishes[0].text,'原来的圣诞祝福');
+  const linked=await me(b), context={code:linked.code,day:linked.peek.day};
+  await b.request.post(origin+'/api/share',{data:{...context,method:'native'}});
+  assert.equal((await me(b)).wishes[0].text,'');
+  await b.request.post(origin+'/api/peek',{data:{...context,id:linked.wishes[0].id}});
+  assert.equal((await me(b)).wishes[0].text,'原来的圣诞祝福');
 });
