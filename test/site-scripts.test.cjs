@@ -44,7 +44,7 @@ test('social previews are neutral even before the EarnNovel short-link redirect'
     assert.equal(image.href,'https://christmas.novelflow.top/assets/gen/wishes-'+(brand==='EarnNovel'?'red':brand==='Novelvio'?'fox':'blue')+'.jpg');
     const bytes = fs.readFileSync(path.join(root,image.pathname));
     assert.equal(bytes.readUInt16BE(0),0xffd8);
-    assert.ok(bytes.length < 1024*1024);
+    assert.ok(bytes.length < 180*1024);
   }
 });
 
