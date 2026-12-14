@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["vi"] = {
   "openDate": "Mở tất cả thư",
   "giftCopy": "Sao chép",
   "goBack": "Quay lại",
-  "wishExamples": "Lời chúc Giáng sinh · Cây mẫu"
+  "wishExamples": "Lời chúc chọn lọc"
 };

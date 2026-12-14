@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["th"] = {
   "openDate": "เปิดจดหมายทั้งหมด",
   "giftCopy": "คัดลอก",
   "goBack": "กลับ",
-  "wishExamples": "ตัวอย่างต้นคริสต์มาสและคำอวยพร"
+  "wishExamples": "คำอวยพรคัดสรร"
 };

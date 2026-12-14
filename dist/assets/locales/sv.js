@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["sv"] = {
   "openDate": "Alla brev öppnas",
   "giftCopy": "Kopiera",
   "goBack": "Tillbaka",
-  "wishExamples": "Julhälsningar · Exempel på granar"
+  "wishExamples": "Utvalda julhälsningar"
 };

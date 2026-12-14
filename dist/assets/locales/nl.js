@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["nl"] = {
   "openDate": "Alle brieven gaan open",
   "giftCopy": "Kopiëren",
   "goBack": "Terug",
-  "wishExamples": "Kerstwensen · Voorbeeldbomen"
+  "wishExamples": "Uitgelichte kerstwensen"
 };

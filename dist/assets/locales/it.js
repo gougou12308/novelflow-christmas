@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["it"] = {
   "openDate": "Apertura di tutte le lettere",
   "giftCopy": "Copia",
   "goBack": "Indietro",
-  "wishExamples": "Auguri di Natale · Alberi di esempio"
+  "wishExamples": "Auguri di Natale scelti"
 };

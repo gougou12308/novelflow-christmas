@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["ja"] = {
   "openDate": "すべての手紙を開封",
   "giftCopy": "コピー",
   "goBack": "戻る",
-  "wishExamples": "クリスマスのメッセージ例"
+  "wishExamples": "厳選クリスマスメッセージ"
 };

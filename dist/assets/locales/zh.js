@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["zh"] = {
   "openDate": "全部开封",
   "giftCopy": "复制",
   "goBack": "返回",
-  "wishExamples": "圣诞祝福 · 示例树"
+  "wishExamples": "精选祝福"
 };

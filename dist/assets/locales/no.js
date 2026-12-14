@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["no"] = {
   "openDate": "Alle brev åpnes",
   "giftCopy": "Kopier",
   "goBack": "Tilbake",
-  "wishExamples": "Julehilsener · Eksempler på trær"
+  "wishExamples": "Utvalgte julehilsener"
 };

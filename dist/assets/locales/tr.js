@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["tr"] = {
   "openDate": "Tüm mektuplar açılır",
   "giftCopy": "Kopyala",
   "goBack": "Geri",
-  "wishExamples": "Noel dilekleri · Örnek ağaçlar"
+  "wishExamples": "Seçme Noel dilekleri"
 };

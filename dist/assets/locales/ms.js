@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["ms"] = {
   "openDate": "Semua surat dibuka",
   "giftCopy": "Salin",
   "goBack": "Kembali",
-  "wishExamples": "Ucapan Krismas · Contoh pokok"
+  "wishExamples": "Ucapan Krismas Pilihan"
 };

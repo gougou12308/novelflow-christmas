@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["fr"] = {
   "openDate": "Ouverture de toutes les lettres",
   "giftCopy": "Copier",
   "goBack": "Retour",
-  "wishExamples": "Vœux de Noël · Exemples de sapins"
+  "wishExamples": "Sélection de vœux de Noël"
 };

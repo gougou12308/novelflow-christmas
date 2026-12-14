@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["id"] = {
   "openDate": "Semua surat terbuka",
   "giftCopy": "Salin",
   "goBack": "Kembali",
-  "wishExamples": "Ucapan Natal · Contoh pohon"
+  "wishExamples": "Ucapan Natal Pilihan"
 };

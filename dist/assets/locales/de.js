@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["de"] = {
   "openDate": "Alle Briefe öffnen sich",
   "giftCopy": "Kopieren",
   "goBack": "Zurück",
-  "wishExamples": "Weihnachtsgrüße · Beispielbäume"
+  "wishExamples": "Ausgewählte Weihnachtsgrüße"
 };

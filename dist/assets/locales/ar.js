@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["ar"] = {
   "openDate": "فتح جميع الرسائل",
   "giftCopy": "نسخ",
   "goBack": "رجوع",
-  "wishExamples": "أمثلة على أشجار أمنيات الميلاد"
+  "wishExamples": "تهاني عيد الميلاد المختارة"
 };

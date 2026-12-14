@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["en"] = {
   "openDate": "All letters open",
   "giftCopy": "Copy",
   "goBack": "Back",
-  "wishExamples": "Christmas wishes · Sample trees"
+  "wishExamples": "Featured Wishes"
 };

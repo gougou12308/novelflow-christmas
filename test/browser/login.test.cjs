@@ -373,7 +373,7 @@ test('three welfare brands and sign-in via two configured upstream providers', a
         const examples=page.locator('.sample-tree');
         await page.locator('.sample-tree summary').first().waitFor();
         assert.equal(await examples.count(),15);
-        assert.match(await page.locator('#examples-title').innerText(),/Sample trees/);
+        assert.equal(await page.locator('#examples-title').innerText(),'Featured Wishes');
         assert.equal(await page.locator('.x-rank').count(),actual.length);
         const letters=await examples.evaluateAll(rows=>rows.map(row=>({
           n:row.querySelectorAll('blockquote').length,count:row.querySelector('small').innerText,

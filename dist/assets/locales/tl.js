@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["tl"] = {
   "openDate": "Bubukas ang lahat ng sulat",
   "giftCopy": "Kopyahin",
   "goBack": "Bumalik",
-  "wishExamples": "Mga halimbawang puno at pagbati sa Pasko"
+  "wishExamples": "Mga piling pagbati sa Pasko"
 };

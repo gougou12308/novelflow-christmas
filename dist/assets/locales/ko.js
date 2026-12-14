@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["ko"] = {
   "openDate": "모든 편지 공개",
   "giftCopy": "복사",
   "goBack": "뒤로",
-  "wishExamples": "크리스마스 메시지 · 트리 예시"
+  "wishExamples": "엄선한 크리스마스 메시지"
 };

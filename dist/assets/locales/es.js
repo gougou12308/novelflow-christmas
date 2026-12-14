@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["es"] = {
   "openDate": "Apertura de todas las cartas",
   "giftCopy": "Copiar",
   "goBack": "Volver",
-  "wishExamples": "Deseos navideños · Árboles de ejemplo"
+  "wishExamples": "Deseos destacados"
 };

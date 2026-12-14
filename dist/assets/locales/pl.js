@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["pl"] = {
   "openDate": "Otwarcie wszystkich listów",
   "giftCopy": "Kopiuj",
   "goBack": "Wstecz",
-  "wishExamples": "Życzenia świąteczne · Przykładowe choinki"
+  "wishExamples": "Wybrane życzenia świąteczne"
 };

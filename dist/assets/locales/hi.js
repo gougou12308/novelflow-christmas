@@ -266,5 +266,5 @@ window.christmasLocale.catalogs["hi"] = {
   "openDate": "सभी चिट्ठियाँ खुलेंगी",
   "giftCopy": "कॉपी करें",
   "goBack": "वापस",
-  "wishExamples": "क्रिसमस की शुभकामनाएँ · उदाहरण के पेड़"
+  "wishExamples": "चुनिंदा शुभकामनाएँ"
 };
