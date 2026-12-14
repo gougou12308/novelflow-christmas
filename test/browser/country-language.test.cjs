@@ -69,7 +69,11 @@ test('all three editions open all TG locales, allow manual switching, and locali
       if (brand==='novelflow') assert.equal(await page.locator('.app-invite').count(),0);
       else assert.ok(await page.locator('.app-invite').innerText());
       if(brand==='novelvio'){
-        const text=await page.locator('body').innerText();
+        // Offline previews include the absolute checkout path (novelflow-christmas on CI).
+        // Keep testing the actual HTML filename, query string and all visible copy.
+        const body=await page.locator('body').innerText();
+        assert.ok(body.includes(base+'?'), country+' Novelvio share URL');
+        const text=body.replaceAll(new URL('.',base).href,'');
         assert.match(text,/Novelvio/);
         assert.doesNotMatch(text,/EarnNovel|NovelFlow|7-Day VIP|\{brand\}/i);
         assert.match(await page.locator('.app-invite').innerText(),/Novelvio/);
